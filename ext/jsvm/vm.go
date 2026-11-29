@@ -61,6 +61,9 @@ type VM struct {
 	// loopID is the loop goroutine's id while the loop runs (0 before and after), so onLoop can tell from any
 	// goroutine without reading a, which only the loop touches (teardown frees it while other goroutines call Do).
 	loopID atomic.Uint64
+	// engine is a while the loop runs (nil before and after), for the one thing other goroutines do to it: Do's
+	// timeout sets its interrupt flag (atomic). AVM is Go memory, so a pointer loaded just before teardown stays safe.
+	engine atomic.Pointer[AVM]
 
 	jobs  chan *task
 	posts chan func() // completions from async Go calls; never refused
@@ -259,6 +262,7 @@ func (vm *VM) loop(setup func(*VM) error, ready chan error) {
 	defer close(vm.done)
 	vm.a = C.avm_new(vm.self, uint64(vm.cfg.MemoryLimit), uint64(vm.cfg.StackSize))
 	vm.loopID.Store(curGoroutineID())
+	vm.engine.Store(vm.a)
 	vm.ctx = vm.a.ctx
 	err := vm.installPrelude()
 	if err == nil && setup != nil {
@@ -285,6 +289,7 @@ func (vm *VM) loop(setup func(*VM) error, ready chan error) {
 
 func (vm *VM) teardown() {
 	vm.loopID.Store(0)
+	vm.engine.Store(nil)
 	vm.clearTimers(func(*jsTimer) bool { return true })
 	vm.free_(vm.sliceProto)
 	vm.free_(vm.objProto)
@@ -399,7 +404,9 @@ func (vm *VM) Do(f func()) error {
 		return nil
 	case <-timer.C:
 		t.cancelled.Store(true)
-		C.avm_set_interrupt(vm.a, 1) // stop it if it is running now
+		if a := vm.engine.Load(); a != nil { // never vm.a: the loop frees it in teardown while we're here
+			C.avm_set_interrupt(a, 1) // stop it if it is running now
+		}
 		return ErrTimeout
 	case <-vm.quit:
 		return ErrClosed

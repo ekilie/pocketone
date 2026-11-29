@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- A call into the VM that times out while the VM closes (a request arriving as the app shuts down) no longer panics with a nil pointer, and no longer reads the engine teardown is freeing.
+
 ## 0.1.4 (2026-11-27)
 
 ### Fixed
