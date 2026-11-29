@@ -45,7 +45,7 @@ cd pocketone/examples/pocketone
 go build -o pocketone .
 ```
 
-`pocketone --version` prints the PocketOne version and the PocketBase version under it, e.g. `0.0.2 (PocketBase 0.41.1)`.
+`pocketone --version` (or `-v`) prints the PocketOne version and the PocketBase version under it, e.g. `0.0.2 (PocketBase 0.41.1)`. It reads no config, so it works even where `pocketone.yaml` or its `.env` wouldn't load.
 
 ## First run
 

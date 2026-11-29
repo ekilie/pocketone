@@ -12,6 +12,8 @@ Every command takes these.
 | `--config` | string | – | the config file (default ./pocketone.yaml, else next to the executable) |
 | `--env-file` | string | – | secrets for $VAR references in the config file (default .env beside it); never passed to the app |
 
+`pocketone --version` (or `-v`) prints the PocketOne version and the PocketBase version under it. It reads no config, so it works even when `pocketone.yaml` or its `.env` wouldn't load.
+
 ## pocketone cache
 
 Shows each extension's folder in pb\_cache and its size

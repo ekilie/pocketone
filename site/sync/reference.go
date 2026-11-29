@@ -367,6 +367,7 @@ func cliReference(m *manifest) string {
 	b.WriteString("# CLI reference\n\nEvery command of the `pocketone` binary with its [standard extensions](/docs/extensions/standard): PocketBase's own, the ones extensions add, and a `pocketone remote …` command for every operation of every contract, generated from it ([how](/docs/features/remote)). `pocketone <command> --help` says the same.\n\n")
 	b.WriteString("## Global flags\n\nEvery command takes these.\n\n")
 	flagTable(&b, r.Global)
+	b.WriteString("`pocketone --version` (or `-v`) prints the PocketOne version and the PocketBase version under it. It reads no config, so it works even when `pocketone.yaml` or its `.env` wouldn't load.\n\n")
 	tops := map[string]bool{}
 	var order []string
 	for _, c := range r.Commands {
