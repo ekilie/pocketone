@@ -5,6 +5,7 @@
 package binary
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -57,6 +58,11 @@ type Options struct {
 func Main(o Options) {
 	if o.Version == "" {
 		o.Version = versionString()
+	}
+	if versionRequested(os.Args[1:]) {
+		// `--version` reads nothing: a missing or broken pocketone.yaml (or .env) must not stop it
+		fmt.Println(o.Version)
+		return
 	}
 	if own := ownCommand(o.Commands, os.Args[1:]); own != nil {
 		// the build's own command: a root with only those, so nothing of the app is loaded
@@ -388,6 +394,23 @@ func ownCommand(cmds []*cobra.Command, args []string) *cobra.Command {
 		}
 	}
 	return nil
+}
+
+// versionRequested reports whether args ask the root for its version (--version or -v, with no command named), which
+// cobra would answer only after the config is loaded and the app built.
+func versionRequested(args []string) bool {
+	if firstArg(args) != "" {
+		return false
+	}
+	for _, a := range args {
+		if a == "--" {
+			return false
+		}
+		if a == "--version" || a == "-v" {
+			return true
+		}
+	}
+	return false
 }
 
 // firstArg is the first argument that isn't a flag (the command name), or "".

@@ -43,6 +43,10 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+### Fixed
+
+- `pocketone --version` and `-v` print the version without reading `pocketone.yaml` or its `.env`, so a config that doesn't load (a `$VAR` that isn't set, an unknown section) no longer stops them. This also fixes builds on `binary.Main`, such as `pockethost --version`.
+
 ## v0.0.1-alpha.14 (2026-11-27)
 
 ### Highlights
