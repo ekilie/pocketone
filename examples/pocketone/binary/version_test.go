@@ -25,3 +25,25 @@ func TestUpstreamVersionMatchesUI(t *testing.T) {
 		t.Fatalf("versionString() = %q", s)
 	}
 }
+
+// --version (or -v) with no command is answered before the config is read; with a command it's that command's flag.
+func TestVersionRequested(t *testing.T) {
+	for _, c := range []struct {
+		args []string
+		want bool
+	}{
+		{[]string{"--version"}, true},
+		{[]string{"-v"}, true},
+		{[]string{"--config", "x.yaml", "--version"}, true},
+		{[]string{"--env-file", "edge.env", "-v"}, true},
+		{nil, false},
+		{[]string{"--help"}, false},
+		{[]string{"serve", "--version"}, false},
+		{[]string{"--config", "serve", "deploy", "-v"}, false},
+		{[]string{"--", "--version"}, false},
+	} {
+		if got := versionRequested(c.args); got != c.want {
+			t.Errorf("versionRequested(%q) = %v, want %v", c.args, got, c.want)
+		}
+	}
+}

@@ -242,6 +242,21 @@ func TestConfigFile(t *testing.T) {
 	})
 }
 
+// --version and -v print the version without reading the config, so a pocketone.yaml that wouldn't load (a $VAR
+// that isn't set, an unknown section) doesn't stop them.
+func TestVersionIgnoresConfig(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	dir := t.TempDir()
+	modetest.WriteFile(t, filepath.Join(dir, "pocketone.yaml"), "not_a_section:\n  x: $NOT_SET_ANYWHERE\n")
+	for _, args := range [][]string{{"--version"}, {"-v"}, {"--config", "pocketone.yaml", "--version"}} {
+		out, err := modetest.Command(ctx, t, dir, modetest.Env(t), args...).CombinedOutput()
+		if err != nil || !strings.Contains(string(out), "(PocketBase ") {
+			t.Errorf("%v: %v\n%s", args, err, out)
+		}
+	}
+}
+
 func assertRestoreProvider(t *testing.T, s *modetest.Site, want string) {
 	t.Helper()
 	var pts struct {
