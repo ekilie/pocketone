@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordCreateOTPRequestEvent.h
 
 **Hierarchy**
 
-- [_swlVnpJ](https://pocketbase.io/jsvm/types/core._swlVnpJ.html)
+- [_sBBHuJH](https://pocketbase.io/jsvm/types/core._sBBHuJH.html)
 
   - RecordCreateOTPRequestEvent
 

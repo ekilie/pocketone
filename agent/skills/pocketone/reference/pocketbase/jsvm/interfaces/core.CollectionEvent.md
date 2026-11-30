@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.CollectionEvent.html
 
 **Hierarchy**
 
-- [_sCnStnE](https://pocketbase.io/jsvm/types/core._sCnStnE.html)
+- [_sAMqEhN](https://pocketbase.io/jsvm/types/core._sAMqEhN.html)
 
   - CollectionEvent
 
@@ -44,12 +44,6 @@ app: App
 
 ```ts
 collection?: core.Collection
-```
-
-### context
-
-```ts
-context: context.Context
 ```
 
 ### extra

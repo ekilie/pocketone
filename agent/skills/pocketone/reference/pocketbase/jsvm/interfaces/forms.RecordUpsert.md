@@ -102,20 +102,6 @@ This could be used for example if you want to change at later stage before submi
 
 **Returns void**
 
-### setContext
-
-```ts
-setContext(ctx): void
-```
-
-SetContext assigns ctx as context of the current form.
-
-**Parameters**
-
-- `ctx: context.Context`
-
-**Returns void**
-
 ### setRecord
 
 ```ts

@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.BackupEvent.html
 
 **Hierarchy**
 
-- [_sdmFUVy](https://pocketbase.io/jsvm/types/core._sdmFUVy.html)
+- [_sJVijWj](https://pocketbase.io/jsvm/types/core._sJVijWj.html)
 
   - BackupEvent
 
@@ -26,12 +26,6 @@ Next calls the next hook handler.
 
 ```ts
 app: App
-```
-
-### context
-
-```ts
-context: context.Context
 ```
 
 ### exclude

@@ -19,7 +19,7 @@ RecordInterceptor defines a field interface for reacting to various Record relat
 ### intercept
 
 ```ts
-intercept(ctx, app, record, actionName, actionFunc): void
+intercept(app, record, actionName, actionFunc): void
 ```
 
 Interceptor is invoked when a specific record action occurs allowing you to perform extra validations and normalization (ex. uploading or deleting files).
@@ -28,7 +28,6 @@ Note that users must call actionFunc() manually if they want to execute the spec
 
 **Parameters**
 
-- `ctx: context.Context`
 - `app: App`
 - `record: core.Record`
 - `actionName: string`

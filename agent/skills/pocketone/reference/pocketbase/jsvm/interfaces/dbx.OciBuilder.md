@@ -6,7 +6,7 @@ OciBuilder is the builder for Oracle databases.
 
 **Hierarchy**
 
-- [_sLZfOMn](https://pocketbase.io/jsvm/types/dbx._sLZfOMn.html)
+- [_sozDbYL](https://pocketbase.io/jsvm/types/dbx._sozDbYL.html)
 
   - OciBuilder
 
@@ -403,6 +403,16 @@ TruncateTable creates a Query that can be used to truncate a table.
 - `table: string`
 
 **Returns Query**
+
+### unwrap
+
+```ts
+unwrap(): Builder
+```
+
+Unwrap returns the wrapped DB instance that this builder is associated with.
+
+**Returns Builder**
 
 ### update
 

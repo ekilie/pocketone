@@ -3,7 +3,7 @@ Source: https://pocketbase.io/jsvm/functions/_app.createBackup.html
 # Function createBackup
 
 ```ts
-createBackup(ctx, name): void
+createBackup(name): void
 ```
 
 CreateBackup creates a new backup of the current app pb_data directory.
@@ -14,7 +14,6 @@ Please refer to the godoc of the specific CoreApp implementation for details on 
 
 **Parameters**
 
-- `ctx: context.Context`
 - `name: string`
 
 **Returns void**

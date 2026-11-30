@@ -162,14 +162,13 @@ Type returns the unique type of the field.
 ### validateSettings
 
 ```ts
-validateSettings(ctx, app, collection): void
+validateSettings(app, collection): void
 ```
 
 ValidateSettings validates the current field settings.
 
 **Parameters**
 
-- `ctx: context.Context`
 - `app: App`
 - `collection: core.Collection`
 
@@ -178,14 +177,13 @@ ValidateSettings validates the current field settings.
 ### validateValue
 
 ```ts
-validateValue(ctx, app, record): void
+validateValue(app, record): void
 ```
 
 ValidateSettings validates the current field value associated with the provided record.
 
 **Parameters**
 
-- `ctx: context.Context`
 - `app: App`
 - `record: core.Record`
 

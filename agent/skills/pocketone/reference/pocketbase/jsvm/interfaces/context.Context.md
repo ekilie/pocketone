@@ -11,10 +11,12 @@ Context's methods may be called by multiple goroutines simultaneously.
 - Context
 
   - [Context](https://pocketbase.io/jsvm/classes/Context-1.html)
+  - [TimeoutContext](https://pocketbase.io/jsvm/classes/TimeoutContext.html)
 
 **Implemented by**
 
 - [Context](https://pocketbase.io/jsvm/classes/Context-1.html)
+- [TimeoutContext](https://pocketbase.io/jsvm/classes/TimeoutContext.html)
 
 **Indexable**
 

@@ -6,7 +6,7 @@ maxBytesReader is very similar to the http.MaxBytesReader but support rereads an
 
 **Hierarchy**
 
-- [_ssZOHux](https://pocketbase.io/jsvm/types/apis._ssZOHux.html)
+- [_szVaVsd](https://pocketbase.io/jsvm/types/apis._szVaVsd.html)
 
   - maxBytesReader
 

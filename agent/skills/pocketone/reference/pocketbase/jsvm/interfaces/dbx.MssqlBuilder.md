@@ -6,7 +6,7 @@ MssqlBuilder is the builder for SQL Server databases.
 
 **Hierarchy**
 
-- [_sRXSaiA](https://pocketbase.io/jsvm/types/dbx._sRXSaiA.html)
+- [_sCQSzPY](https://pocketbase.io/jsvm/types/dbx._sCQSzPY.html)
 
   - MssqlBuilder
 
@@ -403,6 +403,16 @@ TruncateTable creates a Query that can be used to truncate a table.
 - `table: string`
 
 **Returns Query**
+
+### unwrap
+
+```ts
+unwrap(): Builder
+```
+
+Unwrap returns the wrapped DB instance that this builder is associated with.
+
+**Returns Builder**
 
 ### update
 

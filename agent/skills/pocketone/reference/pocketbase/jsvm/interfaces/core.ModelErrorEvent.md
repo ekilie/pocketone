@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.ModelErrorEvent.html
 
 **Hierarchy**
 
-- [_slsxzGG](https://pocketbase.io/jsvm/types/core._slsxzGG.html)
+- [_sLehWTW](https://pocketbase.io/jsvm/types/core._sLehWTW.html)
 
   - ModelErrorEvent
 
@@ -34,12 +34,6 @@ tags(): string[]
 
 ```ts
 app: App
-```
-
-### context
-
-```ts
-context: context.Context
 ```
 
 ### error

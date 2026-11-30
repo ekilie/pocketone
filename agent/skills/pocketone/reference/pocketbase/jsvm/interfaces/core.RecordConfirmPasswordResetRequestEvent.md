@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordConfirmPasswordResetReq
 
 **Hierarchy**
 
-- [_sSEurOr](https://pocketbase.io/jsvm/types/core._sSEurOr.html)
+- [_sIKGYsE](https://pocketbase.io/jsvm/types/core._sIKGYsE.html)
 
   - RecordConfirmPasswordResetRequestEvent
 

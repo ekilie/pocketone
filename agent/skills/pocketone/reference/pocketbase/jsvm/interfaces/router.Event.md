@@ -8,7 +8,7 @@ NB! It is expected that the Response and Request fields are always set.
 
 **Hierarchy**
 
-- [_sxAWXkF](https://pocketbase.io/jsvm/types/router._sxAWXkF.html)
+- [_sDLyCDc](https://pocketbase.io/jsvm/types/router._sDLyCDc.html)
 
   - Event
 

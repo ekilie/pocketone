@@ -364,6 +364,16 @@ TruncateTable creates a Query that can be used to truncate a table.
 
 **Returns Query**
 
+### unwrap
+
+```ts
+unwrap(): Builder
+```
+
+Unwrap returns the wrapped DB instance that this builder is associated with.
+
+**Returns Builder**
+
 ### update
 
 ```ts

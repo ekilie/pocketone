@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.ModelEvent.html
 
 **Hierarchy**
 
-- [_stVcJZO](https://pocketbase.io/jsvm/types/core._stVcJZO.html)
+- [_snzOLQz](https://pocketbase.io/jsvm/types/core._snzOLQz.html)
 
   - ModelEvent
 
@@ -34,12 +34,6 @@ tags(): string[]
 
 ```ts
 app: App
-```
-
-### context
-
-```ts
-context: context.Context
 ```
 
 ### extra

@@ -6,7 +6,7 @@ DB enhances sql.DB by providing a set of DB-agnostic query building methods. DB 
 
 **Hierarchy**
 
-- [_sqxuQUF](https://pocketbase.io/jsvm/types/dbx._sqxuQUF.html)
+- [_sNMcxpT](https://pocketbase.io/jsvm/types/dbx._sNMcxpT.html)
 
   - DB
 
@@ -516,6 +516,16 @@ TruncateTable creates a Query that can be used to truncate a table.
 - `table: string`
 
 **Returns Query**
+
+### unwrap
+
+```ts
+unwrap(): Builder
+```
+
+Implements [Builder.Unwrap] interface method.
+
+**Returns Builder**
 
 ### update
 

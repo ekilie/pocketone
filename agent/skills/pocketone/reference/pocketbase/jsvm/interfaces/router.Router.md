@@ -31,7 +31,7 @@ Example:
 
 **Hierarchy**
 
-- [_sAebeNE](https://pocketbase.io/jsvm/types/router._sAebeNE.html)<T>
+- [_smJfkwW](https://pocketbase.io/jsvm/types/router._smJfkwW.html)<T>
 
   - Router
 

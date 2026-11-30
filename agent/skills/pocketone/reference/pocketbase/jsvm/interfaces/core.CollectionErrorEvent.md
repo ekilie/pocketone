@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.CollectionErrorEvent.html
 
 **Hierarchy**
 
-- [_sxLWbWO](https://pocketbase.io/jsvm/types/core._sxLWbWO.html)
+- [_sFdEKVE](https://pocketbase.io/jsvm/types/core._sFdEKVE.html)
 
   - CollectionErrorEvent
 
@@ -44,12 +44,6 @@ app: App
 
 ```ts
 collection?: core.Collection
-```
-
-### context
-
-```ts
-context: context.Context
 ```
 
 ### error

@@ -8,7 +8,7 @@ It implements [CoreApp] via embedding and all of the app interface methods could
 
 **Hierarchy**
 
-- [_sVsVOJi](https://pocketbase.io/jsvm/types/pocketbase._sVsVOJi.html)
+- [_sxRPtqX](https://pocketbase.io/jsvm/types/pocketbase._sxRPtqX.html)
 
   - PocketBase
 
@@ -54,21 +54,6 @@ AuxDelete deletes the specified model from the auxiliary database.
 
 **Parameters**
 
-- `model: Model`
-
-**Returns void**
-
-### auxDeleteWithContext
-
-```ts
-auxDeleteWithContext(ctx, model): void
-```
-
-AuxDeleteWithContext deletes the specified model from the auxiliary database (the context could be used to limit the query execution).
-
-**Parameters**
-
-- `ctx: context.Context`
 - `model: Model`
 
 **Returns void**
@@ -167,40 +152,6 @@ If you want to also run validations before persisting, use [App.AuxSave()].
 
 **Returns void**
 
-### auxSaveNoValidateWithContext
-
-```ts
-auxSaveNoValidateWithContext(ctx, model): void
-```
-
-AuxSaveNoValidateWithContext is the same as [App.AuxSaveNoValidate()] but allows specifying a context to limit the db execution.
-
-If you want to also run validations before persisting, use [App.AuxSaveWithContext()].
-
-**Parameters**
-
-- `ctx: context.Context`
-- `model: Model`
-
-**Returns void**
-
-### auxSaveWithContext
-
-```ts
-auxSaveWithContext(ctx, model): void
-```
-
-AuxSaveWithContext is the same as [App.AuxSave()] but allows specifying a context to limit the db execution.
-
-If you don't want to run validations, use [App.AuxSaveNoValidateWithContext()].
-
-**Parameters**
-
-- `ctx: context.Context`
-- `model: Model`
-
-**Returns void**
-
 ### auxVacuum
 
 ```ts
@@ -294,6 +245,30 @@ In a transaction the ConcurrentDB() and NonconcurrentDB() refer to the same *dbx
 
 **Returns Builder**
 
+### context
+
+```ts
+context(): context.Context
+```
+
+Context returns the context associated with the current app instance.
+
+**Returns context.Context**
+
+### countLogs
+
+```ts
+countLogs(...exprs): number
+```
+
+CountLogs returns the total number of log entries.
+
+**Parameters**
+
+- `Rest ...exprs: Expression[]`
+
+**Returns number**
+
 ### countRecords
 
 ```ts
@@ -312,7 +287,7 @@ CountRecords returns the total number of records in a collection.
 ### createBackup
 
 ```ts
-createBackup(ctx, name): void
+createBackup(name): void
 ```
 
 CreateBackup creates a new backup of the current app pb_data directory.
@@ -323,7 +298,6 @@ Please refer to the godoc of the specific CoreApp implementation for details on 
 
 **Parameters**
 
-- `ctx: context.Context`
 - `name: string`
 
 **Returns void**
@@ -518,21 +492,6 @@ NB! Be aware that this method is vulnerable to SQL injection and the "dangerousV
 **Parameters**
 
 - `dangerousViewName: string`
-
-**Returns void**
-
-### deleteWithContext
-
-```ts
-deleteWithContext(ctx, model): void
-```
-
-Delete deletes the specified model from the regular app database (the context could be used to limit the query execution).
-
-**Parameters**
-
-- `ctx: context.Context`
-- `model: Model`
 
 **Returns void**
 
@@ -1391,7 +1350,7 @@ NB! It relies on execve which is supported only on UNIX based systems.
 ### restoreBackup
 
 ```ts
-restoreBackup(ctx, name): void
+restoreBackup(name): void
 ```
 
 RestoreBackup restores the backup with the specified name and restarts the current running application process.
@@ -1404,7 +1363,6 @@ NB! This feature is experimental and currently is expected to work only on UNIX 
 
 **Parameters**
 
-- `ctx: context.Context`
 - `name: string`
 
 **Returns void**
@@ -1487,23 +1445,6 @@ If you want to also run validations before persisting, use [App.Save()].
 
 **Returns void**
 
-### saveNoValidateWithContext
-
-```ts
-saveNoValidateWithContext(ctx, model): void
-```
-
-SaveNoValidateWithContext is the same as [App.SaveNoValidate()] but allows specifying a context to limit the db execution.
-
-If you want to also run validations before persisting, use [App.SaveWithContext()].
-
-**Parameters**
-
-- `ctx: context.Context`
-- `model: Model`
-
-**Returns void**
-
 ### saveView
 
 ```ts
@@ -1518,23 +1459,6 @@ NB! Be aware that this method is vulnerable to SQL injection and its arguments m
 
 - `dangerousViewName: string`
 - `dangerousSelectQuery: string`
-
-**Returns void**
-
-### saveWithContext
-
-```ts
-saveWithContext(ctx, model): void
-```
-
-SaveWithContext is the same as [App.Save()] but allows specifying a context to limit the db execution.
-
-If you don't want to run validations, use [App.SaveNoValidateWithContext()].
-
-**Parameters**
-
-- `ctx: context.Context`
-- `model: Model`
 
 **Returns void**
 
@@ -1679,7 +1603,7 @@ unsafeWithoutHooks(): App
 
 UnsafeWithoutHooks returns a shallow copy of the current app WITHOUT any registered hooks.
 
-NB! Note that using the returned app instance may cause data integrity errors since the Record validations and data normalizations (including files uploads) rely on the app hooks to work.
+NB! Note that using the returned app instance may cause data integrity errors since the Record validations and data normalization (including files uploads) rely on the app hooks to work.
 
 **Returns App**
 
@@ -1707,20 +1631,38 @@ Validate triggers the OnModelValidate hook for the specified model.
 
 **Returns void**
 
-### validateWithContext
+### withContext
 
 ```ts
-validateWithContext(ctx, model): void
+withContext(ctx): App
 ```
 
-ValidateWithContext is the same as Validate but allows specifying the ModelEvent context.
+WithContext creates a new shallow copy of the current app with its context set to the given one.
+
+WithContext is often used to customize the default timeouts and/or group the execution duration of DB queries, transactions and any other app related operation.
+
+Keep in mind that this context will be used by all queries executed by the new app instance meaning that technically you can provide a context.Background() for no limits. Be careful with that!
+
+For example:
+
+```
+ ctx, cancel := context.WithTimeout(app.Context(), 5*time.Second)
+ defer cancel()
+
+ ctxApp := app.WithContext(ctx)
+
+ // run your queries using the newly created ctxApp
+ // (in the below example both the Find and Save operations share the same context)
+ record, err := ctxApp.FindRecordById("example", "123")
+ record.Set("name", "abc")
+ err = ctxApp.Save(record)
+```
 
 **Parameters**
 
 - `ctx: context.Context`
-- `model: Model`
 
-**Returns void**
+**Returns App**
 
 ## Properties
 
