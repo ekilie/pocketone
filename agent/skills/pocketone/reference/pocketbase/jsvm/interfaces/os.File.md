@@ -8,7 +8,7 @@ The methods of File are safe for concurrent use.
 
 **Hierarchy**
 
-- [_sUtbBdH](https://pocketbase.io/jsvm/types/os._sUtbBdH.html)
+- [_sxzZixE](https://pocketbase.io/jsvm/types/os._sxzZixE.html)
 
   - File
 

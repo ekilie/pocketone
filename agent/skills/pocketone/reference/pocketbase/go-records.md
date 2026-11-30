@@ -495,3 +495,22 @@ Here is an example how to validate an auth token:
 ```
 record, err := app.FindAuthRecordByToken("YOUR_TOKEN", core.TokenTypeAuth)
 ```
+
+## Set max execution timeout
+
+By default all record queries have a default max timeout of ~30s (can be adjusted with the `--queryTimeout` flag when using the prebuilt executable or with the `BaseAppConfig.QueryTimeout` option) and it should be fine for the majority of the queries.
+
+But there could be some rare cases where you may want an individual query to run longer (e.g. complex report) or the opposite - have a query in a hot path that you may want to restrict to something smaller like max 2s to minimize resources exhaustion.
+
+To do that you can use `app.WithContext(ctx)` (use `app.Context()` to retrieve the current app context):
+
+```
+ctx, cancel := context.WithTimeout(app.Context(), 2*time.Second)
+defer cancel()
+
+ctxApp := app.WithContext(ctx)
+
+// all ctxApp db and filesystem operations will be bound by default to the above context
+record, err := ctxApp.FindRecordById("articles", "RECORD_ID")
+totalPending, err := ctxApp.CountRecords("articles", dbx.HashExp{"status": "pending"})
+```

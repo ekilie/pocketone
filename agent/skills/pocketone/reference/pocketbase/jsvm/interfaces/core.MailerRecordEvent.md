@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.MailerRecordEvent.html
 
 **Hierarchy**
 
-- [_shrRGcz](https://pocketbase.io/jsvm/types/core._shrRGcz.html)
+- [_sJnKkyj](https://pocketbase.io/jsvm/types/core._sJnKkyj.html)
 
   - MailerRecordEvent
 

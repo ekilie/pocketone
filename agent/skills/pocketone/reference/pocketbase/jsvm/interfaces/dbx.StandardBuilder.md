@@ -6,7 +6,7 @@ StandardBuilder is the builder that is used by DB for an unknown driver.
 
 **Hierarchy**
 
-- [_sJjDPEt](https://pocketbase.io/jsvm/types/dbx._sJjDPEt.html)
+- [_sXJqtfR](https://pocketbase.io/jsvm/types/dbx._sXJqtfR.html)
 
   - StandardBuilder
 
@@ -403,6 +403,16 @@ TruncateTable creates a Query that can be used to truncate a table.
 - `table: string`
 
 **Returns Query**
+
+### unwrap
+
+```ts
+unwrap(): Builder
+```
+
+Unwrap returns the wrapped DB instance that this builder is associated with.
+
+**Returns Builder**
 
 ### update
 

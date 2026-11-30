@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordAuthWithOAuth2RequestEv
 
 **Hierarchy**
 
-- [_sqFmgSO](https://pocketbase.io/jsvm/types/core._sqFmgSO.html)
+- [_shNOzsc](https://pocketbase.io/jsvm/types/core._shNOzsc.html)
 
   - RecordAuthWithOAuth2RequestEvent
 

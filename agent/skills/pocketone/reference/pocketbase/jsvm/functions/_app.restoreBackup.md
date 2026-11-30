@@ -3,7 +3,7 @@ Source: https://pocketbase.io/jsvm/functions/_app.restoreBackup.html
 # Function restoreBackup
 
 ```ts
-restoreBackup(ctx, name): void
+restoreBackup(name): void
 ```
 
 RestoreBackup restores the backup with the specified name and restarts the current running application process.
@@ -16,7 +16,6 @@ NB! This feature is experimental and currently is expected to work only on UNIX 
 
 **Parameters**
 
-- `ctx: context.Context`
 - `name: string`
 
 **Returns void**

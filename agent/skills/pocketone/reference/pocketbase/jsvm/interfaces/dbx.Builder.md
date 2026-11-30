@@ -388,6 +388,18 @@ TruncateTable creates a Query that can be used to truncate a table.
 
 **Returns Query**
 
+### unwrap
+
+```ts
+unwrap(): Builder
+```
+
+Unwrap returns the underlying DB instance this builder is associated with (usually *dbx.DB or *dbx.Tx).
+
+This could be useful when operating with nested/wrapped Builder implementations.
+
+**Returns Builder**
+
 ### update
 
 ```ts

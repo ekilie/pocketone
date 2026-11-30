@@ -6,7 +6,7 @@ MssqlQueryBuilder is the query builder for SQL Server databases.
 
 **Hierarchy**
 
-- [_sIZSPhr](https://pocketbase.io/jsvm/types/dbx._sIZSPhr.html)
+- [_sQFIJAL](https://pocketbase.io/jsvm/types/dbx._sQFIJAL.html)
 
   - MssqlQueryBuilder
 

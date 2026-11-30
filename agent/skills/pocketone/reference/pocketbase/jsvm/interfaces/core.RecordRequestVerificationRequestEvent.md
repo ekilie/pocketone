@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordRequestVerificationRequ
 
 **Hierarchy**
 
-- [_sJtmyIO](https://pocketbase.io/jsvm/types/core._sJtmyIO.html)
+- [_sCdRkWV](https://pocketbase.io/jsvm/types/core._sCdRkWV.html)
 
   - RecordRequestVerificationRequestEvent
 

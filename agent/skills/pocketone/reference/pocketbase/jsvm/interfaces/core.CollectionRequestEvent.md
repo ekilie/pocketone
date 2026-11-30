@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.CollectionRequestEvent.html
 
 **Hierarchy**
 
-- [_swMvVNg](https://pocketbase.io/jsvm/types/core._swMvVNg.html)
+- [_soSpdjQ](https://pocketbase.io/jsvm/types/core._soSpdjQ.html)
 
   - CollectionRequestEvent
 

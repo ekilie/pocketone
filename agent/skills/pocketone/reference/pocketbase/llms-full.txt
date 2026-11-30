@@ -1,6 +1,6 @@
 # PocketBase documentation
 
-> PocketBase's own docs (https://pocketbase.io/docs), as Markdown, from the PocketBase site at commit 3aeec327 (2026-11-21), PocketBase v0.42.3. PocketOne is PocketBase plus extensions: these pages describe PocketBase itself; PocketOne's docs (https://pocketone.dev/docs) add to them.
+> PocketBase's own docs (https://pocketbase.io/docs), as Markdown, from the PocketBase site at commit c26f6e84 (2026-11-30), PocketBase v0.43.0. PocketOne is PocketBase plus extensions: these pages describe PocketBase itself; PocketOne's docs (https://pocketone.dev/docs) add to them.
 
 
 ---
@@ -4544,7 +4544,7 @@ pb.authStore.clear();
 
 ```
 {
-  "otpId": "Z6ViBGfrs2Zm0rS"
+  "otpId": "gAr1KcEksyBgppb"
 }
 ```
 
@@ -12104,7 +12104,7 @@ isEqual := security.Equal(hash1, hash2)
 
 ```
 // must be random 32 characters string
-const key = "F0zFz0OgKZItq7DgTPOXv7PqUmUyMyKo"
+const key = "PCPCErkUHpNDmQd7MSPOgh5WoAl6V6LX"
 
 encrypted, err := security.Encrypt([]byte("test"), key)
 if err != nil {
@@ -12962,6 +12962,25 @@ Here is an example how to validate an auth token:
 
 ```
 record, err := app.FindAuthRecordByToken("YOUR_TOKEN", core.TokenTypeAuth)
+```
+
+## Set max execution timeout
+
+By default all record queries have a default max timeout of ~30s (can be adjusted with the `--queryTimeout` flag when using the prebuilt executable or with the `BaseAppConfig.QueryTimeout` option) and it should be fine for the majority of the queries.
+
+But there could be some rare cases where you may want an individual query to run longer (e.g. complex report) or the opposite - have a query in a hot path that you may want to restrict to something smaller like max 2s to minimize resources exhaustion.
+
+To do that you can use `app.WithContext(ctx)` (use `app.Context()` to retrieve the current app context):
+
+```
+ctx, cancel := context.WithTimeout(app.Context(), 2*time.Second)
+defer cancel()
+
+ctxApp := app.WithContext(ctx)
+
+// all ctxApp db and filesystem operations will be bound by default to the above context
+record, err := ctxApp.FindRecordById("articles", "RECORD_ID")
+totalPending, err := ctxApp.CountRecords("articles", dbx.HashExp{"status": "pending"})
 ```
 
 
@@ -14085,7 +14104,7 @@ Some hosts (e.g. [fly.io](https://fly.io)) use Docker for deployments. PocketBas
 ```
 FROM alpine:latest
 
-ARG PB_VERSION=0.42.3
+ARG PB_VERSION=0.43.0
 
 RUN apk add --no-cache \
     unzip \
@@ -14199,7 +14218,7 @@ While this is not a security issue on its own (PocketBase applications live enti
 
 To store your PocketBase settings encrypted:
 
-1. Create a new environment variable and **set a random 32 characters** string as its value. e.g. add `export PB_ENCRYPTION_KEY="XrOVS6v1TbJdBC2u9HwMEmS29HShYk7c"` in your shell profile file
+1. Create a new environment variable and **set a random 32 characters** string as its value. e.g. add `export PB_ENCRYPTION_KEY="E8L021NCRpLpmSqFtAf5zfiq6dihw9qn"` in your shell profile file
 2. Start the application with `--encryptionEnv=YOUR_ENV_VAR` flag. e.g. `pocketbase serve --encryptionEnv=PB_ENCRYPTION_KEY`
 
 
@@ -14409,15 +14428,15 @@ The easiest way to get started is to download the prebuilt minimal PocketBase ex
 
 **x64**
 
-- [Download v0.42.3 for Linux x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.42.3/pocketbase_0.42.3_linux_amd64.zip) (~12MB zip)
-- [Download v0.42.3 for Windows x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.42.3/pocketbase_0.42.3_windows_amd64.zip) (~12MB zip)
-- [Download v0.42.3 for macOS x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.42.3/pocketbase_0.42.3_darwin_amd64.zip) (~12MB zip)
+- [Download v0.43.0 for Linux x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.0/pocketbase_0.43.0_linux_amd64.zip) (~12MB zip)
+- [Download v0.43.0 for Windows x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.0/pocketbase_0.43.0_windows_amd64.zip) (~12MB zip)
+- [Download v0.43.0 for macOS x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.0/pocketbase_0.43.0_darwin_amd64.zip) (~12MB zip)
 
 **ARM64**
 
-- [Download v0.42.3 for Linux ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.42.3/pocketbase_0.42.3_linux_arm64.zip) (~11MB zip)
-- [Download v0.42.3 for Windows ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.42.3/pocketbase_0.42.3_windows_arm64.zip) (~11MB zip)
-- [Download v0.42.3 for macOS ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.42.3/pocketbase_0.42.3_darwin_arm64.zip) (~11MB zip)
+- [Download v0.43.0 for Linux ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.0/pocketbase_0.43.0_linux_arm64.zip) (~11MB zip)
+- [Download v0.43.0 for Windows ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.0/pocketbase_0.43.0_windows_arm64.zip) (~11MB zip)
+- [Download v0.43.0 for macOS ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.0/pocketbase_0.43.0_darwin_arm64.zip) (~11MB zip)
 
 See the [Releases page](https://ganigeorgiev.com/pocketbase/pocketbase/releases) for other platforms and more details.
 
@@ -18177,6 +18196,31 @@ Here is an example how to validate an auth token:
 
 ```
 let record = $app.findAuthRecordByToken("YOUR_TOKEN", "auth")
+```
+
+## Set max execution timeout
+
+By default all record queries have a default max timeout of ~30s (can be adjusted with the `--queryTimeout` flag) and it should be fine for the majority of the queries.
+
+But there could be some rare cases where you may want an individual query to run longer (e.g. complex report) or the opposite - have a query in a hot path that you may want to restrict to something smaller like max 2s to minimize resources exhaustion.
+
+To do that you can use `$app.withContext(ctx)` (use `$app.context()` to retrieve the current app context):
+
+```
+// optionally you can also assign a parent context as second argument
+const ctx = new TimeoutContext(2) // in seconds
+
+try {
+  const ctxApp = $app.withContext(ctx)
+
+  // all ctxApp db and filesystem operations will be bound by default to the above context
+  const record = ctxApp.findRecordById("articles", "RECORD_ID")
+  const totalPending = ctxApp.countRecords("articles", $dbx.hashExp({"status": "pending"}))
+} catch (err) {
+  // error handling...
+} finally {
+  ctx.cancel()
+}
 ```
 
 

@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/apis.rateLimiter.html
 
 **Hierarchy**
 
-- [_sSOaUvo](https://pocketbase.io/jsvm/types/apis._sSOaUvo.html)
+- [_sTuzBGN](https://pocketbase.io/jsvm/types/apis._sTuzBGN.html)
 
   - rateLimiter
 

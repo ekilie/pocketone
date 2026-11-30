@@ -6,7 +6,7 @@ MysqlBuilder is the builder for MySQL databases.
 
 **Hierarchy**
 
-- [_skGGPIM](https://pocketbase.io/jsvm/types/dbx._skGGPIM.html)
+- [_sGMfRAj](https://pocketbase.io/jsvm/types/dbx._sGMfRAj.html)
 
   - MysqlBuilder
 
@@ -403,6 +403,16 @@ TruncateTable creates a Query that can be used to truncate a table.
 - `table: string`
 
 **Returns Query**
+
+### unwrap
+
+```ts
+unwrap(): Builder
+```
+
+Unwrap returns the wrapped DB instance that this builder is associated with.
+
+**Returns Builder**
 
 ### update
 

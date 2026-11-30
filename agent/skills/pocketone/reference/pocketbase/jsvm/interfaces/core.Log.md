@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.Log.html
 
 **Hierarchy**
 
-- [_sxTwCWP](https://pocketbase.io/jsvm/types/core._sxTwCWP.html)
+- [_sStvTRB](https://pocketbase.io/jsvm/types/core._sStvTRB.html)
 
   - Log
 

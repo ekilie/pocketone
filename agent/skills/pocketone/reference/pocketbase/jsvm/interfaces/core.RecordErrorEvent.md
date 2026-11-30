@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordErrorEvent.html
 
 **Hierarchy**
 
-- [_sEBovep](https://pocketbase.io/jsvm/types/core._sEBovep.html)
+- [_srsdrCp](https://pocketbase.io/jsvm/types/core._srsdrCp.html)
 
   - RecordErrorEvent
 
@@ -34,12 +34,6 @@ tags(): string[]
 
 ```ts
 app: App
-```
-
-### context
-
-```ts
-context: context.Context
 ```
 
 ### error

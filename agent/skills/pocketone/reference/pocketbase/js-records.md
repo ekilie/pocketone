@@ -429,3 +429,28 @@ Here is an example how to validate an auth token:
 ```
 let record = $app.findAuthRecordByToken("YOUR_TOKEN", "auth")
 ```
+
+## Set max execution timeout
+
+By default all record queries have a default max timeout of ~30s (can be adjusted with the `--queryTimeout` flag) and it should be fine for the majority of the queries.
+
+But there could be some rare cases where you may want an individual query to run longer (e.g. complex report) or the opposite - have a query in a hot path that you may want to restrict to something smaller like max 2s to minimize resources exhaustion.
+
+To do that you can use `$app.withContext(ctx)` (use `$app.context()` to retrieve the current app context):
+
+```
+// optionally you can also assign a parent context as second argument
+const ctx = new TimeoutContext(2) // in seconds
+
+try {
+  const ctxApp = $app.withContext(ctx)
+
+  // all ctxApp db and filesystem operations will be bound by default to the above context
+  const record = ctxApp.findRecordById("articles", "RECORD_ID")
+  const totalPending = ctxApp.countRecords("articles", $dbx.hashExp({"status": "pending"}))
+} catch (err) {
+  // error handling...
+} finally {
+  ctx.cancel()
+}
+```

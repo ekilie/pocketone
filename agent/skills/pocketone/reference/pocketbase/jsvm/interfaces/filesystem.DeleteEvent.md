@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/filesystem.DeleteEvent.html
 
 **Hierarchy**
 
-- [_sSUOsUQ](https://pocketbase.io/jsvm/types/filesystem._sSUOsUQ.html)
+- [_sdudjin](https://pocketbase.io/jsvm/types/filesystem._sdudjin.html)
 
   - DeleteEvent
 

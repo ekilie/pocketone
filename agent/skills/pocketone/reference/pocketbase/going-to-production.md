@@ -124,7 +124,7 @@ Some hosts (e.g. [fly.io](https://fly.io)) use Docker for deployments. PocketBas
 ```
 FROM alpine:latest
 
-ARG PB_VERSION=0.42.3
+ARG PB_VERSION=0.43.0
 
 RUN apk add --no-cache \
     unzip \
@@ -238,5 +238,5 @@ While this is not a security issue on its own (PocketBase applications live enti
 
 To store your PocketBase settings encrypted:
 
-1. Create a new environment variable and **set a random 32 characters** string as its value. e.g. add `export PB_ENCRYPTION_KEY="XrOVS6v1TbJdBC2u9HwMEmS29HShYk7c"` in your shell profile file
+1. Create a new environment variable and **set a random 32 characters** string as its value. e.g. add `export PB_ENCRYPTION_KEY="E8L021NCRpLpmSqFtAf5zfiq6dihw9qn"` in your shell profile file
 2. Start the application with `--encryptionEnv=YOUR_ENV_VAR` flag. e.g. `pocketbase serve --encryptionEnv=PB_ENCRYPTION_KEY`

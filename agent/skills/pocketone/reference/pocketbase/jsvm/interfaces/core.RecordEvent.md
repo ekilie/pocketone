@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RecordEvent.html
 
 **Hierarchy**
 
-- [_sGtwQJW](https://pocketbase.io/jsvm/types/core._sGtwQJW.html)
+- [_sOYnPBC](https://pocketbase.io/jsvm/types/core._sOYnPBC.html)
 
   - RecordEvent
 
@@ -34,12 +34,6 @@ tags(): string[]
 
 ```ts
 app: App
-```
-
-### context
-
-```ts
-context: context.Context
 ```
 
 ### extra

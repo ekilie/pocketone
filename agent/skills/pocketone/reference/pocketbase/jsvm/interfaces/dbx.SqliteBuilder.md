@@ -6,7 +6,7 @@ SqliteBuilder is the builder for SQLite databases.
 
 **Hierarchy**
 
-- [_sujFoLN](https://pocketbase.io/jsvm/types/dbx._sujFoLN.html)
+- [_sHiQvus](https://pocketbase.io/jsvm/types/dbx._sHiQvus.html)
 
   - SqliteBuilder
 
@@ -403,6 +403,16 @@ TruncateTable creates a Query that can be used to truncate a table.
 - `table: string`
 
 **Returns Query**
+
+### unwrap
+
+```ts
+unwrap(): Builder
+```
+
+Unwrap returns the wrapped DB instance that this builder is associated with.
+
+**Returns Builder**
 
 ### update
 

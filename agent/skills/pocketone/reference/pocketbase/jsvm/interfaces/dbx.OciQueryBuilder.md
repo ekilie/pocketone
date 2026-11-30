@@ -6,7 +6,7 @@ OciQueryBuilder is the query builder for Oracle databases.
 
 **Hierarchy**
 
-- [_sjlvjoN](https://pocketbase.io/jsvm/types/dbx._sjlvjoN.html)
+- [_sDkFcSM](https://pocketbase.io/jsvm/types/dbx._sDkFcSM.html)
 
   - OciQueryBuilder
 

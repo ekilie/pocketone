@@ -10,7 +10,7 @@ wrapped local Hook embedded struct to limit the public API surface.
 
 **Hierarchy**
 
-- [_srmtiwU](https://pocketbase.io/jsvm/types/hook._srmtiwU.html)<T>
+- [_sOUFlLp](https://pocketbase.io/jsvm/types/hook._sOUFlLp.html)<T>
 
   - mainHook
 

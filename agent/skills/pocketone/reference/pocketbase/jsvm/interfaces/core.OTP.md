@@ -6,7 +6,7 @@ OTP defines a Record proxy for working with the otps collection.
 
 **Hierarchy**
 
-- [_smxZqkK](https://pocketbase.io/jsvm/types/core._smxZqkK.html)
+- [_sOQfINS](https://pocketbase.io/jsvm/types/core._sOQfINS.html)
 
   - OTP
 
@@ -641,14 +641,13 @@ Or in other words, it means that m.Original().FieldsData() will have the same va
 ### preValidate
 
 ```ts
-preValidate(ctx, app): void
+preValidate(app): void
 ```
 
 PreValidate implements the [PreValidator] interface and checks whether the proxy is properly loaded.
 
 **Parameters**
 
-- `ctx: context.Context`
 - `app: App`
 
 **Returns void**

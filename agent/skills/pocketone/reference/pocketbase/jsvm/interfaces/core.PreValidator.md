@@ -2,7 +2,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.PreValidator.html
 
 # Interface PreValidator
 
-PreValidator defines an optional model interface for registering a function that will run BEFORE firing the validation hooks (see [App.ValidateWithContext]).
+PreValidator defines an optional model interface for registering a function that will run BEFORE firing the validation hooks (see [App.Validate]).
 
 **Hierarchy**
 
@@ -19,14 +19,13 @@ PreValidator defines an optional model interface for registering a function that
 ### preValidate
 
 ```ts
-preValidate(ctx, app): void
+preValidate(app): void
 ```
 
 PreValidate defines a function that runs BEFORE the validation hooks.
 
 **Parameters**
 
-- `ctx: context.Context`
 - `app: App`
 
 **Returns void**

@@ -6,7 +6,7 @@ Tx enhances sql.Tx with additional querying methods.
 
 **Hierarchy**
 
-- [_sVPoqKS](https://pocketbase.io/jsvm/types/dbx._sVPoqKS.html)
+- [_sMwUWxW](https://pocketbase.io/jsvm/types/dbx._sMwUWxW.html)
 
   - Tx
 
@@ -403,6 +403,16 @@ TruncateTable creates a Query that can be used to truncate a table.
 - `table: string`
 
 **Returns Query**
+
+### unwrap
+
+```ts
+unwrap(): Builder
+```
+
+Implements [Builder.Unwrap] interface method.
+
+**Returns Builder**
 
 ### update
 

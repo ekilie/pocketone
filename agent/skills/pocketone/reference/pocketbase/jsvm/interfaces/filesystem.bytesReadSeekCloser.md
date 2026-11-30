@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/filesystem.bytesReadSeekCloser.htm
 
 **Hierarchy**
 
-- [_srkKyUT](https://pocketbase.io/jsvm/types/filesystem._srkKyUT.html)
+- [_sftsjJW](https://pocketbase.io/jsvm/types/filesystem._sftsjJW.html)
 
   - bytesReadSeekCloser
 

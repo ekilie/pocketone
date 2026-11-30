@@ -6,7 +6,7 @@ Settings defines the PocketBase app settings.
 
 **Hierarchy**
 
-- [_smcDExM](https://pocketbase.io/jsvm/types/core._smcDExM.html)
+- [_srgkMbJ](https://pocketbase.io/jsvm/types/core._srgkMbJ.html)
 
   - Settings
 
@@ -125,14 +125,13 @@ PostScan implements [Model.PostScan] interface method.
 ### postValidate
 
 ```ts
-postValidate(ctx, app): void
+postValidate(app): void
 ```
 
 PostValidate implements the [PostValidator] interface and defines the Settings model validations.
 
 **Parameters**
 
-- `ctx: context.Context`
 - `app: App`
 
 **Returns void**

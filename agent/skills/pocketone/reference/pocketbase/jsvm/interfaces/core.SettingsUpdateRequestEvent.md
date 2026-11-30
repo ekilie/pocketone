@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.SettingsUpdateRequestEvent.ht
 
 **Hierarchy**
 
-- [_siCmKhl](https://pocketbase.io/jsvm/types/core._siCmKhl.html)
+- [_sItbUZH](https://pocketbase.io/jsvm/types/core._sItbUZH.html)
 
   - SettingsUpdateRequestEvent
 

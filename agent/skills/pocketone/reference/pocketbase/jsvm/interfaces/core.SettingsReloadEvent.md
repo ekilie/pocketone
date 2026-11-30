@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.SettingsReloadEvent.html
 
 **Hierarchy**
 
-- [_sXPodRH](https://pocketbase.io/jsvm/types/core._sXPodRH.html)
+- [_sgcyYNi](https://pocketbase.io/jsvm/types/core._sgcyYNi.html)
 
   - SettingsReloadEvent
 

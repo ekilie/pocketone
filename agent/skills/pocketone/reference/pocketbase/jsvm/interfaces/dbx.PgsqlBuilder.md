@@ -6,7 +6,7 @@ PgsqlBuilder is the builder for PostgreSQL databases.
 
 **Hierarchy**
 
-- [_sQRlsSD](https://pocketbase.io/jsvm/types/dbx._sQRlsSD.html)
+- [_sAEjpZk](https://pocketbase.io/jsvm/types/dbx._sAEjpZk.html)
 
   - PgsqlBuilder
 
@@ -403,6 +403,16 @@ TruncateTable creates a Query that can be used to truncate a table.
 - `table: string`
 
 **Returns Query**
+
+### unwrap
+
+```ts
+unwrap(): Builder
+```
+
+Unwrap returns the wrapped DB instance that this builder is associated with.
+
+**Returns Builder**
 
 ### update
 

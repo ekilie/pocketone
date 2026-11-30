@@ -6,7 +6,7 @@ fileWithoutReadFrom implements all the methods of *File other than ReadFrom. Thi
 
 **Hierarchy**
 
-- [_sOtguFd](https://pocketbase.io/jsvm/types/os._sOtguFd.html)
+- [_sEVsOAe](https://pocketbase.io/jsvm/types/os._sEVsOAe.html)
 
   - fileWithoutReadFrom
 

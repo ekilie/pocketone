@@ -253,7 +253,7 @@ Model implements the [dbx.Builder.Model] interface method.
 
 **Parameters**
 
-- `data: {}`
+- `data: any`
 
 **Returns ModelQuery**
 
@@ -381,6 +381,16 @@ TruncateTable implements the [dbx.Builder.TruncateTable] interface method.
 - `table: string`
 
 **Returns Query**
+
+### unwrap
+
+```ts
+unwrap(): Builder
+```
+
+Select implements the [dbx.Builder.Unwrap] interface method.
+
+**Returns Builder**
 
 ### update
 

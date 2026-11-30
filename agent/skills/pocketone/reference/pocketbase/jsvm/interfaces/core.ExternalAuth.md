@@ -6,7 +6,7 @@ ExternalAuth defines a Record proxy for working with the externalAuths collectio
 
 **Hierarchy**
 
-- [_sBohECT](https://pocketbase.io/jsvm/types/core._sBohECT.html)
+- [_ssUuBlF](https://pocketbase.io/jsvm/types/core._ssUuBlF.html)
 
   - ExternalAuth
 
@@ -627,14 +627,13 @@ Or in other words, it means that m.Original().FieldsData() will have the same va
 ### preValidate
 
 ```ts
-preValidate(ctx, app): void
+preValidate(app): void
 ```
 
 PreValidate implements the [PreValidator] interface and checks whether the proxy is properly loaded.
 
 **Parameters**
 
-- `ctx: context.Context`
 - `app: App`
 
 **Returns void**

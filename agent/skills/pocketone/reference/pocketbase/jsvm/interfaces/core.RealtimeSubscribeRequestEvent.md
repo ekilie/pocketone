@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.RealtimeSubscribeRequestEvent
 
 **Hierarchy**
 
-- [_spbUYHG](https://pocketbase.io/jsvm/types/core._spbUYHG.html)
+- [_sWfKfTz](https://pocketbase.io/jsvm/types/core._sWfKfTz.html)
 
   - RealtimeSubscribeRequestEvent
 

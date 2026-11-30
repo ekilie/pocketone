@@ -4,7 +4,7 @@ Source: https://pocketbase.io/jsvm/interfaces/core.FilesystemDeleteEvent.html
 
 **Hierarchy**
 
-- [_solbacG](https://pocketbase.io/jsvm/types/core._solbacG.html)
+- [_sCrhAdP](https://pocketbase.io/jsvm/types/core._sCrhAdP.html)
 
   - FilesystemDeleteEvent
 
