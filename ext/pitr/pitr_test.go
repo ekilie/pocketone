@@ -239,7 +239,7 @@ func TestBackupZipLeavesHistoryOut(t *testing.T) {
 	if err := p.storeSync(ta.app); err != nil {
 		t.Fatal(err)
 	}
-	if err := ta.app.CreateBackup(context.Background(), "b.zip"); err != nil {
+	if err := ta.app.WithContext(context.Background()).CreateBackup("b.zip"); err != nil {
 		t.Fatal(err)
 	}
 	out, err := exec.Command("unzip", "-l", filepath.Join(dir, core.LocalBackupsDirName, "b.zip")).CombinedOutput()

@@ -113,11 +113,11 @@ func TestPockerRestoreRestartsOnlyThatInstance(t *testing.T) {
 
 	// PocketBase's own zip restore: restarts only a, keeps the history, replication carries on
 	appA = latest("a")
-	if err := appA.CreateBackup(ctx, "z.zip"); err != nil {
+	if err := appA.WithContext(ctx).CreateBackup("z.zip"); err != nil {
 		t.Fatal(err)
 	}
 	addNotes(t, appA, "after-zip", 4)
-	if err := appA.RestoreBackup(ctx, "z.zip"); err != nil {
+	if err := appA.WithContext(ctx).RestoreBackup("z.zip"); err != nil {
 		t.Fatal(err)
 	}
 	deadline = time.Now().Add(20 * time.Second)

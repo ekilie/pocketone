@@ -94,7 +94,7 @@ func (r *router) record(ctx context.Context, c *call, u llmc.Usage, refused stri
 	rec.Set("estimated", u.CostEstimated)
 	rec.Set("refused", refused)
 	rec.Set("job", c.job)
-	if err := r.app.SaveWithContext(ctx, rec); err != nil {
+	if err := r.app.WithContext(ctx).Save(rec); err != nil {
 		r.app.Logger().Warn("llm: ledger: write failed", "model", c.model, "error", err)
 	}
 	// a job still running has no cost yet: OnCallDone waits for settleJob
@@ -147,7 +147,7 @@ func (r *router) settleJob(ctx context.Context, t target, id string, j *llmc.Job
 	if j.Usage.Seconds > 0 {
 		rec.Set("seconds", j.Usage.Seconds)
 	}
-	if err := r.app.SaveWithContext(ctx, rec); err != nil {
+	if err := r.app.WithContext(ctx).Save(rec); err != nil {
 		r.app.Logger().Warn("llm: ledger: job cost not saved", "job", id, "error", err)
 		return
 	}

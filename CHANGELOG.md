@@ -43,9 +43,17 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+### Upgrading
+
+- Custom Go builds on PocketOne: PocketBase v0.43.0 passes contexts through `app.WithContext(ctx)`. Rewrite `app.SaveWithContext(ctx, m)` as `app.WithContext(ctx).Save(m)` (likewise `Delete`, `Validate`, the `Aux*` and `*NoValidate` variants), `app.CreateBackup(ctx, name)` / `app.RestoreBackup(ctx, name)` as `app.WithContext(ctx).CreateBackup(name)` / `.RestoreBackup(name)`, and read `e.App.Context()` where a model, record, collection or backup hook used `e.Context`. Field, validator and interceptor methods lose their `ctx` argument. The full list is in [CHANGELOG.pocketbase.md](CHANGELOG.pocketbase.md#v0430).
+
 ### Fixed
 
 - `pocketone --version` and `-v` print the version without reading `pocketone.yaml` or its `.env`, so a config that doesn't load (a `$VAR` that isn't set, an unknown section) no longer stops them. This also fixes builds on `binary.Main`, such as `pockethost --version`.
+
+### PocketBase
+
+- Built on PocketBase v0.43.0: `app.Context()` and `app.WithContext(ctx)`, a confirmation page instead of an error when an all-in-one OAuth2 sign-in finishes from a different IP, and a JOIN alias delimiter that can't collide with collection or field names.
 
 ## v0.0.1-alpha.14 (2026-11-27)
 

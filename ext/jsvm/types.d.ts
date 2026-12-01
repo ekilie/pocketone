@@ -365,6 +365,44 @@ declare class Context implements context.Context {
   constructor(parentCtx?: Context, key?: any, value?: any)
 }
 
+interface TimeoutContext extends context.Context{} // merge
+/**
+ * TimeoutContext creates a new cancellable timeout Go context.Context
+ * with a timeout duration specified in seconds.
+ *
+ * NB! Remember to manually call ctx.cancel() when done with the context call.
+ *
+ * Example:
+ *
+ * ```js
+ * // create a new timeout context that is auto cancelled after 5 seconds
+ * //
+ * // note that you can also pass a parent context as second argument like:
+ * // const ctx = new TimeoutContext(5, new Context(null, "someKey", 123))
+ * const ctx = new TimeoutContext(5)
+ *
+ * // associate it to a query
+ * try {
+ *   const record = $app.withContext(ctx).findRecordById("articles", "RECORD_ID")
+ * } catch (err) {
+ *   // error handling...
+ * } finally {
+ *   ctx.cancel()
+ * }
+ *
+ * ```
+ *
+ * @group PocketBase
+ */
+declare class TimeoutContext implements context.Context {
+  constructor(timeoutSec: number, parentCtx?: context.Context)
+
+  /**
+   * Manually cancels the context.
+   */
+  cancel(): void
+}
+
 /**
  * Record model class.
  *
@@ -1947,7 +1985,7 @@ declare namespace apis {
    */
   redirectUrl: string
  }
- interface oauth2RedirectData {
+ interface OAuth2RedirectData {
   state: string
   code: string
   error: string
@@ -4308,10 +4346,40 @@ declare namespace core {
    * UnsafeWithoutHooks returns a shallow copy of the current app WITHOUT any registered hooks.
    * 
    * NB! Note that using the returned app instance may cause data integrity errors
-   * since the Record validations and data normalizations (including files uploads)
+   * since the Record validations and data normalization (including files uploads)
    * rely on the app hooks to work.
    */
   unsafeWithoutHooks(): App
+  /**
+   * WithContext creates a new shallow copy of the current app with its context set to the given one.
+   * 
+   * WithContext is often used to customize the default timeouts and/or group the
+   * execution duration of DB queries, transactions and any other app related operation.
+   * 
+   * Keep in mind that this context will be used by all queries executed by the new app
+   * instance meaning that technically you can provide a context.Background() for no limits.
+   * Be careful with that!
+   * 
+   * For example:
+   * 
+   * ```
+   * 	ctx, cancel := context.WithTimeout(app.Context(), 5*time.Second)
+   * 	defer cancel()
+   * 
+   * 	ctxApp := app.WithContext(ctx)
+   * 
+   * 	// run your queries using the newly created ctxApp
+   * 	// (in the below example both the Find and Save operations share the same context)
+   * 	record, err := ctxApp.FindRecordById("example", "123")
+   * 	record.Set("name", "abc")
+   * 	err = ctxApp.Save(record)
+   * ```
+   */
+  withContext(ctx: context.Context): App
+  /**
+   * Context returns the context associated with the current app instance.
+   */
+  context(): context.Context
   /**
    * Logger returns the default app logger.
    * 
@@ -4417,7 +4485,7 @@ declare namespace core {
    * Please refer to the godoc of the specific CoreApp implementation
    * for details on the backup procedures.
    */
-  createBackup(ctx: context.Context, name: string): void
+  createBackup(name: string): void
   /**
    * RestoreBackup restores the backup with the specified name and restarts
    * the current running application process.
@@ -4430,7 +4498,7 @@ declare namespace core {
    * 
    * NB! This feature is experimental and currently is expected to work only on UNIX based systems.
    */
-  restoreBackup(ctx: context.Context, name: string): void
+  restoreBackup(name: string): void
   /**
    * Restart restarts (aka. replaces) the current running application process.
    * 
@@ -4623,19 +4691,9 @@ declare namespace core {
    */
   delete(model: Model): void
   /**
-   * Delete deletes the specified model from the regular app database
-   * (the context could be used to limit the query execution).
-   */
-  deleteWithContext(ctx: context.Context, model: Model): void
-  /**
    * AuxDelete deletes the specified model from the auxiliary database.
    */
   auxDelete(model: Model): void
-  /**
-   * AuxDeleteWithContext deletes the specified model from the auxiliary database
-   * (the context could be used to limit the query execution).
-   */
-  auxDeleteWithContext(ctx: context.Context, model: Model): void
   /**
    * Save validates and saves the specified model into the regular app database.
    * 
@@ -4643,24 +4701,11 @@ declare namespace core {
    */
   save(model: Model): void
   /**
-   * SaveWithContext is the same as [App.Save()] but allows specifying a context to limit the db execution.
-   * 
-   * If you don't want to run validations, use [App.SaveNoValidateWithContext()].
-   */
-  saveWithContext(ctx: context.Context, model: Model): void
-  /**
    * SaveNoValidate saves the specified model into the regular app database without performing validations.
    * 
    * If you want to also run validations before persisting, use [App.Save()].
    */
   saveNoValidate(model: Model): void
-  /**
-   * SaveNoValidateWithContext is the same as [App.SaveNoValidate()]
-   * but allows specifying a context to limit the db execution.
-   * 
-   * If you want to also run validations before persisting, use [App.SaveWithContext()].
-   */
-  saveNoValidateWithContext(ctx: context.Context, model: Model): void
   /**
    * AuxSave validates and saves the specified model into the auxiliary app database.
    * 
@@ -4668,32 +4713,15 @@ declare namespace core {
    */
   auxSave(model: Model): void
   /**
-   * AuxSaveWithContext is the same as [App.AuxSave()] but allows specifying a context to limit the db execution.
-   * 
-   * If you don't want to run validations, use [App.AuxSaveNoValidateWithContext()].
-   */
-  auxSaveWithContext(ctx: context.Context, model: Model): void
-  /**
    * AuxSaveNoValidate saves the specified model into the auxiliary app database without performing validations.
    * 
    * If you want to also run validations before persisting, use [App.AuxSave()].
    */
   auxSaveNoValidate(model: Model): void
   /**
-   * AuxSaveNoValidateWithContext is the same as [App.AuxSaveNoValidate()]
-   * but allows specifying a context to limit the db execution.
-   * 
-   * If you want to also run validations before persisting, use [App.AuxSaveWithContext()].
-   */
-  auxSaveNoValidateWithContext(ctx: context.Context, model: Model): void
-  /**
    * Validate triggers the OnModelValidate hook for the specified model.
    */
   validate(model: Model): void
-  /**
-   * ValidateWithContext is the same as Validate but allows specifying the ModelEvent context.
-   */
-  validateWithContext(ctx: context.Context, model: Model): void
   /**
    * RunInTransaction wraps fn into a transaction for the regular app database.
    * 
@@ -6017,7 +6045,7 @@ declare namespace core {
    * PreValidate implements the [PreValidator] interface and checks
    * whether the proxy is properly loaded.
    */
-  preValidate(ctx: context.Context, app: App): void
+  preValidate(app: App): void
  }
  interface AuthOrigin {
   /**
@@ -6156,7 +6184,7 @@ declare namespace core {
    * acceptable trade-off between performance and correctness because in
    * the worst case there will be some unused storage files in the backup that don't do any harm.
    */
-  createBackup(ctx: context.Context, name: string): void
+  createBackup(name: string): void
  }
  interface zipWriter {
  }
@@ -6201,7 +6229,7 @@ declare namespace core {
    * it is possible the restore to fail during the `os.Rename` operations
    * (see https://ganigeorgiev.com/pocketbase/discussions/4647).
    */
-  restoreBackup(ctx: context.Context, name: string): void
+  restoreBackup(name: string): void
  }
  /**
   * FilesManager defines an interface with common methods that files manager models should implement.
@@ -6242,6 +6270,11 @@ declare namespace core {
   onLog: (log: logger.Log) => void
  }
  /**
+  * note: keep the hooks in a separate struct to make app shallow copying lighter
+  */
+ interface appHooks {
+ }
+ /**
   * BaseApp implements CoreApp and defines the base PocketBase app structure.
   */
  interface BaseApp {
@@ -6260,10 +6293,44 @@ declare namespace core {
    * UnsafeWithoutHooks returns a shallow copy of the current app WITHOUT any registered hooks.
    * 
    * NB! Note that using the returned app instance may cause data integrity errors
-   * since the Record validations and data normalizations (including files uploads)
+   * since the Record validations and data normalization (including files uploads)
    * rely on the app hooks to work.
    */
   unsafeWithoutHooks(): App
+ }
+ interface BaseApp {
+  /**
+   * Context returns the context associated with the current app instance.
+   */
+  context(): context.Context
+ }
+ interface BaseApp {
+  /**
+   * WithContext creates a new shallow copy of the current app with its context set to the given one.
+   * 
+   * WithContext is often used to customize the default timeouts and/or group the
+   * execution duration of DB queries, transactions and any other app related operation.
+   * 
+   * Keep in mind that this context will be used by all queries executed by the new app
+   * instance meaning that technically you can provide a context.Background() for no limits.
+   * Be careful with that!
+   * 
+   * For example:
+   * 
+   * ```
+   * 	ctx, cancel := context.WithTimeout(app.Context(), 5*time.Second)
+   * 	defer cancel()
+   * 
+   * 	ctxApp := app.WithContext(ctx)
+   * 
+   * 	// run your queries using the newly created ctxApp
+   * 	// (in the below example both the Find and Save operations share the same context)
+   * 	record, err := ctxApp.FindRecordById("example", "123")
+   * 	record.Set("name", "abc")
+   * 	err = ctxApp.Save(record)
+   * ```
+   */
+  withContext(ctx: context.Context): App
  }
  interface BaseApp {
   /**
@@ -7362,18 +7429,18 @@ declare namespace core {
  }
  /**
   * PreValidator defines an optional model interface for registering a
-  * function that will run BEFORE firing the validation hooks (see [App.ValidateWithContext]).
+  * function that will run BEFORE firing the validation hooks (see [App.Validate]).
   */
  interface PreValidator {
   [key:string]: any;
   /**
    * PreValidate defines a function that runs BEFORE the validation hooks.
    */
-  preValidate(ctx: context.Context, app: App): void
+  preValidate(app: App): void
  }
  /**
   * PostValidator defines an optional model interface for registering a
-  * function that will run AFTER executing the validation hooks (see [App.ValidateWithContext]).
+  * function that will run AFTER executing the validation hooks (see [App.Validate]).
   */
  interface PostValidator {
   [key:string]: any;
@@ -7381,7 +7448,7 @@ declare namespace core {
    * PostValidate defines a function that runs AFTER the successful
    * execution of the validation hooks.
    */
-  postValidate(ctx: context.Context, app: App): void
+  postValidate(app: App): void
  }
  interface generateDefaultRandomId {
   /**
@@ -7412,23 +7479,9 @@ declare namespace core {
  }
  interface BaseApp {
   /**
-   * Delete deletes the specified model from the regular app database
-   * (the context could be used to limit the query execution).
-   */
-  deleteWithContext(ctx: context.Context, model: Model): void
- }
- interface BaseApp {
-  /**
    * AuxDelete deletes the specified model from the auxiliary database.
    */
   auxDelete(model: Model): void
- }
- interface BaseApp {
-  /**
-   * AuxDeleteWithContext deletes the specified model from the auxiliary database
-   * (the context could be used to limit the query execution).
-   */
-  auxDeleteWithContext(ctx: context.Context, model: Model): void
  }
  interface BaseApp {
   /**
@@ -7440,28 +7493,11 @@ declare namespace core {
  }
  interface BaseApp {
   /**
-   * SaveWithContext is the same as [App.Save()] but allows specifying a context to limit the db execution.
-   * 
-   * If you don't want to run validations, use [App.SaveNoValidateWithContext()].
-   */
-  saveWithContext(ctx: context.Context, model: Model): void
- }
- interface BaseApp {
-  /**
    * SaveNoValidate saves the specified model into the regular app database without performing validations.
    * 
    * If you want to also run validations before persisting, use [App.Save()].
    */
   saveNoValidate(model: Model): void
- }
- interface BaseApp {
-  /**
-   * SaveNoValidateWithContext is the same as [App.SaveNoValidate()]
-   * but allows specifying a context to limit the db execution.
-   * 
-   * If you want to also run validations before persisting, use [App.SaveWithContext()].
-   */
-  saveNoValidateWithContext(ctx: context.Context, model: Model): void
  }
  interface BaseApp {
   /**
@@ -7473,14 +7509,6 @@ declare namespace core {
  }
  interface BaseApp {
   /**
-   * AuxSaveWithContext is the same as [App.AuxSave()] but allows specifying a context to limit the db execution.
-   * 
-   * If you don't want to run validations, use [App.AuxSaveNoValidateWithContext()].
-   */
-  auxSaveWithContext(ctx: context.Context, model: Model): void
- }
- interface BaseApp {
-  /**
    * AuxSaveNoValidate saves the specified model into the auxiliary app database without performing validations.
    * 
    * If you want to also run validations before persisting, use [App.AuxSave()].
@@ -7489,29 +7517,20 @@ declare namespace core {
  }
  interface BaseApp {
   /**
-   * AuxSaveNoValidateWithContext is the same as [App.AuxSaveNoValidate()]
-   * but allows specifying a context to limit the db execution.
-   * 
-   * If you want to also run validations before persisting, use [App.AuxSaveWithContext()].
-   */
-  auxSaveNoValidateWithContext(ctx: context.Context, model: Model): void
- }
- interface BaseApp {
-  /**
    * Validate triggers the OnModelValidate hook for the specified model.
    */
   validate(model: Model): void
- }
- interface BaseApp {
-  /**
-   * ValidateWithContext is the same as Validate but allows specifying the ModelEvent context.
-   */
-  validateWithContext(ctx: context.Context, model: Model): void
  }
  /**
   * note: expects both builder to use the same driver
   */
  interface dualDBBuilder {
+ }
+ interface dualDBBuilder {
+  /**
+   * Select implements the [dbx.Builder.Unwrap] interface method.
+   */
+  unwrap(): dbx.Builder
  }
  interface dualDBBuilder {
   /**
@@ -7523,8 +7542,7 @@ declare namespace core {
   /**
    * Model implements the [dbx.Builder.Model] interface method.
    */
-  model(data: {
-   }): (dbx.ModelQuery)
+  model(data: any): (dbx.ModelQuery)
  }
  interface dualDBBuilder {
   /**
@@ -7679,6 +7697,149 @@ declare namespace core {
  }
  interface defaultDBConnect {
   (dbPath: string): (dbx.DB)
+ }
+ /**
+  * contextDBBuilder is a [dbx.Builder] wrapper that associates
+  * its given context by default to all builder query operations.
+  * 
+  * Note that this is intended to be used as a lighter version of dbx.DB.WithContext()
+  * as the only thing it copies is the pointer to the existing Builder value and
+  * the context is attached lazily with each new user created query.
+  */
+ type _t009 = dbx.Builder
+ interface contextDBBuilder extends _t009 {
+ }
+ interface contextDBBuilder {
+  /**
+   * Select implements the [dbx.Builder.Select] interface method.
+   */
+  select(...cols: string[]): (dbx.SelectQuery)
+ }
+ interface contextDBBuilder {
+  /**
+   * Model implements the [dbx.Builder.Model] interface method.
+   */
+  model(data: any): (dbx.ModelQuery)
+ }
+ interface contextDBBuilder {
+  /**
+   * Insert implements the [dbx.Builder.Insert] interface method.
+   */
+  insert(table: string, cols: dbx.Params): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * Upsert implements the [dbx.Builder.Upsert] interface method.
+   */
+  upsert(table: string, cols: dbx.Params, ...constraints: string[]): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * Update implements the [dbx.Builder.Update] interface method.
+   */
+  update(table: string, cols: dbx.Params, where: dbx.Expression): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * Delete implements the [dbx.Builder.Delete] interface method.
+   */
+  delete(table: string, where: dbx.Expression): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * CreateTable implements the [dbx.Builder.CreateTable] interface method.
+   */
+  createTable(table: string, cols: _TygojaDict, ...options: string[]): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * RenameTable implements the [dbx.Builder.RenameTable] interface method.
+   */
+  renameTable(oldName: string, newName: string): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * DropTable implements the [dbx.Builder.DropTable] interface method.
+   */
+  dropTable(table: string): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * TruncateTable implements the [dbx.Builder.TruncateTable] interface method.
+   */
+  truncateTable(table: string): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * AddColumn implements the [dbx.Builder.AddColumn] interface method.
+   */
+  addColumn(table: string, col: string, typ: string): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * DropColumn implements the [dbx.Builder.DropColumn] interface method.
+   */
+  dropColumn(table: string, col: string): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * RenameColumn implements the [dbx.Builder.RenameColumn] interface method.
+   */
+  renameColumn(table: string, oldName: string, newName: string): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * AlterColumn implements the [dbx.Builder.AlterColumn] interface method.
+   */
+  alterColumn(table: string, col: string, typ: string): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * AddPrimaryKey implements the [dbx.Builder.AddPrimaryKey] interface method.
+   */
+  addPrimaryKey(table: string, name: string, ...cols: string[]): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * DropPrimaryKey implements the [dbx.Builder.DropPrimaryKey] interface method.
+   */
+  dropPrimaryKey(table: string, name: string): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * AddForeignKey implements the [dbx.Builder.AddForeignKey] interface method.
+   */
+  addForeignKey(table: string, name: string, cols: Array<string>, refCols: Array<string>, refTable: string, ...options: string[]): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * DropForeignKey implements the [dbx.Builder.DropForeignKey] interface method.
+   */
+  dropForeignKey(table: string, name: string): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * CreateIndex implements the [dbx.Builder.CreateIndex] interface method.
+   */
+  createIndex(table: string, name: string, ...cols: string[]): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * CreateUniqueIndex implements the [dbx.Builder.CreateUniqueIndex] interface method.
+   */
+  createUniqueIndex(table: string, name: string, ...cols: string[]): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * DropIndex implements the [dbx.Builder.DropIndex] interface method.
+   */
+  dropIndex(table: string, name: string): (dbx.Query)
+ }
+ interface contextDBBuilder {
+  /**
+   * NewQuery implements the [dbx.Builder.NewQuery] interface method.
+   */
+  newQuery(str: string): (dbx.Query)
  }
  /**
   * Model defines an interface with common methods that all db models should have.
@@ -7848,8 +8009,8 @@ declare namespace core {
  /**
   * RequestEvent defines the PocketBase router handler event.
   */
- type _t009 = router.Event
- interface RequestEvent extends _t009 {
+ type _t010 = router.Event
+ interface RequestEvent extends _t010 {
   app: App
   auth?: Record
  }
@@ -7909,8 +8070,8 @@ declare namespace core {
    */
   clone(): (RequestInfo)
  }
- type _t010 = hook.Event&RequestEvent
- interface BatchRequestEvent extends _t010 {
+ type _t011 = hook.Event&RequestEvent
+ interface BatchRequestEvent extends _t011 {
   batch: Array<(InternalRequest | undefined)>
  }
  interface InternalRequest {
@@ -7952,24 +8113,23 @@ declare namespace core {
    */
   tags(): Array<string>
  }
- type _t011 = hook.Event
- interface BootstrapEvent extends _t011 {
+ type _t012 = hook.Event
+ interface BootstrapEvent extends _t012 {
   app: App
  }
- type _t012 = hook.Event
- interface TerminateEvent extends _t012 {
+ type _t013 = hook.Event
+ interface TerminateEvent extends _t013 {
   app: App
   isRestart: boolean
  }
- type _t013 = hook.Event
- interface BackupEvent extends _t013 {
+ type _t014 = hook.Event
+ interface BackupEvent extends _t014 {
   app: App
-  context: context.Context
   name: string // the name of the backup to create/restore.
   exclude: Array<string> // list of dir entries to exclude from the backup create/restore.
  }
- type _t014 = hook.Event
- interface ServeEvent extends _t014 {
+ type _t015 = hook.Event
+ interface ServeEvent extends _t015 {
   app: App
   router?: router.Router<RequestEvent | undefined>
   server?: http.Server
@@ -8026,31 +8186,31 @@ declare namespace core {
    */
   fs: fs.FS
  }
- type _t015 = hook.Event&RequestEvent
- interface SettingsListRequestEvent extends _t015 {
+ type _t016 = hook.Event&RequestEvent
+ interface SettingsListRequestEvent extends _t016 {
   settings?: Settings
  }
- type _t016 = hook.Event&RequestEvent
- interface SettingsUpdateRequestEvent extends _t016 {
+ type _t017 = hook.Event&RequestEvent
+ interface SettingsUpdateRequestEvent extends _t017 {
   oldSettings?: Settings
   newSettings?: Settings
  }
- type _t017 = hook.Event
- interface SettingsReloadEvent extends _t017 {
+ type _t018 = hook.Event
+ interface SettingsReloadEvent extends _t018 {
   app: App
  }
- type _t018 = hook.Event
- interface MailerEvent extends _t018 {
+ type _t019 = hook.Event
+ interface MailerEvent extends _t019 {
   app: App
   mailer: mailer.Mailer
   message?: mailer.Message
  }
- type _t019 = MailerEvent&baseRecordEventData
- interface MailerRecordEvent extends _t019 {
+ type _t020 = MailerEvent&baseRecordEventData
+ interface MailerRecordEvent extends _t020 {
   meta: _TygojaDict
  }
- type _t020 = hook.Event&filesystem.NewWriterEvent
- interface FilesystemNewWriterEvent extends _t020 {
+ type _t021 = hook.Event&filesystem.NewWriterEvent
+ interface FilesystemNewWriterEvent extends _t021 {
   app: App
  }
  /**
@@ -8059,8 +8219,8 @@ declare namespace core {
   * A handler may set Filesystem (e.g. a default bucket when the app's own S3 is off);
   * otherwise the default one from the app settings (S3 or local) is created.
   */
- type _t021 = hook.Event
- interface FilesystemCreateEvent extends _t021 {
+ type _t022 = hook.Event
+ interface FilesystemCreateEvent extends _t022 {
   app: App
   /**
    * Kind is [FilesystemKindStorage], [FilesystemKindBackups] or a plugin's own kind.
@@ -8071,14 +8231,13 @@ declare namespace core {
    */
   filesystem?: filesystem.System
  }
- type _t022 = hook.Event&filesystem.DeleteEvent
- interface FilesystemDeleteEvent extends _t022 {
+ type _t023 = hook.Event&filesystem.DeleteEvent
+ interface FilesystemDeleteEvent extends _t023 {
   app: App
  }
- type _t023 = hook.Event&baseModelEventData
- interface ModelEvent extends _t023 {
+ type _t024 = hook.Event&baseModelEventData
+ interface ModelEvent extends _t024 {
   app: App
-  context: context.Context
   /**
    * Could be any of the ModelEventType* constants, like:
    * - create
@@ -8088,14 +8247,13 @@ declare namespace core {
    */
   type: string
  }
- type _t024 = ModelEvent
- interface ModelErrorEvent extends _t024 {
+ type _t025 = ModelEvent
+ interface ModelErrorEvent extends _t025 {
   error: Error
  }
- type _t025 = hook.Event&baseRecordEventData
- interface RecordEvent extends _t025 {
+ type _t026 = hook.Event&baseRecordEventData
+ interface RecordEvent extends _t026 {
   app: App
-  context: context.Context
   /**
    * Could be any of the ModelEventType* constants, like:
    * - create
@@ -8105,14 +8263,13 @@ declare namespace core {
    */
   type: string
  }
- type _t026 = RecordEvent
- interface RecordErrorEvent extends _t026 {
+ type _t027 = RecordEvent
+ interface RecordErrorEvent extends _t027 {
   error: Error
  }
- type _t027 = hook.Event&baseCollectionEventData
- interface CollectionEvent extends _t027 {
+ type _t028 = hook.Event&baseCollectionEventData
+ interface CollectionEvent extends _t028 {
   app: App
-  context: context.Context
   /**
    * Could be any of the ModelEventType* constants, like:
    * - create
@@ -8122,16 +8279,16 @@ declare namespace core {
    */
   type: string
  }
- type _t028 = CollectionEvent
- interface CollectionErrorEvent extends _t028 {
+ type _t029 = CollectionEvent
+ interface CollectionErrorEvent extends _t029 {
   error: Error
  }
- type _t029 = hook.Event&RequestEvent&baseRecordEventData
- interface FileTokenRequestEvent extends _t029 {
+ type _t030 = hook.Event&RequestEvent&baseRecordEventData
+ interface FileTokenRequestEvent extends _t030 {
   token: string
  }
- type _t030 = hook.Event&RequestEvent&baseCollectionEventData
- interface FileDownloadRequestEvent extends _t030 {
+ type _t031 = hook.Event&RequestEvent&baseCollectionEventData
+ interface FileDownloadRequestEvent extends _t031 {
   record?: Record
   fileField?: FileField
   servedPath: string
@@ -8145,21 +8302,21 @@ declare namespace core {
    */
   thumbError: Error
  }
- type _t031 = hook.Event&RequestEvent
- interface CollectionsListRequestEvent extends _t031 {
+ type _t032 = hook.Event&RequestEvent
+ interface CollectionsListRequestEvent extends _t032 {
   collections: Array<(Collection | undefined)>
   result?: search.Result
  }
- type _t032 = hook.Event&RequestEvent
- interface CollectionsImportRequestEvent extends _t032 {
+ type _t033 = hook.Event&RequestEvent
+ interface CollectionsImportRequestEvent extends _t033 {
   collectionsData: Array<_TygojaDict>
   deleteMissing: boolean
  }
- type _t033 = hook.Event&RequestEvent&baseCollectionEventData
- interface CollectionRequestEvent extends _t033 {
+ type _t034 = hook.Event&RequestEvent&baseCollectionEventData
+ interface CollectionRequestEvent extends _t034 {
  }
- type _t034 = hook.Event&RequestEvent
- interface RealtimeConnectRequestEvent extends _t034 {
+ type _t035 = hook.Event&RequestEvent
+ interface RealtimeConnectRequestEvent extends _t035 {
   client: subscriptions.Client
   /**
    * IdleTimeout specifies the max duration to wait for a new message
@@ -8183,59 +8340,59 @@ declare namespace core {
    */
   maxTimeout: time.Duration
  }
- type _t035 = hook.Event&RequestEvent
- interface RealtimeMessageEvent extends _t035 {
+ type _t036 = hook.Event&RequestEvent
+ interface RealtimeMessageEvent extends _t036 {
   client: subscriptions.Client
   message?: subscriptions.Message
  }
- type _t036 = hook.Event&RequestEvent
- interface RealtimeSubscribeRequestEvent extends _t036 {
+ type _t037 = hook.Event&RequestEvent
+ interface RealtimeSubscribeRequestEvent extends _t037 {
   client: subscriptions.Client
   subscriptions: Array<string>
  }
- type _t037 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordsListRequestEvent extends _t037 {
+ type _t038 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordsListRequestEvent extends _t038 {
   /**
    * @todo consider removing and maybe add as generic to the search.Result?
    */
   records: Array<(Record | undefined)>
   result?: search.Result
  }
- type _t038 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordRequestEvent extends _t038 {
+ type _t039 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordRequestEvent extends _t039 {
   record?: Record
  }
- type _t039 = hook.Event&baseRecordEventData
- interface RecordEnrichEvent extends _t039 {
+ type _t040 = hook.Event&baseRecordEventData
+ interface RecordEnrichEvent extends _t040 {
   app: App
   requestInfo?: RequestInfo
  }
- type _t040 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordCreateOTPRequestEvent extends _t040 {
+ type _t041 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordCreateOTPRequestEvent extends _t041 {
   record?: Record
   password: string
  }
- type _t041 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordAuthWithOTPRequestEvent extends _t041 {
+ type _t042 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordAuthWithOTPRequestEvent extends _t042 {
   record?: Record
   otp?: OTP
  }
- type _t042 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordAuthRequestEvent extends _t042 {
+ type _t043 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordAuthRequestEvent extends _t043 {
   record?: Record
   token: string
   meta: any
   authMethod: string
  }
- type _t043 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordAuthWithPasswordRequestEvent extends _t043 {
+ type _t044 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordAuthWithPasswordRequestEvent extends _t044 {
   record?: Record
   identity: string
   identityField: string
   password: string
  }
- type _t044 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordAuthWithOAuth2RequestEvent extends _t044 {
+ type _t045 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordAuthWithOAuth2RequestEvent extends _t045 {
   providerName: string
   providerClient: auth.Provider
   record?: Record
@@ -8243,41 +8400,41 @@ declare namespace core {
   createData: _TygojaDict
   isNewRecord: boolean
  }
- type _t045 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordAuthRefreshRequestEvent extends _t045 {
-  record?: Record
- }
  type _t046 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordRequestPasswordResetRequestEvent extends _t046 {
+ interface RecordAuthRefreshRequestEvent extends _t046 {
   record?: Record
  }
  type _t047 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordConfirmPasswordResetRequestEvent extends _t047 {
+ interface RecordRequestPasswordResetRequestEvent extends _t047 {
   record?: Record
  }
  type _t048 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordRequestVerificationRequestEvent extends _t048 {
+ interface RecordConfirmPasswordResetRequestEvent extends _t048 {
   record?: Record
  }
  type _t049 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordConfirmVerificationRequestEvent extends _t049 {
+ interface RecordRequestVerificationRequestEvent extends _t049 {
   record?: Record
  }
  type _t050 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordRequestEmailChangeRequestEvent extends _t050 {
+ interface RecordConfirmVerificationRequestEvent extends _t050 {
+  record?: Record
+ }
+ type _t051 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordRequestEmailChangeRequestEvent extends _t051 {
   record?: Record
   newEmail: string
  }
- type _t051 = hook.Event&RequestEvent&baseCollectionEventData
- interface RecordConfirmEmailChangeRequestEvent extends _t051 {
+ type _t052 = hook.Event&RequestEvent&baseCollectionEventData
+ interface RecordConfirmEmailChangeRequestEvent extends _t052 {
   record?: Record
   newEmail: string
  }
  /**
   * ExternalAuth defines a Record proxy for working with the externalAuths collection.
   */
- type _t052 = Record
- interface ExternalAuth extends _t052 {
+ type _t053 = Record
+ interface ExternalAuth extends _t053 {
  }
  interface newExternalAuth {
   /**
@@ -8301,7 +8458,7 @@ declare namespace core {
    * PreValidate implements the [PreValidator] interface and checks
    * whether the proxy is properly loaded.
    */
-  preValidate(ctx: context.Context, app: App): void
+  preValidate(app: App): void
  }
  interface ExternalAuth {
   /**
@@ -8462,11 +8619,11 @@ declare namespace core {
   /**
    * ValidateSettings validates the current field value associated with the provided record.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
   /**
    * ValidateSettings validates the current field settings.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  /**
   * MaxBodySizeCalculator defines an optional field interface for
@@ -8550,7 +8707,7 @@ declare namespace core {
    * Note that users must call actionFunc() manually if they want to
    * execute the specific record action.
    */
-  intercept(ctx: context.Context, app: App, record: Record, actionName: string, actionFunc: () => void): void
+  intercept(app: App, record: Record, actionName: string, actionFunc: () => void): void
  }
  interface defaultFieldHelpValidationRule {
   /**
@@ -8681,13 +8838,13 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface AutodateField {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  interface AutodateField {
   /**
@@ -8699,7 +8856,7 @@ declare namespace core {
   /**
    * Intercept implements the [RecordInterceptor] interface.
    */
-  intercept(ctx: context.Context, app: App, record: Record, actionName: string, actionFunc: () => void): void
+  intercept(app: App, record: Record, actionName: string, actionFunc: () => void): void
  }
  /**
   * BoolField defines "bool" type field to store a single true/false value.
@@ -8810,13 +8967,13 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface BoolField {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  /**
   * DateField defines "date" type field to store a single [types.DateTime] value.
@@ -8939,13 +9096,13 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface DateField {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  /**
   * EditorField defines "editor" type field to store HTML formatted text.
@@ -9070,13 +9227,13 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface EditorField {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  interface EditorField {
   /**
@@ -9205,13 +9362,13 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface EmailField {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  /**
   * FileField defines "file" type field for managing record file(s).
@@ -9406,13 +9563,13 @@ declare namespace core {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  interface FileField {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface FileField {
   /**
@@ -9426,7 +9583,7 @@ declare namespace core {
    * 
    * note: files delete after records deletion is handled globally by the app FileManager hook
    */
-  intercept(ctx: context.Context, app: App, record: Record, actionName: string, actionFunc: () => void): void
+  intercept(app: App, record: Record, actionName: string, actionFunc: () => void): void
  }
  interface FileField {
   /**
@@ -9559,13 +9716,13 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface GeoPointField {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  /**
   * JSONField defines "json" type field for storing any serialized JSON value.
@@ -9683,13 +9840,13 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface JSONField {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  interface JSONField {
   /**
@@ -9831,13 +9988,13 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface NumberField {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  interface NumberField {
   /**
@@ -10004,19 +10161,19 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface PasswordField {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  interface PasswordField {
   /**
    * Intercept implements the [RecordInterceptor] interface.
    */
-  intercept(ctx: context.Context, app: App, record: Record, actionName: string, actionFunc: () => void): void
+  intercept(app: App, record: Record, actionName: string, actionFunc: () => void): void
  }
  interface PasswordField {
   /**
@@ -10210,13 +10367,13 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface RelationField {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  interface RelationField {
   /**
@@ -10381,13 +10538,13 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface SelectField {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  interface SelectField {
   /**
@@ -10545,7 +10702,7 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface TextField {
   /**
@@ -10557,13 +10714,13 @@ declare namespace core {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  interface TextField {
   /**
    * Intercept implements the [RecordInterceptor] interface.
    */
-  intercept(ctx: context.Context, app: App, record: Record, actionName: string, actionFunc: () => void): void
+  intercept(app: App, record: Record, actionName: string, actionFunc: () => void): void
  }
  interface TextField {
   /**
@@ -10692,13 +10849,13 @@ declare namespace core {
   /**
    * ValidateValue implements [Field.ValidateValue] interface method.
    */
-  validateValue(ctx: context.Context, app: App, record: Record): void
+  validateValue(app: App, record: Record): void
  }
  interface URLField {
   /**
    * ValidateSettings implements [Field.ValidateSettings] interface method.
    */
-  validateSettings(ctx: context.Context, app: App, collection: Collection): void
+  validateSettings(app: App, collection: Collection): void
  }
  interface newFieldsList {
   /**
@@ -10820,8 +10977,8 @@ declare namespace core {
  interface onlyFieldType {
   type: string
  }
- type _t053 = Field
- interface fieldWithType extends _t053 {
+ type _t054 = Field
+ interface fieldWithType extends _t054 {
   type: string
  }
  interface fieldWithType {
@@ -10853,8 +11010,8 @@ declare namespace core {
    */
   scan(value: any): void
  }
- type _t054 = BaseModel
- interface Log extends _t054 {
+ type _t055 = BaseModel
+ interface Log extends _t055 {
   created: types.DateTime
   data: types.JSONMap<any>
   message: string
@@ -10915,8 +11072,8 @@ declare namespace core {
  /**
   * MFA defines a Record proxy for working with the mfas collection.
   */
- type _t055 = Record
- interface MFA extends _t055 {
+ type _t056 = Record
+ interface MFA extends _t056 {
  }
  interface newMFA {
   /**
@@ -10939,7 +11096,7 @@ declare namespace core {
    * PreValidate implements the [PreValidator] interface and checks
    * whether the proxy is properly loaded.
    */
-  preValidate(ctx: context.Context, app: App): void
+  preValidate(app: App): void
  }
  interface MFA {
   /**
@@ -11138,8 +11295,8 @@ declare namespace core {
  /**
   * OTP defines a Record proxy for working with the otps collection.
   */
- type _t056 = Record
- interface OTP extends _t056 {
+ type _t057 = Record
+ interface OTP extends _t057 {
  }
  interface newOTP {
   /**
@@ -11162,7 +11319,7 @@ declare namespace core {
    * PreValidate implements the [PreValidator] interface and checks
    * whether the proxy is properly loaded.
    */
-  preValidate(ctx: context.Context, app: App): void
+  preValidate(app: App): void
  }
  interface OTP {
   /**
@@ -11375,8 +11532,8 @@ declare namespace core {
  }
  interface runner {
  }
- type _t057 = BaseModel
- interface Record extends _t057 {
+ type _t058 = BaseModel
+ interface Record extends _t058 {
  }
  interface newRecord {
   /**
@@ -11857,8 +12014,8 @@ declare namespace core {
   * BaseRecordProxy implements the [RecordProxy] interface and it is intended
   * to be used as embed to custom user provided Record proxy structs.
   */
- type _t058 = Record
- interface BaseRecordProxy extends _t058 {
+ type _t059 = Record
+ interface BaseRecordProxy extends _t059 {
  }
  interface BaseRecordProxy {
   /**
@@ -12112,8 +12269,8 @@ declare namespace core {
  /**
   * Settings defines the PocketBase app settings.
   */
- type _t059 = settings
- interface Settings extends _t059 {
+ type _t060 = settings
+ interface Settings extends _t060 {
  }
  interface Settings {
   /**
@@ -12174,7 +12331,7 @@ declare namespace core {
    * PostValidate implements the [PostValidator] interface and defines
    * the Settings model validations.
    */
-  postValidate(ctx: context.Context, app: App): void
+  postValidate(app: App): void
  }
  interface Settings {
   /**
@@ -12428,8 +12585,8 @@ declare namespace core {
    */
   string(): string
  }
- type _t060 = BaseModel
- interface Param extends _t060 {
+ type _t061 = BaseModel
+ interface Param extends _t061 {
   created: types.DateTime
   updated: types.DateTime
   value: types.JSONRaw
@@ -12632,6 +12789,13 @@ declare namespace dbx {
  interface Builder {
   [key:string]: any;
   /**
+   * Unwrap returns the underlying DB instance this builder is associated with
+   * (usually *dbx.DB or *dbx.Tx).
+   * 
+   * This could be useful when operating with nested/wrapped Builder implementations.
+   */
+  unwrap(): Builder
+  /**
    * NewQuery creates a new Query object with the given SQL statement.
    * The SQL statement may contain parameter placeholders which can be bound with actual parameter
    * values before the statement is executed.
@@ -12775,6 +12939,12 @@ declare namespace dbx {
    * NewBaseBuilder creates a new BaseBuilder instance.
    */
   (db: DB, executor: Executor): (BaseBuilder)
+ }
+ interface BaseBuilder {
+  /**
+   * Unwrap returns the wrapped DB instance that this builder is associated with.
+   */
+  unwrap(): Builder
  }
  interface BaseBuilder {
   /**
@@ -12956,14 +13126,14 @@ declare namespace dbx {
  /**
   * MssqlBuilder is the builder for SQL Server databases.
   */
- type _t061 = BaseBuilder
- interface MssqlBuilder extends _t061 {
+ type _t062 = BaseBuilder
+ interface MssqlBuilder extends _t062 {
  }
  /**
   * MssqlQueryBuilder is the query builder for SQL Server databases.
   */
- type _t062 = BaseQueryBuilder
- interface MssqlQueryBuilder extends _t062 {
+ type _t063 = BaseQueryBuilder
+ interface MssqlQueryBuilder extends _t063 {
  }
  interface newMssqlBuilder {
   /**
@@ -13034,8 +13204,8 @@ declare namespace dbx {
  /**
   * MysqlBuilder is the builder for MySQL databases.
   */
- type _t063 = BaseBuilder
- interface MysqlBuilder extends _t063 {
+ type _t064 = BaseBuilder
+ interface MysqlBuilder extends _t064 {
  }
  interface newMysqlBuilder {
   /**
@@ -13110,14 +13280,14 @@ declare namespace dbx {
  /**
   * OciBuilder is the builder for Oracle databases.
   */
- type _t064 = BaseBuilder
- interface OciBuilder extends _t064 {
+ type _t065 = BaseBuilder
+ interface OciBuilder extends _t065 {
  }
  /**
   * OciQueryBuilder is the query builder for Oracle databases.
   */
- type _t065 = BaseQueryBuilder
- interface OciQueryBuilder extends _t065 {
+ type _t066 = BaseQueryBuilder
+ interface OciQueryBuilder extends _t066 {
  }
  interface newOciBuilder {
   /**
@@ -13180,8 +13350,8 @@ declare namespace dbx {
  /**
   * PgsqlBuilder is the builder for PostgreSQL databases.
   */
- type _t066 = BaseBuilder
- interface PgsqlBuilder extends _t066 {
+ type _t067 = BaseBuilder
+ interface PgsqlBuilder extends _t067 {
  }
  interface newPgsqlBuilder {
   /**
@@ -13248,8 +13418,8 @@ declare namespace dbx {
  /**
   * SqliteQueryBuilder is the query builder for SQLite databases.
   */
- type _t067 = BaseQueryBuilder
- interface SqliteQueryBuilder extends _t067 {
+ type _t068 = BaseQueryBuilder
+ interface SqliteQueryBuilder extends _t068 {
  }
  interface SqliteQueryBuilder {
   /**
@@ -13270,8 +13440,8 @@ declare namespace dbx {
  /**
   * SqliteBuilder is the builder for SQLite databases.
   */
- type _t068 = BaseBuilder
- interface SqliteBuilder extends _t068 {
+ type _t069 = BaseBuilder
+ interface SqliteBuilder extends _t069 {
  }
  interface newSqliteBuilder {
   /**
@@ -13370,8 +13540,8 @@ declare namespace dbx {
  /**
   * StandardBuilder is the builder that is used by DB for an unknown driver.
   */
- type _t069 = BaseBuilder
- interface StandardBuilder extends _t069 {
+ type _t070 = BaseBuilder
+ interface StandardBuilder extends _t070 {
  }
  interface newStandardBuilder {
   /**
@@ -13437,8 +13607,8 @@ declare namespace dbx {
   * DB enhances sql.DB by providing a set of DB-agnostic query building methods.
   * DB allows easier query building and population of data into Go variables.
   */
- type _t070 = Builder
- interface DB extends _t070 {
+ type _t071 = Builder
+ interface DB extends _t071 {
   /**
    * FieldMapper maps struct fields to DB columns. Defaults to DefaultFieldMapFunc.
    */
@@ -13489,6 +13659,12 @@ declare namespace dbx {
    * Please refer to sql.Open() and sql.Ping() for more information.
    */
   (driverName: string, dsn: string): (DB)
+ }
+ interface DB {
+  /**
+   * Implements [Builder.Unwrap] interface method.
+   */
+  unwrap(): Builder
  }
  interface DB {
   /**
@@ -14268,8 +14444,8 @@ declare namespace dbx {
   * Rows enhances sql.Rows by providing additional data query methods.
   * Rows can be obtained by calling Query.Rows(). It is mainly used to populate data row by row.
   */
- type _t071 = sql.Rows
- interface Rows extends _t071 {
+ type _t072 = sql.Rows
+ interface Rows extends _t072 {
  }
  interface Rows {
   /**
@@ -14644,8 +14820,8 @@ declare namespace dbx {
   }): string }
  interface structInfo {
  }
- type _t072 = structInfo
- interface structValue extends _t072 {
+ type _t073 = structInfo
+ interface structValue extends _t073 {
  }
  interface fieldInfo {
  }
@@ -14684,8 +14860,14 @@ declare namespace dbx {
  /**
   * Tx enhances sql.Tx with additional querying methods.
   */
- type _t073 = Builder
- interface Tx extends _t073 {
+ type _t074 = Builder
+ interface Tx extends _t074 {
+ }
+ interface Tx {
+  /**
+   * Implements [Builder.Unwrap] interface method.
+   */
+  unwrap(): Builder
  }
  interface Tx {
   /**
@@ -15473,8 +15655,8 @@ declare namespace filesystem {
    */
   open(): io.ReadSeekCloser
  }
- type _t074 = bytes.Reader
- interface bytesReadSeekCloser extends _t074 {
+ type _t075 = bytes.Reader
+ interface bytesReadSeekCloser extends _t075 {
  }
  interface bytesReadSeekCloser {
   /**
@@ -15492,13 +15674,13 @@ declare namespace filesystem {
    */
   open(): io.ReadSeekCloser
  }
- type _t075 = hook.Event
- interface DeleteEvent extends _t075 {
+ type _t076 = hook.Event
+ interface DeleteEvent extends _t076 {
   filesystem?: System
   fileKey: string
  }
- type _t076 = hook.Event
- interface NewWriterEvent extends _t076 {
+ type _t077 = hook.Event
+ interface NewWriterEvent extends _t077 {
   filesystem?: System
   fileKey: string
   options?: blob.WriterOptions
@@ -15790,12 +15972,6 @@ declare namespace forms {
    * (for create you could pass a pointer to an empty Record - core.NewRecord(collection)).
    */
   (app: CoreApp, record: core.Record): (RecordUpsert)
- }
- interface RecordUpsert {
-  /**
-   * SetContext assigns ctx as context of the current form.
-   */
-  setContext(ctx: context.Context): void
  }
  interface RecordUpsert {
   /**
@@ -16246,8 +16422,8 @@ declare namespace hook {
   * TaggedHook defines a proxy hook which register handlers that are triggered only
   * if the TaggedHook.tags are empty or includes at least one of the event data tag(s).
   */
- type _t077<T> = mainHook<T>
- interface TaggedHook<T> extends _t077<T> {
+ type _t078<T> = mainHook<T>
+ interface TaggedHook<T> extends _t078<T> {
  }
  interface TaggedHook<T> {
   /**
@@ -16281,8 +16457,8 @@ declare namespace hook {
  /**
   * wrapped local Hook embedded struct to limit the public API surface.
   */
- type _t078<T> = Hook<T>
- interface mainHook<T> extends _t078<T> {
+ type _t079<T> = Hook<T>
+ interface mainHook<T> extends _t079<T> {
  }
 }
 declare namespace http {
@@ -17772,8 +17948,8 @@ declare namespace jwt {
   * NumericDate represents a JSON numeric date value, as referenced at
   * https://datatracker.ietf.org/doc/html/rfc7519#section-2.
   */
- type _t079 = time.Time
- interface NumericDate extends _t079 {
+ type _t080 = time.Time
+ interface NumericDate extends _t080 {
  }
  interface NumericDate {
   /**
@@ -18773,8 +18949,8 @@ declare namespace os {
   * than ReadFrom. This is used to permit ReadFrom to call io.Copy
   * without leading to a recursive call to ReadFrom.
   */
- type _t080 = noReadFrom&File
- interface fileWithoutReadFrom extends _t080 {
+ type _t081 = noReadFrom&File
+ interface fileWithoutReadFrom extends _t081 {
  }
  interface File {
   /**
@@ -18818,8 +18994,8 @@ declare namespace os {
   * than WriteTo. This is used to permit WriteTo to call io.Copy
   * without leading to a recursive call to WriteTo.
   */
- type _t081 = noWriteTo&File
- interface fileWithoutWriteTo extends _t081 {
+ type _t082 = noWriteTo&File
+ interface fileWithoutWriteTo extends _t082 {
  }
  interface File {
   /**
@@ -19766,8 +19942,8 @@ declare namespace os {
   * 
   * The methods of File are safe for concurrent use.
   */
- type _t082 = file
- interface File extends _t082 {
+ type _t083 = file
+ interface File extends _t083 {
  }
  /**
   * A FileInfo describes a file and is returned by [Stat] and [Lstat].
@@ -19837,8 +20013,8 @@ declare namespace pocketbase {
   * It implements [CoreApp] via embedding and all of the app interface methods
   * could be accessed directly through the instance (eg. PocketBase.DataDir()).
   */
- type _t083 = CoreApp
- interface PocketBase extends _t083 {
+ type _t084 = CoreApp
+ interface PocketBase extends _t084 {
   /**
    * RootCmd is the main console command
    */
@@ -19951,8 +20127,8 @@ declare namespace router {
   * 
   * NB! It is expected that the Response and Request fields are always set.
   */
- type _t084 = hook.Event
- interface Event extends _t084 {
+ type _t085 = hook.Event
+ interface Event extends _t085 {
   response: http.ResponseWriter
   request?: http.Request
  }
@@ -20191,8 +20367,8 @@ declare namespace router {
   * 	http.ListenAndServe("localhost:8090", mux)
   * ```
   */
- type _t085<T> = RouterGroup<T>
- interface Router<T> extends _t085<T> {
+ type _t086<T> = RouterGroup<T>
+ interface Router<T> extends _t086<T> {
  }
  interface Router<T> {
   /**

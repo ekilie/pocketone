@@ -246,11 +246,11 @@ func TestSandboxBlocksEscapes(t *testing.T) {
 	}
 
 	// PocketBase's own backups use VACUUM INTO pb_data; the SQL guard must let them through
-	if err := running.app.CreateBackup(context.Background(), "sandbox-test.zip"); err != nil {
+	if err := running.app.WithContext(context.Background()).CreateBackup("sandbox-test.zip"); err != nil {
 		t.Errorf("backup through the SQL guard: %v", err)
 	}
 	// a backup name can't place the archive outside pb_data/backups
-	_ = running.app.CreateBackup(context.Background(), "../../../../../../tmp/pocker-backup-escape.zip")
+	_ = running.app.WithContext(context.Background()).CreateBackup("../../../../../../tmp/pocker-backup-escape.zip")
 	if _, err := os.Stat("/tmp/pocker-backup-escape.zip"); err == nil {
 		t.Error("backup name escaped pb_data/backups")
 		_ = os.Remove("/tmp/pocker-backup-escape.zip")

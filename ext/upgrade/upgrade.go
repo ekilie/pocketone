@@ -213,7 +213,7 @@ func (p *extension) upgrade(backup, yes bool) error {
 	if backup {
 		if _, err := os.Stat(p.app.DataDir()); err == nil {
 			color.Yellow("Backing up pb_data...")
-			if err := p.app.CreateBackup(p.cfg.Context, fmt.Sprintf("@upgrade_%s.zip", latest.Tag)); err != nil {
+			if err := p.app.WithContext(p.cfg.Context).CreateBackup(fmt.Sprintf("@upgrade_%s.zip", latest.Tag)); err != nil {
 				return fmt.Errorf("upgraded, but the pb_data backup failed: %w", err)
 			}
 		}

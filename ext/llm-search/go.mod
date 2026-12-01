@@ -27,10 +27,10 @@ replace pocketone.dev/ext/jsvm => ../jsvm
 replace pocketone.dev/ext/llm => ../llm
 
 require (
-	ganigeorgiev.com/pocketbase/dbx v1.13.0
+	ganigeorgiev.com/pocketbase/dbx v1.14.0
 	ganigeorgiev.com/pocketbase/pocketbase v0.0.0-00010101000000-000000000000
 	github.com/go-git/go-git/v5 v5.19.3
-	golang.org/x/net v0.62.0
+	golang.org/x/net v0.63.0
 	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000

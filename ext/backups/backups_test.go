@@ -18,13 +18,13 @@ func TestRestoreToPicksLatestBackupBefore(t *testing.T) {
 	}
 	defer app.Cleanup()
 	ctx := context.Background()
-	if err := app.CreateBackup(ctx, "a.zip"); err != nil {
+	if err := app.WithContext(ctx).CreateBackup("a.zip"); err != nil {
 		t.Fatal(err)
 	}
 	time.Sleep(1100 * time.Millisecond) // file times have second precision on some filesystems
 	mid := time.Now()
 	time.Sleep(1100 * time.Millisecond)
-	if err := app.CreateBackup(ctx, "b.zip"); err != nil {
+	if err := app.WithContext(ctx).CreateBackup("b.zip"); err != nil {
 		t.Fatal(err)
 	}
 

@@ -180,7 +180,7 @@ func TestDefaultBucketUnderPocker(t *testing.T) {
 	}
 
 	// backups go to the bucket's backups folder
-	if err := appA.CreateBackup(ctx, "z.zip"); err != nil {
+	if err := appA.WithContext(ctx).CreateBackup("z.zip"); err != nil {
 		t.Fatal(err)
 	}
 	if !exists(t, shared, "eu/instances/a/backups/z.zip") {

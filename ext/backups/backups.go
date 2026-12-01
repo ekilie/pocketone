@@ -99,7 +99,7 @@ func (r *restorer) RestoreTo(_ context.Context, _ extkit.Auth, in restorev1.Rest
 			time.Sleep(300 * time.Millisecond) // let the answer go out first
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 			defer cancel()
-			if err := r.app.RestoreBackup(ctx, name); err != nil { // restarts the app on success
+			if err := r.app.WithContext(ctx).RestoreBackup(name); err != nil { // restarts the app on success
 				r.app.Logger().Error("backups: restore failed", "backup", name, "error", err)
 			}
 		}
