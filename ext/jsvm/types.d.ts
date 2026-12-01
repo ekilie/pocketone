@@ -5708,7 +5708,8 @@ declare namespace core {
   /**
    * PocketOne: OnFilesystemCreate hook is triggered every time app.NewFilesystem() or app.NewBackupsFilesystem()
    * creates a filesystem, before the default one. A handler may supply its own (see [FilesystemCreateEvent]).
-   * Plugins may trigger it for their own kinds too.
+   * Plugins may trigger it for their own kinds too. NewFilesystem and NewBackupsFilesystem call
+   * SetContext(app.Context()) on the filesystem they return, including one a handler supplies.
    */
   onFilesystemCreate(): (hook.Hook<FilesystemCreateEvent | undefined>)
   /**
