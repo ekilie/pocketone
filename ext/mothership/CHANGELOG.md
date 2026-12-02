@@ -15,3 +15,7 @@ commit. Each PocketOne release raises this extension's `version:` when there's s
 renames the section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
 ## Unreleased
+
+### Fixed
+
+- The watch server stops its resolves and waits for them when the app terminates, before the database closes; a resolve still running read through the closed app and the process panicked on every stop.
