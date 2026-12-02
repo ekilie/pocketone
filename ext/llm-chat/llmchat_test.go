@@ -296,24 +296,24 @@ func TestJS(t *testing.T) {
 }
 
 const abortHooks = `onRecordCreate(async (e) => {
-  const chat = $llm.chat.open($llm.chat.new({}), { model: "p/m" })
+  const id = $llm.chat.new({})
   const out = {}
   const why = (err) => err.message.includes("deadline exceeded") ? "deadline" : err.message.includes("canceled") ? "canceled" : err.message
   const run = async (name, f) => {
     const t = Date.now()
     try { await f(); out[name] = "answered" } catch (err) { out[name] = why(err) + ":" + (Date.now() - t) }
   }
-  await run("send", () => chat.sendAsync("stall", { ctx: new TimeoutContext(1) }))
+  await run("send", () => $llm.withContext(new TimeoutContext(1)).chat.open(id, { model: "p/m" }).sendAsync("stall"))
   const c = new CancelContext()
   setTimeout(() => c.cancel(), 100)
-  await run("stream", () => chat.sendAsync("stall again", { onText: () => {}, ctx: c }))
+  await run("stream", () => $llm.withContext(c).chat.open(id, { model: "p/m" }).sendAsync("stall again", { onText: () => {} }))
   e.record.set("result", JSON.stringify(out))
   e.next()
 }, "probes")
 `
 
-// chat.sendAsync takes a Go context (ctx): when it ends, the promise rejects with its cause and the model call's
-// context is cancelled, streamed or not.
+// A chat opened from $llm.withContext(ctx) bounds sendAsync by ctx: when it ends, the promise rejects with its cause
+// and the model call's context is cancelled, streamed or not.
 func TestJSAbort(t *testing.T) {
 	app, fa, _ := setup(t)
 	c := core.NewBaseCollection("probes")

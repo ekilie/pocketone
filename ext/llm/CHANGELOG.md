@@ -8,7 +8,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Upgrading
 
-- `signal` is now `ctx`, a Go context, PocketBase's way: replace `{ signal: AbortSignal.timeout(30_000) }` with `{ ctx: new TimeoutContext(30) }` (call `ctx.cancel()` when done), and an `AbortController` with a `CancelContext` (`{ ctx: stop }`, then `stop.cancel()`). This applies to every call that reaches a provider and to `chat.sendAsync`. A cancelled call rejects with `context deadline exceeded` or `context canceled` instead of a `DOMException` ([Time limits](docs/index.md#time-limits)).
+- `signal` is gone: stop calls early with a Go context through `$llm.withContext(ctx)`. Replace `$llm.text.completeAsync({ ..., signal: AbortSignal.timeout(30_000) })` with `const deadline = new TimeoutContext(30)` and `$llm.withContext(deadline).text.completeAsync({ ... })` (call `deadline.cancel()` when done), and an `AbortController` with a `CancelContext` (`$llm.withContext(stop)`, then `stop.cancel()`). `.context()` returns the context. `withContext` and `$llm.for(ctx)` combine in either order, and a chat opened from the copy uses its context too. A cancelled call rejects with `context deadline exceeded` or `context canceled` instead of a `DOMException` ([Time limits](docs/index.md#time-limits)).
 
 ## 0.0.1 (2026-11-24)
 

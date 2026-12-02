@@ -26,23 +26,30 @@ const contextHooks = `onRecordCreate(async (e) => {
     try { await f(); out[name] = "answered" } catch (err) { out[name] = why(err) + ":" + (Date.now() - t) }
   }
   const t1 = new TimeoutContext(1)
-  await run("complete", () => $llm.text.completeAsync({ model: "stall/chat-1", prompt: "hi", ctx: t1 }))
+  await run("complete", () => $llm.withContext(t1).text.completeAsync({ model: "stall/chat-1", prompt: "hi" }))
   const t2 = new TimeoutContext(1)
-  await run("stream", () => $llm.text.streamAsync({ model: "stall/chat-1", prompt: "hi", ctx: t2 }, () => {}))
+  await run("stream", () => $llm.withContext(t2).text.streamAsync({ model: "stall/chat-1", prompt: "hi" }, () => {}))
   const c = new CancelContext()
   setTimeout(() => c.cancel(), 100)
-  await run("image", () => $llm.image.generateAsync({ model: "stall/gpt-image-1", prompt: "cat", ctx: c }))
+  await run("image", () => $llm.withContext(c).image.generateAsync({ model: "stall/gpt-image-1", prompt: "cat" }))
   const done = new CancelContext()
   done.cancel()
-  await run("already", () => $llm.text.completeAsync({ model: "stall/chat-1", prompt: "hi", ctx: done }))
+  await run("already", () => $llm.withContext(done).text.completeAsync({ model: "stall/chat-1", prompt: "hi" }))
+  // a bound copy can be bound again, and named for a request (for(e)), in either order
+  const bound = $llm.withContext(done)
+  out.copies = [bound !== $llm, typeof bound.for, typeof bound.withContext(c).for, typeof bound.chat.open].join(",")
+  // context() gives back what withContext bound, as $app.context() does; unbound, a background one that never ends
+  let bg = "ends"
+  try { $llm.context().err(); bg = "never ends" } catch (err) {}
+  out.contexts = [bound.context() === done, bound.withContext(c).context() === c, $llm.context() != null, bg].join(",")
   e.record.set("result", JSON.stringify(out))
   e.next()
 }, "probes")
 `
 
-// Page code passes a Go context to $llm (ctx: a TimeoutContext, a CancelContext): the promise rejects with its cause
-// when it ends, and the provider's HTTP request is cancelled (the stalled server sees each connection closed).
-// chat.sendAsync's ctx is tested in ext/llm-chat.
+// Page code bounds $llm with a Go context, $llm.withContext(ctx) (a TimeoutContext, a CancelContext), as
+// $app.withContext(ctx): the promise rejects with its cause when it ends, and the provider's HTTP request is cancelled
+// (the stalled server sees each connection closed). chat.sendAsync's is tested in ext/llm-chat.
 func TestJSContext(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -100,6 +107,14 @@ func TestJSContext(t *testing.T) {
 		t.Fatalf("result %q: %v", r.GetString("result"), err)
 	}
 	t.Logf("%v", out)
+	if out["copies"] != "true,function,function,function" {
+		t.Errorf("bound copies: %q", out["copies"])
+	}
+	delete(out, "copies")
+	if out["contexts"] != "true,true,true,never ends" {
+		t.Errorf("context(): %q", out["contexts"])
+	}
+	delete(out, "contexts")
 	want := map[string]string{"complete": "deadline", "stream": "deadline", "image": "canceled", "already": "canceled"}
 	for k, name := range want {
 		var got string

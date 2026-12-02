@@ -48,7 +48,7 @@ func bindChatJS(app core.App, rt js.Runtime, n js.Object) {
 		}
 		return c.New(ctx, extkit.Internal, in)
 	}))
-	// chatSend(ctx, opts): the engine supplies ctx, or the prelude passes the caller's ctx option
+	// chatSend(ctx, opts): the engine supplies ctx, or the prelude passes the one given to $llm.withContext(ctx)
 	_ = n.Set("chatSend", func(ctx context.Context, opts string) (string, error) {
 		return call("chat.send", func(c chatv1.Chats, raw []byte) (any, error) {
 			var in chatv1.SendInput
@@ -113,8 +113,8 @@ const chatPrelude = `
       id,
       sendAsync: async (text, s = {}) => {
         const i = sendInput(id, o, text, s);
-        if (s.onText || s.onReasoning) return readStream("chat", { ...i, ctx: s.ctx }, s.onText, s.onReasoning);
-        try { return J(await goAsync(n.chatSend, s.ctx, S(i))).answer; } catch (err) { throw clean(err); }
+        if (s.onText || s.onReasoning) return readStream("chat", i, s.onText, s.onReasoning);
+        try { return J(await goAsync(n.chatSend, ctx, S(i))).answer; } catch (err) { throw clean(err); }
       },
       get: () => J(n.chatGet(id)),
       history: (h = {}) => J(n.chatHistory(S({ id, limit: h.limit, before: h.before }))).messages,
