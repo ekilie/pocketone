@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Added
+
+- `new TimeoutContext(seconds, [parentCtx])`, PocketBase v0.43's Go context that times out, for `$app.withContext(ctx)`; call `ctx.cancel()` when done. `types.d.ts` already declared it.
+
 ### Fixed
 
 - A call into the VM that times out while the VM closes (a request arriving as the app shuts down) no longer panics with a nil pointer, and no longer reads the engine teardown is freeing.

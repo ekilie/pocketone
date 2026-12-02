@@ -133,6 +133,18 @@ its end (still counted against `MaxAsync`).
 `AbortSignal.timeout` runs on a Go timer that keeps going after the request is answered, where `setTimeout` is
 refused, and it is dropped when the call is given up. Like a timer, it counts against `MaxTimers` until it fires.
 
+PocketBase's own way works too: `new TimeoutContext(seconds, [parentCtx])` is a Go context that times out, for
+`$app.withContext(ctx)`, which bounds every query of that app copy. Call `ctx.cancel()` when done:
+
+```js
+const ctx = new TimeoutContext(5)
+try {
+	const record = $app.withContext(ctx).findRecordById("articles", id)
+} finally {
+	ctx.cancel()
+}
+```
+
 ### Modules: import and require
 
 Name a file for what it is: `.mjs` is an ES module, `.cjs` is CommonJS. A plain `.js` file is CommonJS, so existing
