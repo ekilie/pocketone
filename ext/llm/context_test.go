@@ -18,27 +18,32 @@ import (
 	"pocketone.dev/ext/llm"
 )
 
-const abortHooks = `onRecordCreate(async (e) => {
+const contextHooks = `onRecordCreate(async (e) => {
   const out = {}
+  const why = (err) => err.message.includes("deadline exceeded") ? "deadline" : err.message.includes("canceled") ? "canceled" : err.message
   const run = async (name, f) => {
     const t = Date.now()
-    try { await f(); out[name] = "answered" } catch (err) { out[name] = err.name + ":" + (Date.now() - t) }
+    try { await f(); out[name] = "answered" } catch (err) { out[name] = why(err) + ":" + (Date.now() - t) }
   }
-  await run("complete", () => $llm.text.completeAsync({ model: "stall/chat-1", prompt: "hi", signal: AbortSignal.timeout(300) }))
-  await run("stream", () => $llm.text.streamAsync({ model: "stall/chat-1", prompt: "hi", signal: AbortSignal.timeout(300) }, () => {}))
-  const c = new AbortController()
-  setTimeout(() => c.abort(), 100)
-  await run("image", () => $llm.image.generateAsync({ model: "stall/gpt-image-1", prompt: "cat", signal: c.signal }))
-  await run("already", () => $llm.text.completeAsync({ model: "stall/chat-1", prompt: "hi", signal: AbortSignal.abort() }))
+  const t1 = new TimeoutContext(1)
+  await run("complete", () => $llm.text.completeAsync({ model: "stall/chat-1", prompt: "hi", ctx: t1 }))
+  const t2 = new TimeoutContext(1)
+  await run("stream", () => $llm.text.streamAsync({ model: "stall/chat-1", prompt: "hi", ctx: t2 }, () => {}))
+  const c = new CancelContext()
+  setTimeout(() => c.cancel(), 100)
+  await run("image", () => $llm.image.generateAsync({ model: "stall/gpt-image-1", prompt: "cat", ctx: c }))
+  const done = new CancelContext()
+  done.cancel()
+  await run("already", () => $llm.text.completeAsync({ model: "stall/chat-1", prompt: "hi", ctx: done }))
   e.record.set("result", JSON.stringify(out))
   e.next()
 }, "probes")
 `
 
-// Page code passes an AbortSignal to $llm: the promise rejects with the signal's reason when it fires, and the
-// provider's HTTP request is cancelled (the stalled server sees each connection closed). chat.sendAsync's signal is
-// tested in ext/llm-chat.
-func TestJSAbortSignal(t *testing.T) {
+// Page code passes a Go context to $llm (ctx: a TimeoutContext, a CancelContext): the promise rejects with its cause
+// when it ends, and the provider's HTTP request is cancelled (the stalled server sees each connection closed).
+// chat.sendAsync's ctx is tested in ext/llm-chat.
+func TestJSContext(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +78,7 @@ func TestJSAbortSignal(t *testing.T) {
 	}
 	dir := filepath.Join(t.TempDir(), "pb_hooks")
 	_ = os.MkdirAll(dir, 0o755)
-	if err := os.WriteFile(filepath.Join(dir, "main.pb.js"), []byte(abortHooks), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "main.pb.js"), []byte(contextHooks), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := jsvm.Register(app, jsvm.Config{HooksDir: dir, OnInit: func(rt js.Runtime) { llm.New().BindJS(app, rt) }}); err != nil {
@@ -95,7 +100,7 @@ func TestJSAbortSignal(t *testing.T) {
 		t.Fatalf("result %q: %v", r.GetString("result"), err)
 	}
 	t.Logf("%v", out)
-	want := map[string]string{"complete": "TimeoutError", "stream": "TimeoutError", "image": "AbortError", "already": "AbortError"}
+	want := map[string]string{"complete": "deadline", "stream": "deadline", "image": "canceled", "already": "canceled"}
 	for k, name := range want {
 		var got string
 		var ms int
@@ -107,7 +112,7 @@ func TestJSAbortSignal(t *testing.T) {
 			t.Errorf("%s: want %s within 3 s, got %q", k, name, out[k])
 		}
 	}
-	for i := 0; i < 3; i++ { // complete, stream, image reached the server; "already" never called it
+	for i := 0; i < 3; i++ { // complete, stream and image reached the server
 		select {
 		case <-hungUp:
 		case <-time.After(3 * time.Second):

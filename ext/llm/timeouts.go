@@ -11,7 +11,7 @@ import (
 )
 
 // How long a call to a provider may take when the caller's context allows longer (or has no deadline). A caller
-// that wants less passes a context with an earlier deadline, or cancels it (in page code, an AbortSignal).
+// that wants less passes a context with an earlier deadline, or cancels it (in page code, a TimeoutContext or CancelContext).
 const (
 	limitText       = 10 * time.Minute // streamed, so idleText ends a stalled answer long before this
 	limitImage      = 3 * time.Minute

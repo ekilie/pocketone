@@ -117,21 +117,27 @@ A provider sometimes drops a request and never answers. Calls don't wait on one 
 Either one cancels the request and throws with code `timeout`: `vultr/glm-5.3: the provider sent nothing for 10s, so
 the call was cancelled`, or `...: no answer in 3m0s, so the call was cancelled`.
 
-To give up sooner, pass a `signal` (an [`AbortSignal`](/docs/quickjs#cancelling-go-calls)) in any call's options. When
-it fires, the promise rejects with its reason and the provider's request is cancelled:
+To give up sooner, pass a Go context as `ctx` in any call's options, PocketBase's way
+([cancelling Go calls](/docs/quickjs#cancelling-go-calls)). When it ends, the promise rejects with its cause and the
+provider's request is cancelled:
 
 ```js
 // at most 30 seconds, even in background work after the response was sent
-const a = await $llm.text.completeAsync({ model: "vultr/glm-5.3", prompt, signal: AbortSignal.timeout(30_000) })
+const ctx = new TimeoutContext(30)
+try {
+  const a = await $llm.text.completeAsync({ model: "vultr/glm-5.3", prompt, ctx })
+} finally {
+  ctx.cancel()
+}
 
 // or stop it yourself: a "Stop" button, a newer question
-const c = new AbortController()
-const s = $llm.text.streamAsync({ model, prompt, signal: c.signal }, (t) => { /* ... */ })
-c.abort() // s rejects with an AbortError
+const stop = new CancelContext()
+const s = $llm.text.streamAsync({ model, prompt, ctx: stop }, (t) => { /* ... */ })
+stop.cancel("a newer question") // s rejects: "context canceled: a newer question"
 ```
 
-`AbortSignal.timeout` rejects with a `DOMException` named `TimeoutError`, `abort()` with one named `AbortError`. The
-same `signal` works on `chat.sendAsync(text, { signal })`. Go code passes a context with an earlier deadline, or
+A `TimeoutContext` rejects with `context deadline exceeded`, `cancel()` with `context canceled` (plus the reason you
+gave). The same `ctx` works on `chat.sendAsync(text, { ctx })`. Go code passes a context with an earlier deadline, or
 cancels it.
 
 ## Costs

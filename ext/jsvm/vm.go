@@ -26,9 +26,6 @@ var (
 	ErrBusy    = errors.New("asyncvm: too many queued tasks")
 	ErrTimeout = errors.New("asyncvm: timed out waiting for JS")
 	ErrClosed  = errors.New("asyncvm: closed")
-	// ErrAborted is the cause of a Go function's context when JS aborted the call with an AbortSignal
-	// (context.Cause(ctx)); its message ends with the signal's reason.
-	ErrAborted = errors.New("jsvm: aborted by its AbortSignal")
 	// ErrTooBusy: the app already has MaxConcurrent calls in flight and no slot freed up in time.
 	ErrTooBusy = errors.New("too many concurrent JS calls for this app; retry shortly")
 )
@@ -93,8 +90,6 @@ type VM struct {
 	timers   map[int64]*jsTimer // setTimeout/setInterval, by id
 	timerSeq int64
 
-	asyncSeq     uint64
-	asyncCancels map[uint64]context.CancelCauseFunc // async Go calls an AbortSignal can cancel, by id
 
 	settleSeq   uint64
 	settles     map[uint64]chan settled
@@ -244,7 +239,6 @@ func New(cfg VMConfig, setup func(vm *VM) error) (*VM, error) {
 		settleTypes: map[uint64]reflect.Type{},
 		refs:        map[*jsRef]struct{}{},
 		timers:      map[int64]*jsTimer{},
-		asyncCancels: map[uint64]context.CancelCauseFunc{},
 		Log:         func(args ...any) { fmt.Println(args...) },
 	}
 	vm.base, vm.stopBase = context.WithCancelCause(context.Background())

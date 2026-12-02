@@ -46,7 +46,7 @@ func TestBindCoreCount(t *testing.T) {
 	vm := testVM(t)
 	BindCore(vm)
 
-	testBindsCount(vm, "this", 41, t)
+	testBindsCount(vm, "this", 43, t) // PocketOne adds CancelContext (upstream: 42)
 }
 
 func TestBindCoreSleep(t *testing.T) {
@@ -197,6 +197,110 @@ func TestBindCoreContext(t *testing.T) {
 			if (sub.value(s.key) != s.expected) {
 				throw new("Expected " +s.key + " value " + s.expected + ", got " + sub.value(s.key));
 			}
+		}
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestBindCoreTimeoutContext(t *testing.T) {
+	vm := testVM(t)
+	BindCore(vm)
+
+	_, err := vm.RunString(`
+		const base = new TimeoutContext(10);
+
+		if (!(base instanceof TimeoutContext)) {
+			throw new Error("Expected base to be a TimeoutContext")
+		}
+
+		if (typeof base.cancel != "function") {
+			throw new Error("Expected the context to have cancel function")
+		}
+
+		const [deadline, ok] = base.deadline()
+		if (!ok) {
+			throw new Error("Expected the context to be still valid")
+		}
+
+		const nanosec = 1000000000
+
+		const lowThreshold = -2 * nanosec
+		const lowTime = (new DateTime()).add(lowThreshold)
+		if (deadline.before(lowTime.time())) {
+			throw new Error("Expected deadline to be after " + lowTime.string() + ", got " + deadline.utc().string())
+		}
+
+		const highThreshold = 12 * nanosec
+		const highTime = (new DateTime()).add(highThreshold)
+		if (deadline.after(highTime.time())) {
+			throw new Error("Expected deadline to be before " + highTime.string() + ", got " + deadline.utc().string())
+		}
+
+		base.err() // no error yet: a Go error return would throw
+		base.cancel()
+		let cancelled = false
+		try {
+			base.err()
+		} catch (err) {
+			cancelled = String(err).includes("context canceled")
+		}
+		if (!cancelled) {
+			throw new Error("Expected err() to throw context canceled after cancel")
+		}
+
+		const sub = new TimeoutContext(10, new Context(null, "test", "123"));
+		if (sub.value("test") != 123) {
+			throw new Error("Expected 'test' value 123, got " + sub.value("test"))
+		}
+		sub.cancel()
+
+		let threw = false
+		try {
+			new TimeoutContext("abc")
+		} catch (err) {
+			threw = true
+		}
+		if (!threw) {
+			throw new Error("Expected a non-number timeout to throw")
+		}
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The documented use: $app.withContext(new TimeoutContext(...)) bounds the app's queries.
+func TestBindCoreTimeoutContextWithApp(t *testing.T) {
+	testApp, _ := tests.NewTestApp()
+	defer testApp.Cleanup()
+
+	vm := testVM(t)
+	BindCore(vm)
+	vm.Set("$app", testApp)
+
+	_, err := vm.RunString(`
+		const live = new TimeoutContext(10)
+		try {
+			if ($app.withContext(live).countRecords("demo2") < 1) {
+				throw new Error("Expected demo2 records")
+			}
+		} finally {
+			live.cancel()
+		}
+
+		let expired = false
+		const ctx = new TimeoutContext(0)
+		try {
+			$app.withContext(ctx).countRecords("demo2")
+		} catch (err) {
+			expired = String(err).includes("deadline exceeded")
+		} finally {
+			ctx.cancel()
+		}
+		if (!expired) {
+			throw new Error("Expected a query with an expired TimeoutContext to fail with deadline exceeded")
 		}
 	`)
 	if err != nil {

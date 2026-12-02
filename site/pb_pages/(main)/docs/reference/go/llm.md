@@ -132,7 +132,7 @@ var (
 	// ErrTimeout: the provider didn't answer in time and the request was cancelled. Its message names the model and
 	// what ran out: a streamed answer that went quiet ("the provider sent nothing for 10s"), or the call's time limit
 	// ("no answer in 3m0s"). Worth a retry, unlike a bad answer. A caller's own deadline or cancellation (a Go
-	// context, an AbortSignal in page code) ends the call as that caller's error instead.
+	// context, a TimeoutContext or CancelContext in page code) ends the call as that caller's error instead.
 	ErrTimeout = &extkit.Error{Code: "timeout", Status: 504, Message: "the provider didn't answer in time"}
 )
 ```

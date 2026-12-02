@@ -54,8 +54,8 @@ func (*Extension) BindJS(app core.App, rt js.Runtime) {
 		"ledger": invoker(app, ledgerv1.Contract, ledgerv1.W),
 	}
 	n := rt.NewObject()
-	// call(ctx, kind, op, opts): any operation that answers JSON; the prelude calls it with .asyncWith, so the
-	// caller's AbortSignal cancels ctx and with it the provider's HTTP request. The engine supplies ctx.
+	// call(ctx, kind, op, opts): any operation that answers JSON. The engine supplies ctx, or the prelude passes the
+	// caller's o.ctx (a TimeoutContext, a CancelContext): it ending cancels the provider's HTTP request.
 	_ = n.Set("call", func(ctx context.Context, kind, op, opts string) (string, error) {
 		inv, ok := invokers[kind]
 		if !ok {
@@ -185,14 +185,16 @@ var jsPrelude = `(() => {
     e.code = m[1];
     return e;
   };
+  // goAsync(fn, ctx, ...args) is fn.async(...args), bounded by ctx when the caller passed one
+  const goAsync = (fn, ctx, ...args) => ctx == null ? fn.async(...args) : fn.async(ctx, ...args);
   const sync = (kind, op, s) => { try { return J(n.call(kind, op, s)); } catch (err) { throw clean(err); } };
   // build(sub) is $llm with every call made for subject sub ("" for nobody in particular): $llm.for(e) names it
   const build = (sub) => {
   const S = (o) => JSON.stringify(sub ? { ...(o ?? {}), __subject: sub } : (o ?? {}));
-  // a provider call, off the VM; o.signal (an AbortSignal) cancels it, provider request included
+  // a provider call, off the VM; o.ctx (a TimeoutContext, a CancelContext) ending cancels it, provider request included
   const callAsync = async (kind, op, o) => {
-    const { signal, ...rest } = o ?? {};
-    try { return J(await n.call.asyncWith({ signal }, kind, op, S(rest))); } catch (err) { throw clean(err); }
+    const { ctx, ...rest } = o ?? {};
+    try { return J(await goAsync(n.call, ctx, kind, op, S(rest))); } catch (err) { throw clean(err); }
   };
   // enrich: the buckets, or { buckets, limit, query, viewer }; viewer is an auth record (ctx.auth) or null for a guest
   const enrichOf = (e) => {

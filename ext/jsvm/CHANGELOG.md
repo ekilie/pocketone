@@ -7,6 +7,16 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Upgrading
+
+- `AbortController`, `AbortSignal`, `DOMException`, `fn.asyncWith` and `jsvm.ErrAborted` are gone: cancel with Go contexts, as in PocketBase. `await fn.asyncWith({ signal: AbortSignal.timeout(60_000) }, ...args)` becomes `const ctx = new TimeoutContext(60)` and `await fn.async(ctx, ...args)` (then `ctx.cancel()`). An `AbortController` becomes a `CancelContext` (`stop.cancel(reason)`), and `AbortSignal.any` becomes a parent: `new TimeoutContext(60, stop)`. App methods take a context through `$app.withContext(ctx)`. A cancelled call rejects with the context's cause (`context deadline exceeded`, `context canceled: <reason>`) instead of a `DOMException`.
+
+### Added
+
+- `new TimeoutContext(seconds, [parentCtx])`, PocketBase v0.43's Go context that times out, for `$app.withContext(ctx)`; call `ctx.cancel()` when done. `types.d.ts` already declared it.
+- `new CancelContext([parentCtx])`: a Go context you end with `ctx.cancel([reason])`, for stopping work for any reason other than time (a user pressed stop). Pass it where a context goes, like `TimeoutContext`.
+- `fn.async(ctx, ...args)` with a context of your own rejects as soon as `ctx` ends, with its cause, without waiting for the Go function to return.
+
 ### Fixed
 
 - A call into the VM that times out while the VM closes (a request arriving as the app shuts down) no longer panics with a nil pointer, and no longer reads the engine teardown is freeing.

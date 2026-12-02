@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+- `signal` is now `ctx`, a Go context, PocketBase's way: replace `{ signal: AbortSignal.timeout(30_000) }` with `{ ctx: new TimeoutContext(30) }` (call `ctx.cancel()` when done), and an `AbortController` with a `CancelContext` (`{ ctx: stop }`, then `stop.cancel()`). This applies to every call that reaches a provider and to `chat.sendAsync`. A cancelled call rejects with `context deadline exceeded` or `context canceled` instead of a `DOMException` ([Time limits](docs/index.md#time-limits)).
+
 ## 0.0.1 (2026-11-24)
 
 ### Upgrading

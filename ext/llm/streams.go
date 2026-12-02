@@ -125,7 +125,7 @@ type streamStep struct {
 
 // streamNext waits for the stream's next pieces (at least one, or its end) and returns everything buffered by then.
 // JS calls it with .async, so the wait is off the VM.
-func streamNext(id string) (string, error) {
+func streamNext(ctx context.Context, id string) (string, error) {
 	streamsMu.Lock()
 	s := streams[id]
 	streamsMu.Unlock()
@@ -143,7 +143,13 @@ func streamNext(id string) (string, error) {
 			step.Pieces = append(step.Pieces, ch)
 		}
 	}
-	ch, ok := <-s.ch
+	var ch textv1.Chunk
+	var ok bool
+	select {
+	case ch, ok = <-s.ch:
+	case <-ctx.Done():
+		return "", context.Cause(ctx) // the caller gave up; readStream stops the stream
+	}
 	if ok {
 		take(ch)
 	drain:
@@ -187,30 +193,25 @@ func streamStop(id string) {
 // the whole answer; when onText says stop, the text so far with stopReason "cancelled".
 const streamPrelude = `
   const readStream = async (kind, o, onText, onReasoning) => {
-    const { signal, ...rest } = o ?? {};
-    signal?.throwIfAborted();
+    const { ctx, ...rest } = o ?? {};
     const id = n.streamStart(kind, S(rest));
     const stop = () => n.streamStop(id);
-    signal?.addEventListener("abort", stop);
-    try {
-      let text = "";
-      for (;;) {
-        let r;
-        try { r = J(await n.streamNext.asyncWith({ signal }, id)); } catch (err) { throw signal?.aborted ? err : clean(err); }
-        for (const p of r.pieces) {
-          if (p.reasoning && onReasoning && onReasoning(p.reasoning) === false) { stop(); return { text, stopReason: "cancelled" }; }
-          if (p.text) {
-            text += p.text;
-            if (onText && onText(p.text) === false) { stop(); return { text, stopReason: "cancelled" }; }
-          }
-        }
-        if (r.done) {
-          if (r.error) throw clean(new Error(r.error));
-          return r.result || { text, stopReason: "cancelled" };
+    let text = "";
+    for (;;) {
+      let r;
+      // o.ctx (a TimeoutContext, a CancelContext) ending rejects the wait; the stream, provider request included, stops
+      try { r = J(await goAsync(n.streamNext, ctx, id)); } catch (err) { stop(); throw clean(err); }
+      for (const p of r.pieces) {
+        if (p.reasoning && onReasoning && onReasoning(p.reasoning) === false) { stop(); return { text, stopReason: "cancelled" }; }
+        if (p.text) {
+          text += p.text;
+          if (onText && onText(p.text) === false) { stop(); return { text, stopReason: "cancelled" }; }
         }
       }
-    } finally {
-      signal?.removeEventListener("abort", stop);
+      if (r.done) {
+        if (r.error) throw clean(new Error(r.error));
+        return r.result || { text, stopReason: "cancelled" };
+      }
     }
   };
 `

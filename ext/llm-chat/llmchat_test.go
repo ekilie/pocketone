@@ -298,21 +298,22 @@ func TestJS(t *testing.T) {
 const abortHooks = `onRecordCreate(async (e) => {
   const chat = $llm.chat.open($llm.chat.new({}), { model: "p/m" })
   const out = {}
+  const why = (err) => err.message.includes("deadline exceeded") ? "deadline" : err.message.includes("canceled") ? "canceled" : err.message
   const run = async (name, f) => {
     const t = Date.now()
-    try { await f(); out[name] = "answered" } catch (err) { out[name] = err.name + ":" + (Date.now() - t) }
+    try { await f(); out[name] = "answered" } catch (err) { out[name] = why(err) + ":" + (Date.now() - t) }
   }
-  await run("send", () => chat.sendAsync("stall", { signal: AbortSignal.timeout(200) }))
-  const c = new AbortController()
-  setTimeout(() => c.abort(), 100)
-  await run("stream", () => chat.sendAsync("stall again", { onText: () => {}, signal: c.signal }))
+  await run("send", () => chat.sendAsync("stall", { ctx: new TimeoutContext(1) }))
+  const c = new CancelContext()
+  setTimeout(() => c.cancel(), 100)
+  await run("stream", () => chat.sendAsync("stall again", { onText: () => {}, ctx: c }))
   e.record.set("result", JSON.stringify(out))
   e.next()
 }, "probes")
 `
 
-// chat.sendAsync takes an AbortSignal: the promise rejects with its reason, and the model call's context is
-// cancelled, streamed or not.
+// chat.sendAsync takes a Go context (ctx): when it ends, the promise rejects with its cause and the model call's
+// context is cancelled, streamed or not.
 func TestJSAbort(t *testing.T) {
 	app, fa, _ := setup(t)
 	c := core.NewBaseCollection("probes")
@@ -339,7 +340,7 @@ func TestJSAbort(t *testing.T) {
 	if err := json.Unmarshal([]byte(r.GetString("result")), &out); err != nil {
 		t.Fatalf("result %q: %v", r.GetString("result"), err)
 	}
-	for k, name := range map[string]string{"send": "TimeoutError", "stream": "AbortError"} {
+	for k, name := range map[string]string{"send": "deadline", "stream": "canceled"} {
 		var ms int
 		if v := out[k]; !strings.HasPrefix(v, name+":") {
 			t.Errorf("%s: want %s, got %q", k, name, v)
