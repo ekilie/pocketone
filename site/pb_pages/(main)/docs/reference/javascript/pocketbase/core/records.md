@@ -14,7 +14,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records
 
 | Member | Type | |
 |---|---|---|
-| `preValidate()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
+| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
 | `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | ProxyRecord returns the proxied Record model. |
 | `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | SetProxyRecord loads the specified record model into the current proxy. |
 | `collectionRef()` | <code>(): string</code> | CollectionRef returns the "collectionRef" field value. |
@@ -82,7 +82,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records
 
 | Member | Type | |
 |---|---|---|
-| `preValidate()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
+| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
 | `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | ProxyRecord returns the proxied Record model. |
 | `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | SetProxyRecord loads the specified record model into the current proxy. |
 | `collectionRef()` | <code>(): string</code> | CollectionRef returns the "collectionRef" field value. |
@@ -103,7 +103,7 @@ Record related operations (create, delete, validate, etc.).
 
 | Member | Type | |
 |---|---|---|
-| `intercept()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, actionName: string, actionFunc: () =&gt; void): void</code> | Interceptor is invoked when a specific record action occurs allowing you to perform extra validations and normalization (ex. uploading or deleting files). |
+| `intercept()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>, record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, actionName: string, actionFunc: () =&gt; void): void</code> | Interceptor is invoked when a specific record action occurs allowing you to perform extra validations and normalization (ex. uploading or deleting files). |
 
 ## core.Log
 
@@ -133,7 +133,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records
 
 | Member | Type | |
 |---|---|---|
-| `preValidate()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
+| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
 | `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | ProxyRecord returns the proxied Record model. |
 | `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | SetProxyRecord loads the specified record model into the current proxy. |
 | `collectionRef()` | <code>(): string</code> | CollectionRef returns the "collectionRef" field value. |
@@ -152,7 +152,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records
 
 | Member | Type | |
 |---|---|---|
-| `preValidate()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
+| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate implements the [`PreValidator`](/docs/reference/javascript/pocketbase/core#coreprevalidator) interface and checks whether the proxy is properly loaded. |
 | `proxyRecord()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>)</code> | ProxyRecord returns the proxied Record model. |
 | `setProxyRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | SetProxyRecord loads the specified record model into the current proxy. |
 | `collectionRef()` | <code>(): string</code> | CollectionRef returns the "collectionRef" field value. |

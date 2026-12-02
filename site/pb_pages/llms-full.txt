@@ -45535,6 +45535,10 @@ The JS SDK's `authWithOAuth2` does all of this in a popup, through a redirect UR
 `GET /api/oauth2-redirect` (and `POST /api/oauth2-redirect`, for providers that post back). Register
 `https://<your app>/api/oauth2-redirect` with the provider.
 
+When the sign-in finishes from a different IP than the one that started it, that redirect shows a page asking the user
+to confirm or cancel instead of finishing on its own. The page posts its answer to `POST /api/oauth2-redirect/confirm`
+(at most 3 tries per sign-in in 3 minutes); you never call it yourself.
+
 ## Refresh
 
 `POST /api/collections/{collection}/auth-refresh`

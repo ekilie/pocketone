@@ -76,7 +76,7 @@ Example:
 
 ## hook.TaggedHook
 
-Has everything <code>_t077&lt;T&gt;</code> has.
+Has everything <code>_t078&lt;T&gt;</code> has.
 
 | Member | Type | |
 |---|---|---|
@@ -86,5 +86,5 @@ Has everything <code>_t077&lt;T&gt;</code> has.
 
 ## hook.mainHook
 
-Has everything <code>_t078&lt;T&gt;</code> has.
+Has everything <code>_t079&lt;T&gt;</code> has.
 

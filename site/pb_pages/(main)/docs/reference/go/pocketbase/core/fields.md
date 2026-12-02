@@ -102,7 +102,6 @@ GetSystem implements [Field.GetSystem](/docs/reference/go/pocketbase/core/fields
 
 ```go
 func (f *AutodateField) Intercept(
-	ctx context.Context,
 	app App,
 	record *Record,
 	actionName string,
@@ -163,7 +162,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### AutodateField.ValidateSettings
 
 ```go
-func (f *AutodateField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *AutodateField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -171,7 +170,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### AutodateField.ValidateValue
 
 ```go
-func (f *AutodateField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *AutodateField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -302,7 +301,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### BoolField.ValidateSettings
 
 ```go
-func (f *BoolField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *BoolField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -310,7 +309,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### BoolField.ValidateValue
 
 ```go
-func (f *BoolField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *BoolField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -451,7 +450,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### DateField.ValidateSettings
 
 ```go
-func (f *DateField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *DateField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -459,7 +458,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### DateField.ValidateValue
 
 ```go
-func (f *DateField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *DateField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -610,7 +609,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### EditorField.ValidateSettings
 
 ```go
-func (f *EditorField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *EditorField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -618,7 +617,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### EditorField.ValidateValue
 
 ```go
-func (f *EditorField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *EditorField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -759,7 +758,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### EmailField.ValidateSettings
 
 ```go
-func (f *EmailField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *EmailField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -767,7 +766,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### EmailField.ValidateValue
 
 ```go
-func (f *EmailField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *EmailField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -813,10 +812,10 @@ type Field interface {
 	PrepareValue(record *Record, raw any) (any, error)
 
 	// ValidateSettings validates the current field value associated with the provided record.
-	ValidateValue(ctx context.Context, app App, record *Record) error
+	ValidateValue(app App, record *Record) error
 
 	// ValidateSettings validates the current field settings.
-	ValidateSettings(ctx context.Context, app App, collection *Collection) error
+	ValidateSettings(app App, collection *Collection) error
 }
 ```
 
@@ -1171,7 +1170,6 @@ GetSystem implements [Field.GetSystem](/docs/reference/go/pocketbase/core/fields
 
 ```go
 func (f *FileField) Intercept(
-	ctx context.Context,
 	app App,
 	record *Record,
 	actionName string,
@@ -1242,7 +1240,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### FileField.ValidateSettings
 
 ```go
-func (f *FileField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *FileField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -1250,7 +1248,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### FileField.ValidateValue
 
 ```go
-func (f *FileField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *FileField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -1387,7 +1385,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### GeoPointField.ValidateSettings
 
 ```go
-func (f *GeoPointField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *GeoPointField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -1395,7 +1393,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### GeoPointField.ValidateValue
 
 ```go
-func (f *GeoPointField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *GeoPointField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -1540,7 +1538,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### JSONField.ValidateSettings
 
 ```go
-func (f *JSONField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *JSONField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -1548,7 +1546,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### JSONField.ValidateValue
 
 ```go
-func (f *JSONField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *JSONField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -1705,7 +1703,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### NumberField.ValidateSettings
 
 ```go
-func (f *NumberField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *NumberField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -1713,7 +1711,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### NumberField.ValidateValue
 
 ```go
-func (f *NumberField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *NumberField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -1855,7 +1853,6 @@ GetSystem implements [Field.GetSystem](/docs/reference/go/pocketbase/core/fields
 
 ```go
 func (f *PasswordField) Intercept(
-	ctx context.Context,
 	app App,
 	record *Record,
 	actionName string,
@@ -1916,7 +1913,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### PasswordField.ValidateSettings
 
 ```go
-func (f *PasswordField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *PasswordField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -1924,7 +1921,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### PasswordField.ValidateValue
 
 ```go
-func (f *PasswordField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *PasswordField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -2122,7 +2119,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### RelationField.ValidateSettings
 
 ```go
-func (f *RelationField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *RelationField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -2130,7 +2127,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### RelationField.ValidateValue
 
 ```go
-func (f *RelationField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *RelationField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -2315,7 +2312,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### SelectField.ValidateSettings
 
 ```go
-func (f *SelectField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *SelectField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -2323,7 +2320,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### SelectField.ValidateValue
 
 ```go
-func (f *SelectField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *SelectField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -2449,7 +2446,6 @@ GetSystem implements [Field.GetSystem](/docs/reference/go/pocketbase/core/fields
 
 ```go
 func (f *TextField) Intercept(
-	ctx context.Context,
 	app App,
 	record *Record,
 	actionName string,
@@ -2518,7 +2514,7 @@ ValidatePlainValue validates the provided string against the field options.
 ### TextField.ValidateSettings
 
 ```go
-func (f *TextField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *TextField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -2526,7 +2522,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### TextField.ValidateValue
 
 ```go
-func (f *TextField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *TextField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -2667,7 +2663,7 @@ Type implements [Field.Type](/docs/reference/go/pocketbase/core/fields#field) in
 ### URLField.ValidateSettings
 
 ```go
-func (f *URLField) ValidateSettings(ctx context.Context, app App, collection *Collection) error
+func (f *URLField) ValidateSettings(app App, collection *Collection) error
 ```
 
 ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketbase/core/fields#field) interface method.
@@ -2675,7 +2671,7 @@ ValidateSettings implements [Field.ValidateSettings](/docs/reference/go/pocketba
 ### URLField.ValidateValue
 
 ```go
-func (f *URLField) ValidateValue(ctx context.Context, app App, record *Record) error
+func (f *URLField) ValidateValue(app App, record *Record) error
 ```
 
 ValidateValue implements [Field.ValidateValue](/docs/reference/go/pocketbase/core/fields#field) interface method.

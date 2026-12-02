@@ -484,9 +484,35 @@ type App interface {
 	// UnsafeWithoutHooks returns a shallow copy of the current app WITHOUT any registered hooks.
 	//
 	// NB! Note that using the returned app instance may cause data integrity errors
-	// since the Record validations and data normalizations (including files uploads)
+	// since the Record validations and data normalization (including files uploads)
 	// rely on the app hooks to work.
 	UnsafeWithoutHooks() App
+
+	// WithContext creates a new shallow copy of the current app with its context set to the given one.
+	//
+	// WithContext is often used to customize the default timeouts and/or group the
+	// execution duration of DB queries, transactions and any other app related operation.
+	//
+	// Keep in mind that this context will be used by all queries executed by the new app
+	// instance meaning that technically you can provide a context.Background() for no limits.
+	// Be careful with that!
+	//
+	// For example:
+	//
+	//	ctx, cancel := context.WithTimeout(app.Context(), 5*time.Second)
+	//	defer cancel()
+	//
+	//	ctxApp := app.WithContext(ctx)
+	//
+	//	// run your queries using the newly created ctxApp
+	//	// (in the below example both the Find and Save operations share the same context)
+	//	record, err := ctxApp.FindRecordById("example", "123")
+	//	record.Set("name", "abc")
+	//	err = ctxApp.Save(record)
+	WithContext(ctx context.Context) App
+
+	// Context returns the context associated with the current app instance.
+	Context() context.Context
 
 	// Logger returns the default app logger.
 	//
@@ -573,7 +599,7 @@ type App interface {
 	//
 	// Please refer to the godoc of the specific core.App implementation
 	// for details on the backup procedures.
-	CreateBackup(ctx context.Context, name string) error
+	CreateBackup(name string) error
 
 	// RestoreBackup restores the backup with the specified name and restarts
 	// the current running application process.
@@ -585,7 +611,7 @@ type App interface {
 	// for details on the restore procedures.
 	//
 	// NB! This feature is experimental and currently is expected to work only on UNIX based systems.
-	RestoreBackup(ctx context.Context, name string) error
+	RestoreBackup(name string) error
 
 	// Restart restarts (aka. replaces) the current running application process.
 	//
@@ -752,64 +778,31 @@ type App interface {
 	// Delete deletes the specified model from the regular app database.
 	Delete(model Model) error
 
-	// Delete deletes the specified model from the regular app database
-	// (the context could be used to limit the query execution).
-	DeleteWithContext(ctx context.Context, model Model) error
-
 	// AuxDelete deletes the specified model from the auxiliary database.
 	AuxDelete(model Model) error
-
-	// AuxDeleteWithContext deletes the specified model from the auxiliary database
-	// (the context could be used to limit the query execution).
-	AuxDeleteWithContext(ctx context.Context, model Model) error
 
 	// Save validates and saves the specified model into the regular app database.
 	//
 	// If you don't want to run validations, use [App.SaveNoValidate()].
 	Save(model Model) error
 
-	// SaveWithContext is the same as [App.Save()] but allows specifying a context to limit the db execution.
-	//
-	// If you don't want to run validations, use [App.SaveNoValidateWithContext()].
-	SaveWithContext(ctx context.Context, model Model) error
-
 	// SaveNoValidate saves the specified model into the regular app database without performing validations.
 	//
 	// If you want to also run validations before persisting, use [App.Save()].
 	SaveNoValidate(model Model) error
-
-	// SaveNoValidateWithContext is the same as [App.SaveNoValidate()]
-	// but allows specifying a context to limit the db execution.
-	//
-	// If you want to also run validations before persisting, use [App.SaveWithContext()].
-	SaveNoValidateWithContext(ctx context.Context, model Model) error
 
 	// AuxSave validates and saves the specified model into the auxiliary app database.
 	//
 	// If you don't want to run validations, use [App.AuxSaveNoValidate()].
 	AuxSave(model Model) error
 
-	// AuxSaveWithContext is the same as [App.AuxSave()] but allows specifying a context to limit the db execution.
-	//
-	// If you don't want to run validations, use [App.AuxSaveNoValidateWithContext()].
-	AuxSaveWithContext(ctx context.Context, model Model) error
-
 	// AuxSaveNoValidate saves the specified model into the auxiliary app database without performing validations.
 	//
 	// If you want to also run validations before persisting, use [App.AuxSave()].
 	AuxSaveNoValidate(model Model) error
 
-	// AuxSaveNoValidateWithContext is the same as [App.AuxSaveNoValidate()]
-	// but allows specifying a context to limit the db execution.
-	//
-	// If you want to also run validations before persisting, use [App.AuxSaveWithContext()].
-	AuxSaveNoValidateWithContext(ctx context.Context, model Model) error
-
 	// Validate triggers the OnModelValidate hook for the specified model.
 	Validate(model Model) error
-
-	// ValidateWithContext is the same as Validate but allows specifying the ModelEvent context.
-	ValidateWithContext(ctx context.Context, model Model) error
 
 	// RunInTransaction wraps fn into a transaction for the regular app database.
 	//
@@ -1676,7 +1669,8 @@ type App interface {
 
 	// PocketOne: OnFilesystemCreate hook is triggered every time app.NewFilesystem() or app.NewBackupsFilesystem()
 	// creates a filesystem, before the default one. A handler may supply its own (see [FilesystemCreateEvent]).
-	// Plugins may trigger it for their own kinds too.
+	// Plugins may trigger it for their own kinds too. NewFilesystem and NewBackupsFilesystem call
+	// SetContext(app.Context()) on the filesystem they return, including one a handler supplies.
 	OnFilesystemCreate() *hook.Hook[*FilesystemCreateEvent]
 
 	// OnRealtimeConnectRequest hook is triggered when establishing the SSE client connection.
@@ -2005,14 +1999,6 @@ func (app *BaseApp) AuxDelete(model Model) error
 
 AuxDelete deletes the specified model from the auxiliary database.
 
-### BaseApp.AuxDeleteWithContext
-
-```go
-func (app *BaseApp) AuxDeleteWithContext(ctx context.Context, model Model) error
-```
-
-AuxDeleteWithContext deletes the specified model from the auxiliary database (the context could be used to limit the query execution).
-
 ### BaseApp.AuxHasTable
 
 ```go
@@ -2074,26 +2060,6 @@ func (app *BaseApp) AuxSaveNoValidate(model Model) error
 AuxSaveNoValidate saves the specified model into the auxiliary app database without performing validations.
 
 If you want to also run validations before persisting, use \[App.AuxSave()].
-
-### BaseApp.AuxSaveNoValidateWithContext
-
-```go
-func (app *BaseApp) AuxSaveNoValidateWithContext(ctx context.Context, model Model) error
-```
-
-AuxSaveNoValidateWithContext is the same as \[App.AuxSaveNoValidate()] but allows specifying a context to limit the db execution.
-
-If you want to also run validations before persisting, use \[App.AuxSaveWithContext()].
-
-### BaseApp.AuxSaveWithContext
-
-```go
-func (app *BaseApp) AuxSaveWithContext(ctx context.Context, model Model) error
-```
-
-AuxSaveWithContext is the same as \[App.AuxSave()] but allows specifying a context to limit the db execution.
-
-If you don't want to run validations, use \[App.AuxSaveNoValidateWithContext()].
 
 ### BaseApp.AuxVacuum
 
@@ -2168,6 +2134,14 @@ Most users should use simply DB() as it will automatically route the query execu
 
 In a transaction the ConcurrentDB() and NonconcurrentDB() refer to the same \*dbx.TX instance.
 
+### BaseApp.Context
+
+```go
+func (app *BaseApp) Context() context.Context
+```
+
+Context returns the context associated with the current app instance.
+
 ### BaseApp.CountLogs
 
 ```go
@@ -2187,7 +2161,7 @@ CountRecords returns the total number of records in a collection.
 ### BaseApp.CreateBackup
 
 ```go
-func (app *BaseApp) CreateBackup(ctx context.Context, name string) error
+func (app *BaseApp) CreateBackup(name string) error
 ```
 
 CreateBackup creates a new backup of the current app pb\_data directory.
@@ -2357,14 +2331,6 @@ DeleteView drops the specified view name.
 This method is a no-op if a view with the provided name doesn't exist.
 
 NB! Be aware that this method is vulnerable to SQL injection and the "dangerousViewName" argument must come only from trusted input!
-
-### BaseApp.DeleteWithContext
-
-```go
-func (app *BaseApp) DeleteWithContext(ctx context.Context, model Model) error
-```
-
-Delete deletes the specified model from the regular app database (the context could be used to limit the query execution).
 
 ### BaseApp.DryRunView
 
@@ -3439,7 +3405,7 @@ NB! It relies on execve which is supported only on UNIX based systems.
 ### BaseApp.RestoreBackup
 
 ```go
-func (app *BaseApp) RestoreBackup(ctx context.Context, name string) error
+func (app *BaseApp) RestoreBackup(name string) error
 ```
 
 RestoreBackup restores the backup with the specified name and restarts the current running application process.
@@ -3518,16 +3484,6 @@ SaveNoValidate saves the specified model into the regular app database without p
 
 If you want to also run validations before persisting, use \[App.Save()].
 
-### BaseApp.SaveNoValidateWithContext
-
-```go
-func (app *BaseApp) SaveNoValidateWithContext(ctx context.Context, model Model) error
-```
-
-SaveNoValidateWithContext is the same as \[App.SaveNoValidate()] but allows specifying a context to limit the db execution.
-
-If you want to also run validations before persisting, use \[App.SaveWithContext()].
-
 ### BaseApp.SaveView
 
 ```go
@@ -3537,16 +3493,6 @@ func (app *BaseApp) SaveView(dangerousViewName string, dangerousSelectQuery stri
 SaveView creates (or updates already existing) persistent SQL view.
 
 NB! Be aware that this method is vulnerable to SQL injection and its arguments must come only from trusted input!
-
-### BaseApp.SaveWithContext
-
-```go
-func (app *BaseApp) SaveWithContext(ctx context.Context, model Model) error
-```
-
-SaveWithContext is the same as \[App.Save()] but allows specifying a context to limit the db execution.
-
-If you don't want to run validations, use \[App.SaveNoValidateWithContext()].
 
 ### BaseApp.Settings
 
@@ -3640,7 +3586,7 @@ func (app *BaseApp) UnsafeWithoutHooks() App
 
 UnsafeWithoutHooks returns a shallow copy of the current app WITHOUT any registered hooks.
 
-NB! Note that using the returned app instance may cause data integrity errors since the Record validations and data normalizations (including files uploads) rely on the app hooks to work.
+NB! Note that using the returned app instance may cause data integrity errors since the Record validations and data normalization (including files uploads) rely on the app hooks to work.
 
 ### BaseApp.Vacuum
 
@@ -3658,13 +3604,30 @@ func (app *BaseApp) Validate(model Model) error
 
 Validate triggers the OnModelValidate hook for the specified model.
 
-### BaseApp.ValidateWithContext
+### BaseApp.WithContext
 
 ```go
-func (app *BaseApp) ValidateWithContext(ctx context.Context, model Model) error
+func (app *BaseApp) WithContext(ctx context.Context) App
 ```
 
-ValidateWithContext is the same as Validate but allows specifying the ModelEvent context.
+WithContext creates a new shallow copy of the current app with its context set to the given one.
+
+WithContext is often used to customize the default timeouts and/or group the execution duration of DB queries, transactions and any other app related operation.
+
+Keep in mind that this context will be used by all queries executed by the new app instance meaning that technically you can provide a context.Background() for no limits. Be careful with that!
+
+For example:
+
+	ctx, cancel := context.WithTimeout(app.Context(), 5*time.Second)
+	defer cancel()
+
+	ctxApp := app.WithContext(ctx)
+
+	// run your queries using the newly created ctxApp
+	// (in the below example both the Find and Save operations share the same context)
+	record, err := ctxApp.FindRecordById("example", "123")
+	record.Set("name", "abc")
+	err = ctxApp.Save(record)
 
 ### DBConnectFunc
 
@@ -4006,22 +3969,22 @@ func (pv PasswordFieldValue) Validate(pass string) bool
 type PostValidator interface {
 	// PostValidate defines a function that runs AFTER the successful
 	// execution of the validation hooks.
-	PostValidate(ctx context.Context, app App) error
+	PostValidate(app App) error
 }
 ```
 
-PostValidator defines an optional model interface for registering a function that will run AFTER executing the validation hooks (see [App.ValidateWithContext](/docs/reference/go/pocketbase/core#app)).
+PostValidator defines an optional model interface for registering a function that will run AFTER executing the validation hooks (see [App.Validate](/docs/reference/go/pocketbase/core#app)).
 
 ### PreValidator
 
 ```go
 type PreValidator interface {
 	// PreValidate defines a function that runs BEFORE the validation hooks.
-	PreValidate(ctx context.Context, app App) error
+	PreValidate(app App) error
 }
 ```
 
-PreValidator defines an optional model interface for registering a function that will run BEFORE firing the validation hooks (see [App.ValidateWithContext](/docs/reference/go/pocketbase/core#app)).
+PreValidator defines an optional model interface for registering a function that will run BEFORE firing the validation hooks (see [App.Validate](/docs/reference/go/pocketbase/core#app)).
 
 ### RateLimitRule
 

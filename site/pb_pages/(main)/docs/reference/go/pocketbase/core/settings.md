@@ -519,7 +519,7 @@ PostScan implements \[Model.PostScan] interface method.
 ### Settings.PostValidate
 
 ```go
-func (s *Settings) PostValidate(ctx context.Context, app App) error
+func (s *Settings) PostValidate(app App) error
 ```
 
 PostValidate implements the [PostValidator](/docs/reference/go/pocketbase/core#postvalidator) interface and defines the Settings model validations.

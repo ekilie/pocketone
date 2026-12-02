@@ -28,7 +28,6 @@ Reference: https://developer.apple.com/documentation/sign_in_with_apple/generate
 
 | Member | Type | |
 |---|---|---|
-| `setContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): void</code> | SetContext assigns ctx as context of the current form. |
 | `setApp()` | <code>(app: <a href="/docs/reference/javascript/pocketbase#coreapp">CoreApp</a>): void</code> | SetApp replaces the current form app instance. |
 | `setRecord()` | <code>(record: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">core.Record</a>): void</code> | SetRecord replaces the current form record instance. |
 | `resetAccess()` | <code>(): void</code> | ResetAccess resets the form access level to the accessLevelDefault. |

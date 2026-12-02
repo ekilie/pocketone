@@ -2216,6 +2216,39 @@ console.log(sub.value("b")) // 456
 
 Is a <code><a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code>.
 
+### TimeoutContext
+
+```ts
+new (timeoutSec: number, parentCtx?: context.Context)
+```
+
+TimeoutContext creates a new cancellable timeout Go context.Context
+with a timeout duration specified in seconds.
+
+NB! Remember to manually call ctx.cancel() when done with the context call.
+
+Example:
+
+```js
+// create a new timeout context that is auto cancelled after 5 seconds
+//
+// note that you can also pass a parent context as second argument like:
+// const ctx = new TimeoutContext(5, new Context(null, "someKey", 123))
+const ctx = new TimeoutContext(5)
+
+// associate it to a query
+try {
+  const record = $app.withContext(ctx).findRecordById("articles", "RECORD_ID")
+} catch (err) {
+  // error handling...
+} finally {
+  ctx.cancel()
+}
+
+```
+
+Is a <code><a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code>.
+
 ### Record
 
 ```ts
@@ -2753,7 +2786,7 @@ Each hook takes a handler that gets the event; call `e.next()` to go on to the n
 | `onCollectionsListRequest(handler)` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corecollectionslistrequestevent">core.CollectionsListRequestEvent</a></code> | OnCollectionsListRequest hook is triggered on each API Collections list request. |
 | `onFileDownloadRequest(handler, ...tags)` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corefiledownloadrequestevent">core.FileDownloadRequestEvent</a></code> | OnFileDownloadRequest hook is triggered before each API File download request. |
 | `onFileTokenRequest(handler, ...tags)` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corefiletokenrequestevent">core.FileTokenRequestEvent</a></code> | OnFileBeforeTokenRequest hook is triggered on each auth file token API request. |
-| `onFilesystemCreate(handler)` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corefilesystemcreateevent">core.FilesystemCreateEvent</a></code> | PocketOne: OnFilesystemCreate hook is triggered every time app.NewFilesystem() or app.NewBackupsFilesystem() creates a filesystem, before the default one. A handler may supply its own (see [`FilesystemCreateEvent`](/docs/reference/javascript/pocketbase/core/events#corefilesystemcreateevent)). Plugins may trigger it for their own kinds too. |
+| `onFilesystemCreate(handler)` | <code><a href="/docs/reference/javascript/pocketbase/core/events#corefilesystemcreateevent">core.FilesystemCreateEvent</a></code> | PocketOne: OnFilesystemCreate hook is triggered every time app.NewFilesystem() or app.NewBackupsFilesystem() creates a filesystem, before the default one. A handler may supply its own (see [`FilesystemCreateEvent`](/docs/reference/javascript/pocketbase/core/events#corefilesystemcreateevent)). Plugins may trigger it for their own kinds too. NewFilesystem and NewBackupsFilesystem call SetContext(app.Context()) on the filesystem they return, including one a handler supplies. |
 | `onMailerRecordAuthAlertSend(handler, ...tags)` | <code><a href="/docs/reference/javascript/pocketbase/core/events#coremailerrecordevent">core.MailerRecordEvent</a></code> | OnMailerRecordAuthAlertSend hook is triggered when sending a new device login auth alert email, allowing you to intercept and customize the email message that is being sent. |
 | `onMailerRecordEmailChangeSend(handler, ...tags)` | <code><a href="/docs/reference/javascript/pocketbase/core/events#coremailerrecordevent">core.MailerRecordEvent</a></code> | OnMailerRecordEmailChangeSend hook is triggered when sending a confirmation new address email to an auth record, allowing you to intercept and customize the email message that is being sent. |
 | `onMailerRecordOTPSend(handler, ...tags)` | <code><a href="/docs/reference/javascript/pocketbase/core/events#coremailerrecordevent">core.MailerRecordEvent</a></code> | OnMailerRecordOTPSend hook is triggered when sending an OTP email to an auth record, allowing you to intercept and customize the email message that is being sent. |

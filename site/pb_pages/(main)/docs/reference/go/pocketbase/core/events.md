@@ -20,7 +20,6 @@ Part of [core](/docs/reference/go/pocketbase/core).
 type BackupEvent struct {
 	hook.Event
 	App     App
-	Context context.Context
 	Name    string   // the name of the backup to create/restore.
 	Exclude []string // list of dir entries to exclude from the backup create/restore.
 }
@@ -69,8 +68,6 @@ func (e *CollectionErrorEvent) Tags() []string
 type CollectionEvent struct {
 	hook.Event
 	App App
-
-	Context context.Context
 
 	// Could be any of the ModelEventType* constants, like:
 	// - create
@@ -270,8 +267,6 @@ func (e *ModelErrorEvent) Tags() []string
 type ModelEvent struct {
 	hook.Event
 	App App
-
-	Context context.Context
 
 	// Could be any of the ModelEventType* constants, like:
 	// - create
@@ -576,8 +571,6 @@ func (e *RecordErrorEvent) Tags() []string
 type RecordEvent struct {
 	hook.Event
 	App App
-
-	Context context.Context
 
 	// Could be any of the ModelEventType* constants, like:
 	// - create

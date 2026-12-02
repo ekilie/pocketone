@@ -24,6 +24,8 @@ on a specific wrapped app struct (hence the large interface size).
 | Member | Type | |
 |---|---|---|
 | `unsafeWithoutHooks()` | <code>(): <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> | UnsafeWithoutHooks returns a shallow copy of the current app WITHOUT any registered hooks. |
+| `withContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> | WithContext creates a new shallow copy of the current app with its context set to the given one. |
+| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | Context returns the context associated with the current app instance. |
 | `logger()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/slog#sloglogger">slog.Logger</a>)</code> | Logger returns the default app logger. |
 | `isBootstrapped()` | <code>(): boolean</code> | IsBootstrapped checks if the application was initialized (aka. whether Bootstrap() was called). |
 | `isTransactional()` | <code>(): boolean</code> | IsTransactional checks if the current app instance is part of a transaction. |
@@ -42,8 +44,8 @@ on a specific wrapped app struct (hence the large interface size).
 | `newFilesystem()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/filesystem#filesystemsystem">filesystem.System</a>)</code> | NewFilesystem creates a new local or S3 filesystem instance for managing regular app files (ex. record uploads) based on the current app settings. |
 | `newBackupsFilesystem()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/filesystem#filesystemsystem">filesystem.System</a>)</code> | NewBackupsFilesystem creates a new local or S3 filesystem instance for managing app backups based on the current app settings. |
 | `reloadSettings()` | <code>(): void</code> | ReloadSettings reinitializes and reloads the stored application settings. |
-| `createBackup()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, name: string): void</code> | CreateBackup creates a new backup of the current app pb_data directory. |
-| `restoreBackup()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, name: string): void</code> | RestoreBackup restores the backup with the specified name and restarts the current running application process. |
+| `createBackup()` | <code>(name: string): void</code> | CreateBackup creates a new backup of the current app pb_data directory. |
+| `restoreBackup()` | <code>(name: string): void</code> | RestoreBackup restores the backup with the specified name and restarts the current running application process. |
 | `restart()` | <code>(): void</code> | Restart restarts (aka. replaces) the current running application process. |
 | `runSystemMigrations()` | <code>(): void</code> | RunSystemMigrations applies all new migrations registered in the `core.systemMigrations` list. |
 | `runAppMigrations()` | <code>(): void</code> | RunAppMigrations applies all new migrations registered in the `CoreAppMigrations` list. |
@@ -70,19 +72,12 @@ on a specific wrapped app struct (hence the large interface size).
 | `modelQuery()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">dbx.SelectQuery</a>)</code> | ModelQuery creates a new preconfigured select data.db query with preset SELECT, FROM and other common fields based on the provided model. |
 | `auxModelQuery()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">dbx.SelectQuery</a>)</code> | AuxModelQuery creates a new preconfigured select auxiliary.db query with preset SELECT, FROM and other common fields based on the provided model. |
 | `delete()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | Delete deletes the specified model from the regular app database. |
-| `deleteWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | Delete deletes the specified model from the regular app database (the context could be used to limit the query execution). |
 | `auxDelete()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | AuxDelete deletes the specified model from the auxiliary database. |
-| `auxDeleteWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | AuxDeleteWithContext deletes the specified model from the auxiliary database (the context could be used to limit the query execution). |
 | `save()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | Save validates and saves the specified model into the regular app database. |
-| `saveWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | SaveWithContext is the same as [App.Save()] but allows specifying a context to limit the db execution. |
 | `saveNoValidate()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | SaveNoValidate saves the specified model into the regular app database without performing validations. |
-| `saveNoValidateWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | SaveNoValidateWithContext is the same as [App.SaveNoValidate()] but allows specifying a context to limit the db execution. |
 | `auxSave()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | AuxSave validates and saves the specified model into the auxiliary app database. |
-| `auxSaveWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | AuxSaveWithContext is the same as [App.AuxSave()] but allows specifying a context to limit the db execution. |
 | `auxSaveNoValidate()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | AuxSaveNoValidate saves the specified model into the auxiliary app database without performing validations. |
-| `auxSaveNoValidateWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | AuxSaveNoValidateWithContext is the same as [App.AuxSaveNoValidate()] but allows specifying a context to limit the db execution. |
 | `validate()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | Validate triggers the OnModelValidate hook for the specified model. |
-| `validateWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | ValidateWithContext is the same as Validate but allows specifying the ModelEvent context. |
 | `runInTransaction()` | <code>(fn: (txApp: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>) =&gt; void): void</code> | RunInTransaction wraps fn into a transaction for the regular app database. |
 | `auxRunInTransaction()` | <code>(fn: (txApp: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>) =&gt; void): void</code> | AuxRunInTransaction wraps fn into a transaction for the auxiliary app database. |
 | `logQuery()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">dbx.SelectQuery</a>)</code> | LogQuery returns a new Log select query. |
@@ -186,7 +181,7 @@ on a specific wrapped app struct (hence the large interface size).
 | `onMailerRecordVerificationSend()` | <code>(...tags: string[]): (<a href="/docs/reference/javascript/pocketbase/hook#hooktaggedhook">hook.TaggedHook</a>&lt;<a href="/docs/reference/javascript/pocketbase/core/events#coremailerrecordevent">MailerRecordEvent</a> &#124; undefined&gt;)</code> | OnMailerBeforeRecordVerificationSend hook is triggered when sending a verification email to an auth record, allowing you to intercept and customize the email message that is being sent. |
 | `onMailerRecordEmailChangeSend()` | <code>(...tags: string[]): (<a href="/docs/reference/javascript/pocketbase/hook#hooktaggedhook">hook.TaggedHook</a>&lt;<a href="/docs/reference/javascript/pocketbase/core/events#coremailerrecordevent">MailerRecordEvent</a> &#124; undefined&gt;)</code> | OnMailerRecordEmailChangeSend hook is triggered when sending a confirmation new address email to an auth record, allowing you to intercept and customize the email message that is being sent. |
 | `onMailerRecordOTPSend()` | <code>(...tags: string[]): (<a href="/docs/reference/javascript/pocketbase/hook#hooktaggedhook">hook.TaggedHook</a>&lt;<a href="/docs/reference/javascript/pocketbase/core/events#coremailerrecordevent">MailerRecordEvent</a> &#124; undefined&gt;)</code> | OnMailerRecordOTPSend hook is triggered when sending an OTP email to an auth record, allowing you to intercept and customize the email message that is being sent. |
-| `onFilesystemCreate()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/hook#hookhook">hook.Hook</a>&lt;<a href="/docs/reference/javascript/pocketbase/core/events#corefilesystemcreateevent">FilesystemCreateEvent</a> &#124; undefined&gt;)</code> | PocketOne: OnFilesystemCreate hook is triggered every time app.NewFilesystem() or app.NewBackupsFilesystem() creates a filesystem, before the default one. A handler may supply its own (see [`FilesystemCreateEvent`](/docs/reference/javascript/pocketbase/core/events#corefilesystemcreateevent)). Plugins may trigger it for their own kinds too. |
+| `onFilesystemCreate()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/hook#hookhook">hook.Hook</a>&lt;<a href="/docs/reference/javascript/pocketbase/core/events#corefilesystemcreateevent">FilesystemCreateEvent</a> &#124; undefined&gt;)</code> | PocketOne: OnFilesystemCreate hook is triggered every time app.NewFilesystem() or app.NewBackupsFilesystem() creates a filesystem, before the default one. A handler may supply its own (see [`FilesystemCreateEvent`](/docs/reference/javascript/pocketbase/core/events#corefilesystemcreateevent)). Plugins may trigger it for their own kinds too. NewFilesystem and NewBackupsFilesystem call SetContext(app.Context()) on the filesystem they return, including one a handler supplies. |
 | `onRealtimeConnectRequest()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/hook#hookhook">hook.Hook</a>&lt;<a href="/docs/reference/javascript/pocketbase/core/events#corerealtimeconnectrequestevent">RealtimeConnectRequestEvent</a> &#124; undefined&gt;)</code> | OnRealtimeConnectRequest hook is triggered when establishing the SSE client connection. |
 | `onRealtimeMessageSend()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/hook#hookhook">hook.Hook</a>&lt;<a href="/docs/reference/javascript/pocketbase/core/events#corerealtimemessageevent">RealtimeMessageEvent</a> &#124; undefined&gt;)</code> | OnRealtimeMessageSend hook is triggered when sending an SSE message to a client. |
 | `onRealtimeSubscribeRequest()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/hook#hookhook">hook.Hook</a>&lt;<a href="/docs/reference/javascript/pocketbase/core/events#corerealtimesubscriberequestevent">RealtimeSubscribeRequestEvent</a> &#124; undefined&gt;)</code> | OnRealtimeSubscribeRequest hook is triggered when updating the client subscriptions, allowing you to further validate and modify the submitted change. |
@@ -231,9 +226,11 @@ BaseApp implements CoreApp and defines the base PocketBase app structure.
 | `findAuthOriginById()` | <code>(id: string): (<a href="/docs/reference/javascript/pocketbase/core/records#coreauthorigin">AuthOrigin</a>)</code> | FindAuthOriginById returns a single AuthOrigin model by its id. |
 | `findAuthOriginByRecordAndFingerprint()` | <code>(authRecord: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>, fingerprint: string): (<a href="/docs/reference/javascript/pocketbase/core/records#coreauthorigin">AuthOrigin</a>)</code> | FindAuthOriginByRecordAndFingerprint returns a single AuthOrigin model by its authRecord relation and fingerprint. |
 | `deleteAllAuthOriginsByRecord()` | <code>(authRecord: <a href="/docs/reference/javascript/pocketbase/core/records#corerecord">Record</a>): void</code> | DeleteAllAuthOriginsByRecord deletes all AuthOrigin models associated with the provided record. |
-| `createBackup()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, name: string): void</code> | CreateBackup creates a new backup of the current app pb_data directory. |
-| `restoreBackup()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, name: string): void</code> | RestoreBackup restores the backup with the specified name and restarts the current running application process. |
+| `createBackup()` | <code>(name: string): void</code> | CreateBackup creates a new backup of the current app pb_data directory. |
+| `restoreBackup()` | <code>(name: string): void</code> | RestoreBackup restores the backup with the specified name and restarts the current running application process. |
 | `unsafeWithoutHooks()` | <code>(): <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> | UnsafeWithoutHooks returns a shallow copy of the current app WITHOUT any registered hooks. |
+| `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | Context returns the context associated with the current app instance. |
+| `withContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> | WithContext creates a new shallow copy of the current app with its context set to the given one. |
 | `logger()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/slog#sloglogger">slog.Logger</a>)</code> | Logger returns the default app logger. |
 | `txInfo()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core#coretxappinfo">TxAppInfo</a>)</code> | TxInfo returns the transaction associated with the current app instance (if any). |
 | `isTransactional()` | <code>(): boolean</code> | IsTransactional checks if the current app instance is part of a transaction. |
@@ -361,19 +358,12 @@ BaseApp implements CoreApp and defines the base PocketBase app structure.
 | `modelQuery()` | <code>(m: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">dbx.SelectQuery</a>)</code> | ModelQuery creates a new preconfigured select data.db query with preset SELECT, FROM and other common fields based on the provided model. |
 | `auxModelQuery()` | <code>(m: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">dbx.SelectQuery</a>)</code> | AuxModelQuery creates a new preconfigured select auxiliary.db query with preset SELECT, FROM and other common fields based on the provided model. |
 | `delete()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | Delete deletes the specified model from the regular app database. |
-| `deleteWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | Delete deletes the specified model from the regular app database (the context could be used to limit the query execution). |
 | `auxDelete()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | AuxDelete deletes the specified model from the auxiliary database. |
-| `auxDeleteWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | AuxDeleteWithContext deletes the specified model from the auxiliary database (the context could be used to limit the query execution). |
 | `save()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | Save validates and saves the specified model into the regular app database. |
-| `saveWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | SaveWithContext is the same as [App.Save()] but allows specifying a context to limit the db execution. |
 | `saveNoValidate()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | SaveNoValidate saves the specified model into the regular app database without performing validations. |
-| `saveNoValidateWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | SaveNoValidateWithContext is the same as [App.SaveNoValidate()] but allows specifying a context to limit the db execution. |
 | `auxSave()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | AuxSave validates and saves the specified model into the auxiliary app database. |
-| `auxSaveWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | AuxSaveWithContext is the same as [App.AuxSave()] but allows specifying a context to limit the db execution. |
 | `auxSaveNoValidate()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | AuxSaveNoValidate saves the specified model into the auxiliary app database without performing validations. |
-| `auxSaveNoValidateWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | AuxSaveNoValidateWithContext is the same as [App.AuxSaveNoValidate()] but allows specifying a context to limit the db execution. |
 | `validate()` | <code>(model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | Validate triggers the OnModelValidate hook for the specified model. |
-| `validateWithContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, model: <a href="/docs/reference/javascript/pocketbase/core/records#coremodel">Model</a>): void</code> | ValidateWithContext is the same as Validate but allows specifying the ModelEvent context. |
 | `tableColumns()` | <code>(tableName: string): Array&lt;string&gt;</code> | TableColumns returns all column names of a single table by its name. |
 | `tableInfo()` | <code>(tableName: string): Array&lt;(<a href="/docs/reference/javascript/pocketbase/core#coretableinforow">TableInfoRow</a> &#124; undefined)&gt;</code> | TableInfo returns the "table_info" pragma result for the specified table. |
 | `tableIndexes()` | <code>(tableName: string): { [key: string]: any }</code> | TableIndexes returns a name grouped map with all non empty index of the specified table. |
@@ -437,6 +427,10 @@ FilesManager defines an interface with common methods that files manager models 
 
 DBConnectFunc defines a database connection initialization function.
 
+## core.appHooks
+
+note: keep the hooks in a separate struct to make app shallow copying lighter
+
 ## core.baseCollection
 
 Has everything <code><a href="/docs/reference/javascript/pocketbase/core/records#corebasemodel">BaseModel</a></code> has.
@@ -491,20 +485,20 @@ Usually used as part of [`App.save`](/docs/reference/javascript/pocketbase/core#
 ## core.PreValidator
 
 PreValidator defines an optional model interface for registering a
-function that will run BEFORE firing the validation hooks (see [`App.validateWithContext`](/docs/reference/javascript/pocketbase/core#coreapp)).
+function that will run BEFORE firing the validation hooks (see [`App.validate`](/docs/reference/javascript/pocketbase/core#coreapp)).
 
 | Member | Type | |
 |---|---|---|
-| `preValidate()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate defines a function that runs BEFORE the validation hooks. |
+| `preValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PreValidate defines a function that runs BEFORE the validation hooks. |
 
 ## core.PostValidator
 
 PostValidator defines an optional model interface for registering a
-function that will run AFTER executing the validation hooks (see [`App.validateWithContext`](/docs/reference/javascript/pocketbase/core#coreapp)).
+function that will run AFTER executing the validation hooks (see [`App.validate`](/docs/reference/javascript/pocketbase/core#coreapp)).
 
 | Member | Type | |
 |---|---|---|
-| `postValidate()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PostValidate defines a function that runs AFTER the successful execution of the validation hooks. |
+| `postValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PostValidate defines a function that runs AFTER the successful execution of the validation hooks. |
 
 ## core.dualDBBuilder
 
@@ -512,8 +506,9 @@ note: expects both builder to use the same driver
 
 | Member | Type | |
 |---|---|---|
+| `unwrap()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">dbx.Builder</a></code> | Select implements the [`dbx.Builder.unwrap`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
 | `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">dbx.SelectQuery</a>)</code> | Select implements the [`dbx.Builder.select`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
-| `model()` | <code>(data: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">dbx.ModelQuery</a>)</code> | Model implements the [`dbx.Builder.model`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `model()` | <code>(data: any): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">dbx.ModelQuery</a>)</code> | Model implements the [`dbx.Builder.model`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
 | `generatePlaceholder()` | <code>(i: number): string</code> | GeneratePlaceholder implements the [`dbx.Builder.generatePlaceholder`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
 | `quote()` | <code>(str: string): string</code> | Quote implements the [`dbx.Builder.quote`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
 | `quoteSimpleTableName()` | <code>(table: string): string</code> | QuoteSimpleTableName implements the [`dbx.Builder.quoteSimpleTableName`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
@@ -539,6 +534,35 @@ note: expects both builder to use the same driver
 | `createUniqueIndex()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | CreateUniqueIndex implements the [`dbx.Builder.createUniqueIndex`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
 | `dropIndex()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | DropIndex implements the [`dbx.Builder.dropIndex`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
 | `newQuery()` | <code>(str: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | NewQuery implements the [`dbx.Builder.newQuery`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method by routing the SELECT queries to the concurrent builder instance. |
+
+## core.contextDBBuilder
+
+Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">dbx.Builder</a></code> has.
+
+| Member | Type | |
+|---|---|---|
+| `select()` | <code>(...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">dbx.SelectQuery</a>)</code> | Select implements the [`dbx.Builder.select`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `model()` | <code>(data: any): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">dbx.ModelQuery</a>)</code> | Model implements the [`dbx.Builder.model`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `insert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">dbx.Params</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | Insert implements the [`dbx.Builder.insert`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `upsert()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">dbx.Params</a>, ...constraints: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | Upsert implements the [`dbx.Builder.upsert`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `update()` | <code>(table: string, cols: <a href="/docs/reference/javascript/pocketbase/dbx#dbxparams">dbx.Params</a>, where: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">dbx.Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | Update implements the [`dbx.Builder.update`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `delete()` | <code>(table: string, where: <a href="/docs/reference/javascript/pocketbase/dbx#dbxexpression">dbx.Expression</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | Delete implements the [`dbx.Builder.delete`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `createTable()` | <code>(table: string, cols: { [key: string]: any }, ...options: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | CreateTable implements the [`dbx.Builder.createTable`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `renameTable()` | <code>(oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | RenameTable implements the [`dbx.Builder.renameTable`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `dropTable()` | <code>(table: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | DropTable implements the [`dbx.Builder.dropTable`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `truncateTable()` | <code>(table: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | TruncateTable implements the [`dbx.Builder.truncateTable`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `addColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | AddColumn implements the [`dbx.Builder.addColumn`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `dropColumn()` | <code>(table: string, col: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | DropColumn implements the [`dbx.Builder.dropColumn`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `renameColumn()` | <code>(table: string, oldName: string, newName: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | RenameColumn implements the [`dbx.Builder.renameColumn`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `alterColumn()` | <code>(table: string, col: string, typ: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | AlterColumn implements the [`dbx.Builder.alterColumn`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `addPrimaryKey()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | AddPrimaryKey implements the [`dbx.Builder.addPrimaryKey`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `dropPrimaryKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | DropPrimaryKey implements the [`dbx.Builder.dropPrimaryKey`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `addForeignKey()` | <code>(table: string, name: string, cols: Array&lt;string&gt;, refCols: Array&lt;string&gt;, refTable: string, ...options: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | AddForeignKey implements the [`dbx.Builder.addForeignKey`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `dropForeignKey()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | DropForeignKey implements the [`dbx.Builder.dropForeignKey`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `createIndex()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | CreateIndex implements the [`dbx.Builder.createIndex`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `createUniqueIndex()` | <code>(table: string, name: string, ...cols: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | CreateUniqueIndex implements the [`dbx.Builder.createUniqueIndex`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `dropIndex()` | <code>(table: string, name: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | DropIndex implements the [`dbx.Builder.dropIndex`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
+| `newQuery()` | <code>(str: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">dbx.Query</a>)</code> | NewQuery implements the [`dbx.Builder.newQuery`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
 
 ## core.TableInfoRow
 

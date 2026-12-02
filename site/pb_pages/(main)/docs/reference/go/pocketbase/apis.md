@@ -106,16 +106,6 @@ const RealtimeClientIPKey = "pbRealtimeClientIP"
 
 RealtimeClientIPKey is the name of the realtime client store key that holds the IP of the client that initiliazed the realtime connection.
 
-<a id="realtimeoauth2subscriptionclientipkey"></a>
-
-```go
-const RealtimeOAuth2SubscriptionClientIPKey = "pbRealtimeOAuth2SubscriptionClientIP"
-```
-
-RealtimeClientIPKey is the name of the realtime client store key that holds the IP of the client that submitted the OAuth2 subscription.
-
-Note that this is used mostly as a fallback in the OAuth2 redirect handler checks to minimize false-positives in relation to [https://ganigeorgiev.com/pocketbase/discussions/7758#comment-7ccdsr6gi1nd0y3](https://ganigeorgiev.com/pocketbase/discussions/7758#comment-7ccdsr6gi1nd0y3).
-
 <a id="requesteventkeylogmeta"></a>
 
 ```go
@@ -670,6 +660,19 @@ GzipConfig defines the config for Gzip middleware.
 
 ```go
 type HandleFunc func(e *core.RequestEvent) error
+```
+
+### OAuth2RedirectData
+
+```go
+type OAuth2RedirectData struct {
+	State string `form:"state" json:"state"`
+	Code  string `form:"code" json:"code"`
+	Error string `form:"error" json:"error,omitempty"`
+
+	// returned by Apple only
+	AppleUser string `form:"user" json:"-"`
+}
 ```
 
 ### ServeConfig

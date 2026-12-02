@@ -73,7 +73,6 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 | Member | Type | |
 |---|---|---|
 | `app` | <code><a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> |  |
-| `context` | <code><a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> |  |
 | `name` | <code>string // the name of the backup to create/restore.</code> |  |
 | `exclude` | <code>Array&lt;string&gt; // list of dir entries to exclude from the backup create/restore.</code> |  |
 
@@ -168,7 +167,6 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 | Member | Type | |
 |---|---|---|
 | `app` | <code><a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> |  |
-| `context` | <code><a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> |  |
 | `type` | <code>string</code> | Could be any of the ModelEventType* constants, like: - create - update - delete - validate |
 
 ## core.ModelErrorEvent
@@ -186,7 +184,6 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 | Member | Type | |
 |---|---|---|
 | `app` | <code><a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> |  |
-| `context` | <code><a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> |  |
 | `type` | <code>string</code> | Could be any of the ModelEventType* constants, like: - create - update - delete - validate |
 
 ## core.RecordErrorEvent
@@ -204,7 +201,6 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 | Member | Type | |
 |---|---|---|
 | `app` | <code><a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a></code> |  |
-| `context` | <code><a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> |  |
 | `type` | <code>string</code> | Could be any of the ModelEventType* constants, like: - create - update - delete - validate |
 
 ## core.CollectionErrorEvent

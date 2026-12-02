@@ -60,7 +60,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/hook#hookeve
 
 ## router.Router
 
-Has everything <code>_t085&lt;T&gt;</code> has.
+Has everything <code>_t086&lt;T&gt;</code> has.
 
 | Member | Type | |
 |---|---|---|

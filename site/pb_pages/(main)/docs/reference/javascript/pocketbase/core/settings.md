@@ -148,7 +148,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/core#coreset
 | `postScan()` | <code>(): void</code> | PostScan implements [`Model.postScan`](/docs/reference/javascript/pocketbase/core/records#coremodel) interface method. |
 | `string()` | <code>(): string</code> | String returns a serialized string representation of the current settings. |
 | `dbExport()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): { [key: string]: any }</code> | DBExport prepares and exports the current settings for db persistence. |
-| `postValidate()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>, app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PostValidate implements the [`PostValidator`](/docs/reference/javascript/pocketbase/core#corepostvalidator) interface and defines the Settings model validations. |
+| `postValidate()` | <code>(app: <a href="/docs/reference/javascript/pocketbase/core#coreapp">App</a>): void</code> | PostValidate implements the [`PostValidator`](/docs/reference/javascript/pocketbase/core#corepostvalidator) interface and defines the Settings model validations. |
 | `merge()` | <code>(other: <a href="/docs/reference/javascript/pocketbase/core/settings#coresettings">Settings</a>): void</code> | Merge merges the "other" settings into the current one. |
 | `clone()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/core/settings#coresettings">Settings</a>)</code> | Clone creates a new deep copy of the current settings. |
 | `marshalJSON()` | <code>(): string&#124;Array&lt;number&gt;</code> | MarshalJSON implements the `json.marshaler` interface. |

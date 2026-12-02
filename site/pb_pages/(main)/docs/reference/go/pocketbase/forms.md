@@ -161,14 +161,6 @@ SetApp replaces the current form app instance.
 
 This could be used for example if you want to change at later stage before submission to change from regular -> transactional app instance.
 
-### RecordUpsert.SetContext
-
-```go
-func (form *RecordUpsert) SetContext(ctx context.Context)
-```
-
-SetContext assigns ctx as context of the current form.
-
 ### RecordUpsert.SetRecord
 
 ```go

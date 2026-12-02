@@ -16,6 +16,7 @@ and those manipulating DB data or schema (e.g. INSERT statements, CREATE TABLE s
 
 | Member | Type | |
 |---|---|---|
+| `unwrap()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">Builder</a></code> | Unwrap returns the underlying DB instance this builder is associated with (usually *dbx.DB or *dbx.Tx). |
 | `newQuery()` | <code>(_arg0: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | NewQuery creates a new Query object with the given SQL statement. The SQL statement may contain parameter placeholders which can be bound with actual parameter values before the statement is executed. |
 | `select()` | <code>(..._arg0: string[]): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxselectquery">SelectQuery</a>)</code> | Select returns a new SelectQuery object that can be used to build a SELECT statement. The parameters to this method should be the list column names to be selected. A column name may have an optional alias name. For example, Select("id", "my_name AS name"). |
 | `model()` | <code>(_arg0: { }): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxmodelquery">ModelQuery</a>)</code> | ModelQuery returns a new ModelQuery object that can be used to perform model insertion, update, and deletion. The parameter to this method should be a pointer to the model struct that needs to be inserted, updated, or deleted. |
@@ -50,6 +51,7 @@ BaseBuilder provides a basic implementation of the Builder interface.
 
 | Member | Type | |
 |---|---|---|
+| `unwrap()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">Builder</a></code> | Unwrap returns the wrapped DB instance that this builder is associated with. |
 | `db()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>)</code> | DB returns the DB instance that this builder is associated with. |
 | `executor()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxexecutor">Executor</a></code> | Executor returns the executor object (a DB instance or a transaction) for executing SQL statements. |
 | `newQuery()` | <code>(sql: string): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxquery">Query</a>)</code> | NewQuery creates a new Query object with the given SQL statement. The SQL statement may contain parameter placeholders which can be bound with actual parameter values before the statement is executed. |
@@ -235,6 +237,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbuild
 | `perfFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxperffunc">PerfFunc</a></code> | PerfFunc logs the SQL execution time. Defaults to nil, meaning no performance profiling. Deprecated: Please use QueryLogFunc and ExecLogFunc instead. |
 | `queryLogFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxquerylogfunc">QueryLogFunc</a></code> | QueryLogFunc is called each time when performing a SQL query that returns data. |
 | `execLogFunc` | <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxexeclogfunc">ExecLogFunc</a></code> | ExecLogFunc is called each time when a SQL statement is executed. |
+| `unwrap()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">Builder</a></code> | Implements [`Builder.unwrap`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
 | `clone()` | <code>(): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>)</code> | Clone makes a shallow copy of DB. |
 | `withContext()` | <code>(ctx: <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a>): (<a href="/docs/reference/javascript/pocketbase/dbx#dbxdb">DB</a>)</code> | WithContext returns a new instance of DB associated with the given context. |
 | `context()` | <code>(): <a href="/docs/reference/javascript/pocketbase/context#contextcontext">context.Context</a></code> | Context returns the context associated with the DB instance. It returns nil if no context is associated. |
@@ -621,6 +624,7 @@ Has everything <code><a href="/docs/reference/javascript/pocketbase/dbx#dbxbuild
 
 | Member | Type | |
 |---|---|---|
+| `unwrap()` | <code>(): <a href="/docs/reference/javascript/pocketbase/dbx#dbxbuilder">Builder</a></code> | Implements [`Builder.unwrap`](/docs/reference/javascript/pocketbase/dbx#dbxbuilder) interface method. |
 | `commit()` | <code>(): void</code> | Commit commits the transaction. |
 | `rollback()` | <code>(): void</code> | Rollback aborts the transaction. |
 

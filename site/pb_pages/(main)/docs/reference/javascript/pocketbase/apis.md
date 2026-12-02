@@ -270,7 +270,7 @@ recordData represents the broadcasted record subscrition message data.
 | `redirectURL` | <code>string</code> | The redirect url sent with the initial request. |
 | `redirectUrl` | <code>string</code> |  |
 
-## apis.oauth2RedirectData
+## apis.OAuth2RedirectData
 
 | Member | Type | |
 |---|---|---|

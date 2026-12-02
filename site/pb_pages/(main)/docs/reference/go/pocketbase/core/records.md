@@ -67,7 +67,7 @@ Fingerprint returns the "fingerprint" record field value.
 ### AuthOrigin.PreValidate
 
 ```go
-func (m *AuthOrigin) PreValidate(ctx context.Context, app App) error
+func (m *AuthOrigin) PreValidate(app App) error
 ```
 
 PreValidate implements the [PreValidator](/docs/reference/go/pocketbase/core#prevalidator) interface and checks whether the proxy is properly loaded.
@@ -432,7 +432,7 @@ Created returns the "created" record field value.
 ### ExternalAuth.PreValidate
 
 ```go
-func (m *ExternalAuth) PreValidate(ctx context.Context, app App) error
+func (m *ExternalAuth) PreValidate(app App) error
 ```
 
 PreValidate implements the [PreValidator](/docs/reference/go/pocketbase/core#prevalidator) interface and checks whether the proxy is properly loaded.
@@ -618,7 +618,7 @@ Method returns the "method" record field value.
 ### MFA.PreValidate
 
 ```go
-func (m *MFA) PreValidate(ctx context.Context, app App) error
+func (m *MFA) PreValidate(app App) error
 ```
 
 PreValidate implements the [PreValidator](/docs/reference/go/pocketbase/core#prevalidator) interface and checks whether the proxy is properly loaded.
@@ -749,7 +749,7 @@ HasExpired checks if the otp is expired, aka. whether it has been more than maxE
 ### OTP.PreValidate
 
 ```go
-func (m *OTP) PreValidate(ctx context.Context, app App) error
+func (m *OTP) PreValidate(app App) error
 ```
 
 PreValidate implements the [PreValidator](/docs/reference/go/pocketbase/core#prevalidator) interface and checks whether the proxy is properly loaded.
@@ -1541,7 +1541,6 @@ type RecordInterceptor interface {
 	// Note that users must call actionFunc() manually if they want to
 	// execute the specific record action.
 	Intercept(
-		ctx context.Context,
 		app App,
 		record *Record,
 		actionName string,
