@@ -12,8 +12,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
-	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
 	resolvev1 "pocketone.dev/ext/contracts/instance/resolve/v1"
+	sourcev1 "pocketone.dev/ext/contracts/instance/source/v1"
 	watchv1 "pocketone.dev/ext/contracts/instance/watch/v1"
 	"pocketone.dev/ext/extkit"
 )
@@ -163,6 +163,10 @@ type watchServer struct {
 
 	shards []*shard
 	stop   chan struct{}
+	once   sync.Once
+	ctx    context.Context // ends at close: running resolves stop with it
+	cancel context.CancelFunc
+	wg     sync.WaitGroup // the shards' goroutines
 }
 
 func newWatchServer(app core.App, log *slog.Logger, n int) *watchServer {
@@ -170,19 +174,44 @@ func newWatchServer(app core.App, log *slog.Logger, n int) *watchServer {
 		n = 8
 	}
 	w := &watchServer{app: app, log: log, conns: map[string]*conn{}, index: map[string]map[target]struct{}{}, stop: make(chan struct{})}
+	w.ctx, w.cancel = context.WithCancel(context.Background())
 	for i := 0; i < n; i++ {
 		sh := &shard{w: w, pending: map[target]bool{}, signal: make(chan struct{}, 1)}
 		w.shards = append(w.shards, sh)
+		w.wg.Add(1)
 		go sh.run()
 	}
 	return w
 }
 
+// closeWait is how long close waits for running resolves to stop after their context ends.
+const closeWait = 10 * time.Second
+
+// close ends every stream and stops the shards, waiting for running resolves, so nothing reads the app after its
+// database closes (it runs on OnTerminate, before PocketBase closes it).
 func (w *watchServer) close() {
+	w.once.Do(func() {
+		close(w.stop)
+		w.cancel()
+	})
+	done := make(chan struct{})
+	go func() {
+		w.wg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(closeWait):
+		w.log.Warn("mothership: resolves still running at shutdown", "waited", closeWait)
+	}
+}
+
+func (w *watchServer) stopped() bool {
 	select {
 	case <-w.stop:
+		return true
 	default:
-		close(w.stop)
+		return false
 	}
 }
 
@@ -217,6 +246,7 @@ func (w *watchServer) enqueue(t target, force bool) {
 }
 
 func (sh *shard) run() {
+	defer sh.w.wg.Done()
 	for {
 		select {
 		case <-sh.w.stop:
@@ -224,6 +254,9 @@ func (sh *shard) run() {
 		case <-sh.signal:
 		}
 		for {
+			if sh.w.stopped() {
+				return
+			}
 			sh.mu.Lock()
 			if len(sh.order) == 0 {
 				sh.mu.Unlock()
@@ -333,10 +366,13 @@ func (w *watchServer) refresh(t target, force bool) {
 	if f == nil {
 		return // unwatched or closed meanwhile
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(w.ctx, 30*time.Second)
 	defer cancel()
 	res, err := w.build(ctx, t)
 	if err != nil {
+		if w.stopped() {
+			return // shutting down: the streams are gone
+		}
 		w.log.Warn("mothership: resolve failed", "edge", t.c.edge, "kind", t.kind, "host", t.host, "error", err)
 		if force && t.kind == watchv1.KindHost {
 			// the edge waits for a first answer: tell it nothing is known rather than leave it hanging (not cached
