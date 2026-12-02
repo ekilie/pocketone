@@ -53,8 +53,10 @@ func BindJS(app core.App, rt js.Runtime) {
 	}
 	// The Go side answers in JSON text, which the JS side below parses, so a hook gets plain JS data (objects,
 	// arrays, strings) and a failed call throws a real Error. Plain Go funcs, so the engine gives each an .async twin.
-	call := func(report bool) func(name, function string, in any, bytes bool) (string, error) {
-		return func(name, function string, in any, bytes bool) (string, error) {
+	// The engine supplies ctx (cancelled when the hook's request is given up), or the prelude passes the one
+	// given to $wasm.withContext(ctx): a module stops when it ends, as when Timeout runs out.
+	call := func(report bool) func(ctx context.Context, name, function string, in any, bytes bool) (string, error) {
+		return func(ctx context.Context, name, function string, in any, bytes bool) (string, error) {
 			h, err := get()
 			if err != nil {
 				return "", err
@@ -63,7 +65,7 @@ func BindJS(app core.App, rt js.Runtime) {
 			if err != nil {
 				return "", err
 			}
-			r, err := h.runReport(context.Background(), name, function, input)
+			r, err := h.runReport(ctx, name, function, input)
 			res := map[string]any{"output": string(r.stdout)}
 			var e *Error
 			switch {
@@ -83,6 +85,8 @@ func BindJS(app core.App, rt js.Runtime) {
 	native := rt.NewObject()
 	_ = native.Set("call", call(false))
 	_ = native.Set("inspect", call(true))
+	// background is what $wasm.context() returns when nothing is bound, like an unbound app's Context()
+	_ = native.Set("background", context.Background())
 	_ = native.Set("modules", func() (string, error) {
 		h, err := get()
 		if err != nil {
@@ -110,6 +114,8 @@ const nativeGlobal = "__pocketone_wasm"
 // jsPrelude builds $wasm over the Go functions, which it takes off the global scope: it passes the input on (a
 // typed array as its bytes), parses the output, and throws a WasmError. run, call and inspect are async only: each
 // is .async (the engine's twin of a Go function, run off the app's JS VM), and calling it without .async throws.
+// $wasm.withContext(ctx) is a copy of $wasm whose calls use ctx (a TimeoutContext, a CancelContext);
+// $wasm.context() returns it.
 const jsPrelude = `(() => {
   const native = globalThis.` + nativeGlobal + `;
   delete globalThis.` + nativeGlobal + `;
@@ -148,13 +154,20 @@ const jsPrelude = `(() => {
   const asyncOnly = (name, args, fn) => Object.defineProperty(() => {
     throw new Error("$wasm." + name + " is async only: use await $wasm." + name + ".async(" + args + ") in an async hook");
   }, "async", { value: fn });
-  globalThis.$wasm = Object.freeze({
-    run: asyncOnly("run", "name, input", async (name, v) => result(await native.call.async(...args(name, "run", v)))),
-    call: asyncOnly("call", "name, function, input", async (name, fn, v) => result(await native.call.async(...args(name, fn, v)))),
-    inspect: asyncOnly("inspect", "name, function, input", async (name, fn, v) => report(await native.inspect.async(...args(name, fn, v)))),
-    modules: () => JSON.parse(native.modules()),
-    limits: () => JSON.parse(native.limits()),
-  });
+  // build(ctx) is $wasm with every call using ctx (none: the engine supplies the hook's request context)
+  const build = (ctx) => {
+    const go = (fn, a) => ctx == null ? fn.async(...a) : fn.async(ctx, ...a);
+    return Object.freeze({
+      withContext: (c) => build(c),
+      context: () => ctx ?? native.background,
+      run: asyncOnly("run", "name, input", async (name, v) => result(await go(native.call, args(name, "run", v)))),
+      call: asyncOnly("call", "name, function, input", async (name, fn, v) => result(await go(native.call, args(name, fn, v)))),
+      inspect: asyncOnly("inspect", "name, function, input", async (name, fn, v) => report(await go(native.inspect, args(name, fn, v)))),
+      modules: () => JSON.parse(native.modules()),
+      limits: () => JSON.parse(native.limits()),
+    });
+  };
+  globalThis.$wasm = build(null);
 })()`
 
 // stdin is the module's stdin from what JS passed: bytes (a typed array, sent as its numbers) and strings as they

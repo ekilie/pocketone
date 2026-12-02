@@ -25230,7 +25230,7 @@ type GoArgs<F> = F extends (ctx: infer C, ...rest: infer R) => any
  *
  * A Go function whose first parameter is a `context.Context` gets one from the engine (pass the other arguments):
  * it is cancelled when the request or hook the call runs for is given up (its client left, `AwaitLimit` passed).
- * Pass a context of your own first (a `TimeoutContext`, a `CancelContext`) to bound the call: when it ends, the
+ * Pass a context of your own first (a `TimeoutContext`, a `CancelContext`) to stop the call when it ends: the
  * promise rejects with its cause at once and the Go function's context is cancelled.
  *
  * Only Go functions have it at runtime; on a JS function it's undefined.

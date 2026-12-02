@@ -378,6 +378,7 @@ func jsEval(t *testing.T, app core.App, src string) (string, error) {
 	t.Cleanup(vm.Close)
 	var f js.Func
 	err = vm.Run(func(rt js.Runtime) error {
+		jsvm.BindCore(vm) // PocketBase's globals (TimeoutContext, ...), as every app has
 		wasm.BindJS(app, rt)
 		v, err := rt.Eval("(async () => "+src+")", "test.js")
 		if err == nil {
