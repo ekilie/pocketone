@@ -25219,12 +25219,6 @@ type GoArgs<F> = F extends (ctx: infer C, ...rest: infer R) => any
       : Parameters<F>
   : Parameters<F>;
 
-/** Options for `fn.asyncWith`. @group PocketOne */
-interface AsyncOptions {
-  /** Aborts the call: the promise rejects with `signal.reason` and the Go function's context is cancelled. */
-  signal?: AbortSignal | null;
-}
-
 /**
  * Every Go function and method has an `.async` twin: it runs off the app's JS loop and returns a promise, so the app
  * serves other requests while it waits.
@@ -25235,8 +25229,9 @@ interface AsyncOptions {
  * ```
  *
  * A Go function whose first parameter is a `context.Context` gets one from the engine (pass the other arguments):
- * it is cancelled when the request or hook the call runs for is given up (its client left, `AwaitLimit` passed),
- * and when the call's `AbortSignal` aborts (`asyncWith`).
+ * it is cancelled when the request or hook the call runs for is given up (its client left, `AwaitLimit` passed).
+ * Pass a context of your own first (a `TimeoutContext`, a `CancelContext`) to bound the call: when it ends, the
+ * promise rejects with its cause at once and the Go function's context is cancelled.
  *
  * Only Go functions have it at runtime; on a JS function it's undefined.
  *
@@ -25244,99 +25239,34 @@ interface AsyncOptions {
  */
 interface Function {
   async<F extends (...args: any[]) => any>(this: F, ...args: GoArgs<F>): Promise<Awaited<ReturnType<F>>>;
-  /**
-   * `.async` that an `AbortSignal` can stop: when it aborts, the promise rejects with `signal.reason` (a
-   * `DOMException` named `"TimeoutError"` for `AbortSignal.timeout`, `"AbortError"` for `controller.abort()`) and
-   * the Go function's context is cancelled. A signal that has already aborted rejects without calling Go. A Go
-   * function that takes no context runs on to its end; only its promise is let go.
-   *
-   * ```js
-   * const text = await fetchPage.asyncWith({ signal: AbortSignal.timeout(30_000) }, url)
-   * ```
-   */
-  asyncWith<F extends (...args: any[]) => any>(
-    this: F,
-    options: AsyncOptions | undefined | null,
-    ...args: GoArgs<F>
-  ): Promise<Awaited<ReturnType<F>>>;
 }
 
+interface CancelContext extends context.Context {} // merge
 /**
- * An error with a `name`, as in browsers: AbortSignal's reasons are `DOMException`s named `"AbortError"` (code 20)
- * and `"TimeoutError"` (code 23).
- *
- * @group PocketOne
- */
-interface DOMException extends Error {
-  readonly name: string;
-  readonly message: string;
-  readonly code: number;
-}
-/** @group PocketOne */
-declare var DOMException: {
-  prototype: DOMException;
-  new (message?: string, name?: string): DOMException;
-};
-
-/** The event an AbortSignal's listeners get. @group PocketOne */
-interface AbortEvent {
-  readonly type: "abort";
-  readonly target: AbortSignal;
-  readonly currentTarget: AbortSignal;
-}
-
-/**
- * Says when to stop, as in browsers: pass one to `fn.asyncWith({ signal }, ...)` (or an API that takes `{ signal }`).
- * `AbortSignal.timeout(ms)` runs on a Go timer that keeps going after the request is answered, so background work
- * can bound its calls where `setTimeout` is refused. It counts against `MaxTimers` until it fires.
+ * A Go context.Context you cancel yourself: PocketBase's `TimeoutContext` without the deadline, for stopping work
+ * for any other reason. Pass it where a context goes: `$app.withContext(ctx)`, or first to a Go function that takes
+ * one (`fn.async(ctx, ...)` rejects as soon as it is cancelled). Give it a parent to end with that too, or make it the
+ * parent of a `TimeoutContext` to stop at whichever comes first.
  *
  * ```js
- * const signal = AbortSignal.any([AbortSignal.timeout(60_000), controller.signal])
+ * const stop = new CancelContext()
+ * const ctx = new TimeoutContext(60, stop) // a minute, or until stop.cancel()
+ * try {
+ *   const reply = await $llm.text.completeAsync({ model, prompt, context: ctx })
+ * } finally {
+ *   ctx.cancel()
+ * }
+ * // elsewhere: stop.cancel("the user pressed stop")
  * ```
  *
  * @group PocketOne
  */
-interface AbortSignal {
-  readonly aborted: boolean;
-  readonly reason: any;
-  onabort: ((this: AbortSignal, ev: AbortEvent) => any) | null;
-  /** Throws `reason` if the signal has aborted. */
-  throwIfAborted(): void;
-  addEventListener(type: "abort", listener: (this: AbortSignal, ev: AbortEvent) => any, options?: boolean | { once?: boolean }): void;
-  removeEventListener(type: "abort", listener: (this: AbortSignal, ev: AbortEvent) => any): void;
-}
-/** @group PocketOne */
-declare var AbortSignal: {
-  prototype: AbortSignal;
-  /** A signal that has already aborted with `reason` (an `"AbortError"` DOMException by default). */
-  abort(reason?: any): AbortSignal;
-  /** A signal that aborts with a `"TimeoutError"` DOMException after `ms` milliseconds. */
-  timeout(ms: number): AbortSignal;
-  /** A signal that aborts when any of `signals` does, with its reason. */
-  any(signals: Iterable<AbortSignal>): AbortSignal;
-};
+declare class CancelContext implements context.Context {
+  constructor(parentCtx?: context.Context)
 
-/**
- * Makes a signal and aborts it, as in browsers.
- *
- * ```js
- * const c = new AbortController()
- * cancelButtonPressed.then(() => c.abort())
- * await work.asyncWith({ signal: c.signal })
- * ```
- *
- * @group PocketOne
- */
-interface AbortController {
-  readonly signal: AbortSignal;
-  /** Aborts the signal with `reason` (an `"AbortError"` DOMException by default); later calls do nothing. */
-  abort(reason?: any): void;
+  /** Cancels the context; `reason` becomes its cause ("context canceled: <reason>"). Later calls do nothing. */
+  cancel(reason?: string): void
 }
-/** @group PocketOne */
-declare var AbortController: {
-  prototype: AbortController;
-  new (): AbortController;
-};
 
 /**
  * Runs `callback(...args)` once after `ms` milliseconds (at least 1), as its own task. A timer set while a request is

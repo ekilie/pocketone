@@ -358,6 +358,29 @@ func BindCore(vm *VM) {
 		return instance, nil
 	})
 
+	// PocketOne: CancelContext is TimeoutContext without the deadline, for stopping work for any other reason
+	// (a user pressed stop, another request said so). cancel(reason) ends it; its cause names the reason.
+	vm.setCtor("CancelContext", func(c *call) (any, error) {
+		instance := &struct {
+			context.Context
+			Cancel func(reason ...string)
+		}{}
+		baseCtx, ok := c.export(0).(context.Context)
+		if !ok {
+			baseCtx = context.Background()
+		}
+		ctx, cancel := context.WithCancelCause(baseCtx)
+		instance.Context = ctx
+		instance.Cancel = func(reason ...string) {
+			if len(reason) > 0 && reason[0] != "" {
+				cancel(fmt.Errorf("%w: %s", context.Canceled, reason[0]))
+				return
+			}
+			cancel(nil)
+		}
+		return instance, nil
+	})
+
 	vm.setCtor("DynamicModel",func(c *call) (any, error) {
 		sv, err := c.into(0, reflect.TypeOf(map[string]any{}))
 		if err != nil {

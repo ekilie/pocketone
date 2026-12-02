@@ -88,16 +88,17 @@ func TestTypesCheckWithTSC(t *testing.T) {
 				return e.json(200, { title, n: bump(), url: import.meta.url, col: posts.name, demo: $demo.ping() })
 			})
 			onFilesystemCreate((e) => { e.next() })
-			// a context.Context first parameter is the engine's to pass; a signal bounds the call
-			const c = new AbortController()
-			const signal = AbortSignal.any([AbortSignal.timeout(50), c.signal])
-			signal.onabort = () => c.abort("done")
-			signal.addEventListener("abort", (ev) => console.log(ev.target.reason))
+			// a context.Context first parameter is the engine's to pass; a context JS passes bounds the call
+			const stop = new CancelContext()
+			const ctx = new TimeoutContext(5, stop)
 			const w: string = await $demo.work.async(5)
-			const w2: string = await $demo.work.asyncWith({ signal }, 5)
+			const w2: string = await $demo.work.async(ctx, 5)
 			const w3: string = await $demo.work.async(new Context(), 5)
 			const n: number = await $demo.any.async("x", 1) // a first parameter typed any is still passed
-			try { signal.throwIfAborted() } catch (err) { if (err instanceof DOMException) console.log(err.name, err.code, w, w2, w3, n) }
+			stop.cancel("done")
+			ctx.cancel()
+			$app.withContext(ctx)
+			console.log(w, w2, w3, n)
 		`,
 		"pb_hooks/legacy.pb.cts": `
 			const lib = require("./lib/legacy.cjs")

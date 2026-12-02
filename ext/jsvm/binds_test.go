@@ -46,7 +46,7 @@ func TestBindCoreCount(t *testing.T) {
 	vm := testVM(t)
 	BindCore(vm)
 
-	testBindsCount(vm, "this", 42, t)
+	testBindsCount(vm, "this", 43, t) // PocketOne adds CancelContext (upstream: 42)
 }
 
 func TestBindCoreSleep(t *testing.T) {
