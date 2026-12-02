@@ -3103,28 +3103,30 @@ A provider sometimes drops a request and never answers. Calls don't wait on one 
 Either one cancels the request and throws with code `timeout`: `vultr/glm-5.3: the provider sent nothing for 10s, so
 the call was cancelled`, or `...: no answer in 3m0s, so the call was cancelled`.
 
-To give up sooner, pass a Go context as `ctx` in any call's options, PocketBase's way
-([cancelling Go calls](https://pocketone.dev/docs/quickjs#cancelling-go-calls)). When it ends, the promise rejects with its cause and the
-provider's request is cancelled:
+To give up sooner, give `$llm` a Go context ([cancelling Go calls](https://pocketone.dev/docs/quickjs#cancelling-go-calls)):
+`$llm.withContext(ctx)` returns a copy of `$llm` whose calls stop when `ctx` ends. The promise rejects with the
+context's cause and the provider's request is cancelled:
 
 ```js
 // at most 30 seconds, even in background work after the response was sent
-const ctx = new TimeoutContext(30)
+const deadline = new TimeoutContext(30)
 try {
-  const a = await $llm.text.completeAsync({ model: "vultr/glm-5.3", prompt, ctx })
+  const a = await $llm.withContext(deadline).text.completeAsync({ model: "vultr/glm-5.3", prompt })
 } finally {
-  ctx.cancel()
+  deadline.cancel()
 }
 
 // or stop it yourself: a "Stop" button, a newer question
 const stop = new CancelContext()
-const s = $llm.text.streamAsync({ model, prompt, ctx: stop }, (t) => { /* ... */ })
+const s = $llm.withContext(stop).text.streamAsync({ model, prompt }, (t) => { /* ... */ })
 stop.cancel("a newer question") // s rejects: "context canceled: a newer question"
 ```
 
 A `TimeoutContext` rejects with `context deadline exceeded`, `cancel()` with `context canceled` (plus the reason you
-gave). The same `ctx` works on `chat.sendAsync(text, { ctx })`. Go code passes a context with an earlier deadline, or
-cancels it.
+gave). `$llm.withContext(c).context()` returns `c`; on plain `$llm` it returns a background context that never ends.
+`withContext` and `$llm.for(ctx)` combine in either order, and a chat opened from the copy uses its context too:
+`$llm.for(ctx).withContext(stop).chat.open(id).sendAsync(text)`. Go code passes a context with an earlier deadline,
+or cancels it.
 
 ## Costs
 
@@ -16662,7 +16664,7 @@ arguments (or a Go context of its own, such as `e.request.context()`, first). Th
 request or hook the call runs for is given up (its client went away, `AwaitLimit` passed) and when the VM closes,
 so abandoned work stops instead of running on. Answering the request doesn't cancel it: background work keeps going.
 
-To bound a call, pass a Go context of your own first, PocketBase's way. `new TimeoutContext(seconds, [parent])`
+To stop a call early, pass it a Go context of your own as its first argument. `new TimeoutContext(seconds, [parent])`
 ends after a time; `new CancelContext([parent])` ends when you call `ctx.cancel([reason])`, for any other reason (a
 user pressed stop, another request said so). Make one the other's parent to stop at whichever comes first:
 
@@ -16682,11 +16684,11 @@ const either = new TimeoutContext(60, stop)
 ```
 
 When the context ends, the promise rejects at once with its cause (`context deadline exceeded`, `context canceled`,
-or `context canceled: <reason>`), and the Go function's context is cancelled with it. The context also still ends
+or `context canceled: <reason>`), and the Go function's context is cancelled with it. The context also ends
 when the request is given up or the VM closes. A `TimeoutContext` runs on a Go timer, so it keeps working after the
 request is answered, where `setTimeout` is refused.
 
-App methods take no context: bound them with `$app.withContext(ctx)`, which runs every query of that app copy under
+App methods take no context argument: call them through `$app.withContext(ctx)`, a copy of `$app` whose queries use
 `ctx` (`await $app.withContext(ctx).findRecordById.async("articles", id)`). A Go function that takes no context
 can't be stopped; give it one if it should be.
 
@@ -16797,17 +16799,29 @@ Extensions plug in through `Config.Extensions` with the engine-neutral types in
 
 `js.Run(app, fn)` runs Go code on the app's VM; a `js.Func` kept from JS can be called from any goroutine.
 
-A binding whose calls should be cancellable takes `ctx context.Context` as its Go function's first parameter. JS
-passes the other arguments and the engine supplies the context, or JS passes a context of its own first. A wrapper
-that takes a `ctx` option passes it on only when the caller gave one:
+To make your extension's calls cancellable, give the Go function a `ctx context.Context` first parameter. JS passes
+the other arguments and the engine fills in the context, which is cancelled when the request is given up.
+
+In PocketBase's JS API, a context comes with the object you call: `$app.withContext(ctx)` returns a copy of `$app`
+whose every call uses `ctx`, and `$app.context()` returns it. An extension API that page code can set a time limit on
+or cancel follows the same convention, with `withContext(ctx)` and `context()`, so page code writes
+`$mine.withContext(deadline).completeAsync(...)`. [`$llm`](https://pocketone.dev/docs/extensions/llm/extension) and [`$wasm`](https://pocketone.dev/docs/extensions/wasm/extension) work
+this way:
 
 ```js
 // Go: n.Set("call", func(ctx context.Context, kind, op, opts string) (string, error) { ... })
-const callAsync = async (kind, op, o) => {
-  const { ctx, ...rest } = o ?? {}
-  const s = JSON.stringify(rest)
-  return JSON.parse(await (ctx == null ? n.call.async(kind, op, s) : n.call.async(ctx, kind, op, s)))
+const build = (ctx) => {
+  const callAsync = async (kind, op, o) => {
+    const s = JSON.stringify(o ?? {})
+    return JSON.parse(await (ctx == null ? n.call.async(kind, op, s) : n.call.async(ctx, kind, op, s)))
+  }
+  return Object.freeze({
+    withContext: (c) => build(c),
+    context: () => ctx ?? n.background, // n.background: context.Background(), as an unbound $app.context()
+    completeAsync: (o) => callAsync("text", "complete", o),
+  })
 }
+globalThis.$mine = build(null)
 ```
 
 The same function called without `.async` gets the handler's context, so one Go function serves both. Under goja
@@ -17163,9 +17177,9 @@ one side of the tokens), cheapest first. `browser({ kinds?, kind? })` is the who
 name), `not_supported` (that provider type doesn't do this kind), `provider` (the provider's own error, its message
 kept, with the provider's name in front), `timeout` (the provider didn't answer in time; the request was cancelled).
 Text calls always stream from the provider, so a stalled answer fails after a few seconds of silence (10 s on Vultr and
-OpenRouter), and every call has an overall limit by kind. To give up sooner, pass a Go context as `ctx` in any
-call's options, `{ ctx: new TimeoutContext(30) }` or a `CancelContext`: the promise rejects with its cause and the
-provider's request is cancelled ([Time limits](https://pocketone.dev/docs/extensions/llm#time-limits)).
+OpenRouter), and every call has an overall limit by kind. To give up sooner, call through
+`$llm.withContext(ctx)` with a `TimeoutContext` or a `CancelContext`: when the context ends, the call stops, the
+promise rejects with its cause and the provider's request is cancelled ([Time limits](https://pocketone.dev/docs/extensions/llm#time-limits)).
 
 **Over HTTP** each kind is a contract at `/api/_c/llm.<kind>/v1/` (`llm.text/v1/complete`, `llm.image/v1/generate`...),
 for superusers and for API tokens with the `llm` scope (`llm:read` for `models`, `voices`, `get` and `content`); see
@@ -20645,6 +20659,7 @@ await $wasm.call.async(name, fn, input)       // one of its functions (its first
 await $wasm.inspect.async(name, fn, input)    // {output, stderr, error, compileMs, runMs}, for trying a module out
 $wasm.modules()  // [{name, running, description, version, functions, language, repository, examples, size, error}]
 $wasm.limits()   // {maxCallMemoryMB, timeoutMs, maxConcurrent, maxModulesMB, maxPayload}
+$wasm.withContext(ctx)  // a copy whose calls stop when ctx ends; .context() returns ctx
 ```
 
 Calls are async only, in an async handler. The JS engine runs one VM per app and can't interrupt a call into Go, so a
@@ -20683,7 +20698,20 @@ try {
 as `{code, message, retryable}` (or `null`), what the module wrote to stderr (up to 64 KB), and how long compiling
 and running took. It's for pages that let a superuser try a module out; other code uses `run` and `call`.
 
-The time limit covers the run; compiling comes before it (below).
+The time limit covers the run; compiling comes before it (below). To stop sooner, give `$wasm` a Go context:
+`$wasm.withContext(ctx)` returns a copy of `$wasm` whose calls stop when `ctx` (a `TimeoutContext`, a
+`CancelContext`) ends, whether the module is waiting for room, compiling or running. The call rejects with the
+context's cause. `$wasm.withContext(c).context()` returns `c`; on plain `$wasm` it returns a background context that
+never ends. Either way, a call stops when its request is given up (the client left).
+
+```js
+const deadline = new TimeoutContext(2)
+try {
+  const out = await $wasm.withContext(deadline).run.async("summary", input)
+} finally {
+  deadline.cancel()
+}
+```
 
 `$wasm` is declared in each app's `types.d.ts` ([`wasm.d.ts`](https://github.com/pocketonehq/pocketone/blob/main/ext/wasm/wasm.d.ts)), for code completion and `tsc`.
 
@@ -34888,6 +34916,45 @@ Cloud models, as $llm. $llm.for(e) is the same API with every call counted for w
 else its guest), so the limits in Settings → LLM can cap each user and each guest: pass a route's e or a page's ctx.
 A call a limit refuses throws with code "limit" (429), naming the limit and when it resets.
 
+### $llm.withContext()
+
+```ts
+$llm.withContext(ctx: context.Context): LlmAPI
+```
+
+A copy of $llm whose calls stop when ctx (a TimeoutContext, a CancelContext) ends: the call rejects with the
+context's cause and the provider's request is cancelled.
+
+| Parameter | Type | |
+|---|---|---|
+| `ctx` | `context.Context` |  |
+
+Returns `LlmAPI`.
+
+### $llm.context()
+
+```ts
+$llm.context(): context.Context
+```
+
+The context given to withContext; on plain $llm, a background context that never ends.
+
+Returns `context.Context`.
+
+### $llm.for()
+
+```ts
+$llm.for(e: core.RequestEvent | { req: { event: core.RequestEvent } }): LlmAPI
+```
+
+The same API with every call counted for the request's signed-in user, else its guest: pass a page's ctx or a route's e.
+
+| Parameter | Type | |
+|---|---|---|
+| `e` | `core.RequestEvent \| { req: { event: core.RequestEvent } }` |  |
+
+Returns `LlmAPI`.
+
 ### $llm.text
 
 ### $llm.text.completeAsync()
@@ -34953,7 +35020,7 @@ Returns `Promise<LlmModels>`.
 ### $llm.image.generateAsync()
 
 ```ts
-$llm.image.generateAsync(opts: { model: string; prompt: string; references?: LlmFile[]; n?: number; size?: string; aspectRatio?: string; options?: Record<string, any>; ctx?: context.Context }): Promise<{ files: LlmFile[]; model: string; usage: LlmUsage }>
+$llm.image.generateAsync(opts: { model: string; prompt: string; references?: LlmFile[]; n?: number; size?: string; aspectRatio?: string; options?: Record<string, any> }): Promise<{ files: LlmFile[]; model: string; usage: LlmUsage }>
 ```
 
 Makes pictures from a prompt: n of them, at a size or aspect ratio the provider supports. references are pictures
@@ -34962,7 +35029,7 @@ it draws from: one to change, or one whose style and characters a new scene keep
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; prompt: string; references?: LlmFile[]; n?: number; size?: string; aspectRatio?: string; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; prompt: string; references?: LlmFile[]; n?: number; size?: string; aspectRatio?: string; options?: Record<string, any> }` |  |
 
 Returns `Promise<{ files: LlmFile[]; model: string; usage: LlmUsage }>`.
 
@@ -34985,14 +35052,14 @@ Returns `Promise<LlmModels>`.
 ### $llm.speech.speakAsync()
 
 ```ts
-$llm.speech.speakAsync(opts: { model: string; text: string; voice?: string; format?: string; speed?: number; instructions?: string; reference?: { audio: LlmFile; text?: string }; options?: Record<string, any>; ctx?: context.Context }): Promise<{ file: LlmFile; model: string; usage: LlmUsage }>
+$llm.speech.speakAsync(opts: { model: string; text: string; voice?: string; format?: string; speed?: number; instructions?: string; reference?: { audio: LlmFile; text?: string }; options?: Record<string, any> }): Promise<{ file: LlmFile; model: string; usage: LlmUsage }>
 ```
 
 reference clones a voice: the text is read in the voice of that clip (leave voice and instructions out). Providers that don't clone refuse it.
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; text: string; voice?: string; format?: string; speed?: number; instructions?: string; reference?: { audio: LlmFile; text?: string }; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; text: string; voice?: string; format?: string; speed?: number; instructions?: string; reference?: { audio: LlmFile; text?: string }; options?: Record<string, any> }` |  |
 
 Returns `Promise<{ file: LlmFile; model: string; usage: LlmUsage }>`.
 
@@ -35029,14 +35096,14 @@ Returns `Promise<LlmModels>`.
 ### $llm.transcribe.transcribeAsync()
 
 ```ts
-$llm.transcribe.transcribeAsync(opts: { model: string; audio: LlmFile; language?: string; prompt?: string; options?: Record<string, any>; ctx?: context.Context }): Promise<{ text: string; language?: string; model: string; usage: LlmUsage }>
+$llm.transcribe.transcribeAsync(opts: { model: string; audio: LlmFile; language?: string; prompt?: string; options?: Record<string, any> }): Promise<{ text: string; language?: string; model: string; usage: LlmUsage }>
 ```
 
 Writes down what's said in a recording.
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; audio: LlmFile; language?: string; prompt?: string; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; audio: LlmFile; language?: string; prompt?: string; options?: Record<string, any> }` |  |
 
 Returns `Promise<{ text: string; language?: string; model: string; usage: LlmUsage }>`.
 
@@ -35061,14 +35128,14 @@ Forced alignment: when each line and word of a known text is said in its audio (
 ### $llm.align.alignAsync()
 
 ```ts
-$llm.align.alignAsync(opts: { model: string; audio: LlmFile; text: string; mode?: "speech" | "lyrics"; language?: string; options?: Record<string, any>; ctx?: context.Context }): Promise<{ duration: number lines: { index: number; text: string; start: number; end: number; score: number; certain: boolean; tag?: string }[] words: { line: number; text: string; start: number; end: number; score: number }[] unaligned?: { line: number; text: string; reason: string }[] model: string usage: LlmUsage }>
+$llm.align.alignAsync(opts: { model: string; audio: LlmFile; text: string; mode?: "speech" | "lyrics"; language?: string; options?: Record<string, any> }): Promise<{ duration: number lines: { index: number; text: string; start: number; end: number; score: number; certain: boolean; tag?: string }[] words: { line: number; text: string; start: number; end: number; score: number }[] unaligned?: { line: number; text: string; reason: string }[] model: string usage: LlmUsage }>
 ```
 
 When each line and word of text is said in audio.
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; audio: LlmFile; text: string; mode?: "speech" \| "lyrics"; language?: string; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; audio: LlmFile; text: string; mode?: "speech" \| "lyrics"; language?: string; options?: Record<string, any> }` |  |
 
 Returns `Promise<{ duration: number lines: { index: number; text: string; start: number; end: number; score: number; certain: boolean; tag?: string }[] words: { line: number; text: string; start: number; end: number; score: number }[] unaligned?: { line: number; text: string; reason: string }[] model: string usage: LlmUsage }>`.
 
@@ -35093,14 +35160,14 @@ Music is a job: createAsync with wait ("5m") resolves once it's done, files incl
 ### $llm.music.createAsync()
 
 ```ts
-$llm.music.createAsync(opts: { model: string; prompt: string; lyrics?: string; seconds?: number; wait?: string; options?: Record<string, any>; ctx?: context.Context }): Promise<LlmJob>
+$llm.music.createAsync(opts: { model: string; prompt: string; lyrics?: string; seconds?: number; wait?: string; options?: Record<string, any> }): Promise<LlmJob>
 ```
 
 Starts a piece of music; with wait ("5m") it resolves once it's done, files included.
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; prompt: string; lyrics?: string; seconds?: number; wait?: string; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; prompt: string; lyrics?: string; seconds?: number; wait?: string; options?: Record<string, any> }` |  |
 
 Returns `Promise<LlmJob>`.
 
@@ -35152,14 +35219,14 @@ Returns `Promise<LlmModels>`.
 ### $llm.video.createAsync()
 
 ```ts
-$llm.video.createAsync(opts: { model: string; prompt: string; image?: LlmFile; seconds?: number; size?: string; aspectRatio?: string; wait?: string; options?: Record<string, any>; ctx?: context.Context }): Promise<LlmJob>
+$llm.video.createAsync(opts: { model: string; prompt: string; image?: LlmFile; seconds?: number; size?: string; aspectRatio?: string; wait?: string; options?: Record<string, any> }): Promise<LlmJob>
 ```
 
 Starts a video, optionally from a picture; with wait it resolves once it's done.
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; prompt: string; image?: LlmFile; seconds?: number; size?: string; aspectRatio?: string; wait?: string; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; prompt: string; image?: LlmFile; seconds?: number; size?: string; aspectRatio?: string; wait?: string; options?: Record<string, any> }` |  |
 
 Returns `Promise<LlmJob>`.
 
@@ -35211,14 +35278,14 @@ Returns `Promise<LlmModels>`.
 ### $llm.embed.embedAsync()
 
 ```ts
-$llm.embed.embedAsync(opts: { model: string; input: string[]; dimensions?: number; options?: Record<string, any>; ctx?: context.Context }): Promise<{ vectors: number[][]; model: string; usage: LlmUsage }>
+$llm.embed.embedAsync(opts: { model: string; input: string[]; dimensions?: number; options?: Record<string, any> }): Promise<{ vectors: number[][]; model: string; usage: LlmUsage }>
 ```
 
 Turns each text into a vector, for search and similarity.
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; input: string[]; dimensions?: number; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; input: string[]; dimensions?: number; options?: Record<string, any> }` |  |
 
 Returns `Promise<{ vectors: number[][]; model: string; usage: LlmUsage }>`.
 
@@ -35549,7 +35616,7 @@ Returns `{ model: string; chunks: number; embedded: number; note?: string }`.
 ### $llm.search.searchAsync()
 
 ```ts
-$llm.search.searchAsync(o: { query: string; buckets?: string | string[]; bucket?: string; limit?: number; prefix?: string; viewer?: core.Record | null; ctx?: context.Context })
+$llm.search.searchAsync(o: { query: string; buckets?: string | string[]; bucket?: string; limit?: number; prefix?: string; viewer?: core.Record | null })
 ```
 
 The best matches for a query across buckets (all of them when none are named), best first. viewer (an auth record,
@@ -35557,7 +35624,7 @@ or null for a guest) leaves out records they can't view; left out, the search se
 
 | Parameter | Type | |
 |---|---|---|
-| `o` | `{ query: string; buckets?: string \| string[]; bucket?: string; limit?: number; prefix?: string; viewer?: core.Record \| null; ctx?: context.Context }` |  |
+| `o` | `{ query: string; buckets?: string \| string[]; bucket?: string; limit?: number; prefix?: string; viewer?: core.Record \| null }` |  |
 
 ### $llm.search.Promise
 
@@ -35625,20 +35692,6 @@ The ledger's rows, newest first.
 | `opts` | `LlmLedgerWindow & { subject?: string; kind?: string; model?: string; status?: "ok" \| "refused"; limit?: number; offset?: number }` (optional) |  |
 
 Returns `{ calls: LlmLedgerCall[]; more: boolean }`.
-
-### $llm.for()
-
-```ts
-$llm.for(e: core.RequestEvent | { req: { event: core.RequestEvent } }): LlmAPI
-```
-
-The same API with every call counted for the request's signed-in user, else its guest: pass a page's ctx or a route's e.
-
-| Parameter | Type | |
-|---|---|---|
-| `e` | `core.RequestEvent \| { req: { event: core.RequestEvent } }` |  |
-
-Returns `LlmAPI`.
 
 ### $llm.onCall()
 
@@ -35714,7 +35767,6 @@ type LlmMessage = { role: "system" | "user" | "assistant"; content: string }
 | `stop?` | `string[]` |  |
 | `reasoning?` | `"" \| "off" \| "low" \| "medium" \| "high"` | How much a reasoning model thinks first: "" (its default), "off", "low", "medium", "high". |
 | `options?` | `Record<string, any>` | The provider's own fields, passed through. |
-| `ctx?` | `context.Context` | Bounds the call (a TimeoutContext, a CancelContext): when it ends, the promise rejects with its cause and the provider request is cancelled. |
 
 ### LlmPassage
 
@@ -35741,7 +35793,7 @@ type LlmTextAnswer = { text: string; data?: any; reasoning?: string; stopReason?
 ### LlmModelsOpts
 
 ```ts
-type LlmModelsOpts = { provider?: string; ctx?: context.Context }
+type LlmModelsOpts = { provider?: string }
 ```
 
 ### LlmLedgerWindow
@@ -35868,7 +35920,7 @@ type LlmChatInfo = { id: string; title: string; summary: string; meta: any; mess
 | Member | Type | |
 |---|---|---|
 | `id` | `string` |  |
-| `sendAsync()` | `(text: string, opts?: LlmChatOptions & { onText?: (text: string) => boolean \| void; onReasoning?: (text: string) => boolean \| void; schema?: object \| string; ctx?: context.Context }): Promise<LlmTextAnswer>` | Asks and saves both turns. With onText, streams the answer to it as it's written. |
+| `sendAsync()` | `(text: string, opts?: LlmChatOptions & { onText?: (text: string) => boolean \| void; onReasoning?: (text: string) => boolean \| void; schema?: object \| string }): Promise<LlmTextAnswer>` | Asks and saves both turns. With onText, streams the answer to it as it's written. |
 | `get()` | `(): LlmChatInfo` |  |
 | `history()` | `(opts?: { limit?: number; before?: string }): { id: string; role: "user" \| "assistant"; content: string; created: string }[]` |  |
 | `summary()` | `(): string` |  |
@@ -36375,6 +36427,40 @@ $wasm.limits(): WasmLimits
 What every call runs within: memory, time, how many calls and how many MB of modules at once.
 
 Returns `WasmLimits`.
+
+### $wasm.withContext()
+
+```ts
+$wasm.withContext(ctx: context.Context): typeof $wasm
+```
+
+A copy of $wasm whose calls stop when ctx (a TimeoutContext, a CancelContext) ends: the call rejects with the
+context's cause and the module stops. The configured time limit applies too.
+
+| Parameter | Type | |
+|---|---|---|
+| `ctx` | `context.Context` |  |
+
+Returns `typeof $wasm`.
+
+```js
+const deadline = new TimeoutContext(5)
+try {
+  const out = await $wasm.withContext(deadline).run.async("summary", input)
+} finally {
+  deadline.cancel()
+}
+```
+
+### $wasm.context()
+
+```ts
+$wasm.context(): context.Context
+```
+
+The context given to withContext; on plain $wasm, a background context that never ends.
+
+Returns `context.Context`.
 
 ## Types
 

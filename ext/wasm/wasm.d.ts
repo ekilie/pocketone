@@ -133,4 +133,21 @@ declare namespace $wasm {
 
   /** What every call runs within: memory, time, how many calls and how many MB of modules at once. */
   function limits(): WasmLimits
+
+  /**
+   * A copy of $wasm whose calls stop when ctx (a TimeoutContext, a CancelContext) ends: the call rejects with the
+   * context's cause and the module stops. The configured time limit applies too.
+   *
+   * @example
+   * const deadline = new TimeoutContext(5)
+   * try {
+   *   const out = await $wasm.withContext(deadline).run.async("summary", input)
+   * } finally {
+   *   deadline.cancel()
+   * }
+   */
+  function withContext(ctx: context.Context): typeof $wasm
+
+  /** The context given to withContext; on plain $wasm, a background context that never ends. */
+  function context(): context.Context
 }

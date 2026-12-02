@@ -103,6 +103,40 @@ What every call runs within: memory, time, how many calls and how many MB of mod
 
 Returns `WasmLimits`.
 
+### $wasm.withContext()
+
+```ts
+$wasm.withContext(ctx: context.Context): typeof $wasm
+```
+
+A copy of $wasm whose calls stop when ctx (a TimeoutContext, a CancelContext) ends: the call rejects with the
+context's cause and the module stops. The configured time limit applies too.
+
+| Parameter | Type | |
+|---|---|---|
+| `ctx` | `context.Context` |  |
+
+Returns `typeof $wasm`.
+
+```js
+const deadline = new TimeoutContext(5)
+try {
+  const out = await $wasm.withContext(deadline).run.async("summary", input)
+} finally {
+  deadline.cancel()
+}
+```
+
+### $wasm.context()
+
+```ts
+$wasm.context(): context.Context
+```
+
+The context given to withContext; on plain $wasm, a background context that never ends.
+
+Returns `context.Context`.
+
 ## Types
 
 ### WasmInput

@@ -193,13 +193,12 @@ func streamStop(id string) {
 // the whole answer; when onText says stop, the text so far with stopReason "cancelled".
 const streamPrelude = `
   const readStream = async (kind, o, onText, onReasoning) => {
-    const { ctx, ...rest } = o ?? {};
-    const id = n.streamStart(kind, S(rest));
+    const id = n.streamStart(kind, S(o));
     const stop = () => n.streamStop(id);
     let text = "";
     for (;;) {
       let r;
-      // o.ctx (a TimeoutContext, a CancelContext) ending rejects the wait; the stream, provider request included, stops
+      // ctx ($llm.withContext) ending rejects the wait; the stream, provider request included, stops
       try { r = J(await goAsync(n.streamNext, ctx, id)); } catch (err) { stop(); throw clean(err); }
       for (const p of r.pieces) {
         if (p.reasoning && onReasoning && onReasoning(p.reasoning) === false) { stop(); return { text, stopReason: "cancelled" }; }

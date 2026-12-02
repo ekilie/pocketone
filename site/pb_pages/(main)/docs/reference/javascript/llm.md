@@ -14,6 +14,45 @@ Cloud models, as $llm. $llm.for(e) is the same API with every call counted for w
 else its guest), so the limits in Settings → LLM can cap each user and each guest: pass a route's e or a page's ctx.
 A call a limit refuses throws with code "limit" (429), naming the limit and when it resets.
 
+### $llm.withContext()
+
+```ts
+$llm.withContext(ctx: context.Context): LlmAPI
+```
+
+A copy of $llm whose calls stop when ctx (a TimeoutContext, a CancelContext) ends: the call rejects with the
+context's cause and the provider's request is cancelled.
+
+| Parameter | Type | |
+|---|---|---|
+| `ctx` | `context.Context` |  |
+
+Returns `LlmAPI`.
+
+### $llm.context()
+
+```ts
+$llm.context(): context.Context
+```
+
+The context given to withContext; on plain $llm, a background context that never ends.
+
+Returns `context.Context`.
+
+### $llm.for()
+
+```ts
+$llm.for(e: core.RequestEvent | { req: { event: core.RequestEvent } }): LlmAPI
+```
+
+The same API with every call counted for the request's signed-in user, else its guest: pass a page's ctx or a route's e.
+
+| Parameter | Type | |
+|---|---|---|
+| `e` | `core.RequestEvent \| { req: { event: core.RequestEvent } }` |  |
+
+Returns `LlmAPI`.
+
 ### $llm.text
 
 ### $llm.text.completeAsync()
@@ -79,7 +118,7 @@ Returns `Promise<LlmModels>`.
 ### $llm.image.generateAsync()
 
 ```ts
-$llm.image.generateAsync(opts: { model: string; prompt: string; references?: LlmFile[]; n?: number; size?: string; aspectRatio?: string; options?: Record<string, any>; ctx?: context.Context }): Promise<{ files: LlmFile[]; model: string; usage: LlmUsage }>
+$llm.image.generateAsync(opts: { model: string; prompt: string; references?: LlmFile[]; n?: number; size?: string; aspectRatio?: string; options?: Record<string, any> }): Promise<{ files: LlmFile[]; model: string; usage: LlmUsage }>
 ```
 
 Makes pictures from a prompt: n of them, at a size or aspect ratio the provider supports. references are pictures
@@ -88,7 +127,7 @@ it draws from: one to change, or one whose style and characters a new scene keep
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; prompt: string; references?: LlmFile[]; n?: number; size?: string; aspectRatio?: string; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; prompt: string; references?: LlmFile[]; n?: number; size?: string; aspectRatio?: string; options?: Record<string, any> }` |  |
 
 Returns `Promise<{ files: LlmFile[]; model: string; usage: LlmUsage }>`.
 
@@ -111,14 +150,14 @@ Returns `Promise<LlmModels>`.
 ### $llm.speech.speakAsync()
 
 ```ts
-$llm.speech.speakAsync(opts: { model: string; text: string; voice?: string; format?: string; speed?: number; instructions?: string; reference?: { audio: LlmFile; text?: string }; options?: Record<string, any>; ctx?: context.Context }): Promise<{ file: LlmFile; model: string; usage: LlmUsage }>
+$llm.speech.speakAsync(opts: { model: string; text: string; voice?: string; format?: string; speed?: number; instructions?: string; reference?: { audio: LlmFile; text?: string }; options?: Record<string, any> }): Promise<{ file: LlmFile; model: string; usage: LlmUsage }>
 ```
 
 reference clones a voice: the text is read in the voice of that clip (leave voice and instructions out). Providers that don't clone refuse it.
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; text: string; voice?: string; format?: string; speed?: number; instructions?: string; reference?: { audio: LlmFile; text?: string }; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; text: string; voice?: string; format?: string; speed?: number; instructions?: string; reference?: { audio: LlmFile; text?: string }; options?: Record<string, any> }` |  |
 
 Returns `Promise<{ file: LlmFile; model: string; usage: LlmUsage }>`.
 
@@ -155,14 +194,14 @@ Returns `Promise<LlmModels>`.
 ### $llm.transcribe.transcribeAsync()
 
 ```ts
-$llm.transcribe.transcribeAsync(opts: { model: string; audio: LlmFile; language?: string; prompt?: string; options?: Record<string, any>; ctx?: context.Context }): Promise<{ text: string; language?: string; model: string; usage: LlmUsage }>
+$llm.transcribe.transcribeAsync(opts: { model: string; audio: LlmFile; language?: string; prompt?: string; options?: Record<string, any> }): Promise<{ text: string; language?: string; model: string; usage: LlmUsage }>
 ```
 
 Writes down what's said in a recording.
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; audio: LlmFile; language?: string; prompt?: string; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; audio: LlmFile; language?: string; prompt?: string; options?: Record<string, any> }` |  |
 
 Returns `Promise<{ text: string; language?: string; model: string; usage: LlmUsage }>`.
 
@@ -187,14 +226,14 @@ Forced alignment: when each line and word of a known text is said in its audio (
 ### $llm.align.alignAsync()
 
 ```ts
-$llm.align.alignAsync(opts: { model: string; audio: LlmFile; text: string; mode?: "speech" | "lyrics"; language?: string; options?: Record<string, any>; ctx?: context.Context }): Promise<{ duration: number lines: { index: number; text: string; start: number; end: number; score: number; certain: boolean; tag?: string }[] words: { line: number; text: string; start: number; end: number; score: number }[] unaligned?: { line: number; text: string; reason: string }[] model: string usage: LlmUsage }>
+$llm.align.alignAsync(opts: { model: string; audio: LlmFile; text: string; mode?: "speech" | "lyrics"; language?: string; options?: Record<string, any> }): Promise<{ duration: number lines: { index: number; text: string; start: number; end: number; score: number; certain: boolean; tag?: string }[] words: { line: number; text: string; start: number; end: number; score: number }[] unaligned?: { line: number; text: string; reason: string }[] model: string usage: LlmUsage }>
 ```
 
 When each line and word of text is said in audio.
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; audio: LlmFile; text: string; mode?: "speech" \| "lyrics"; language?: string; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; audio: LlmFile; text: string; mode?: "speech" \| "lyrics"; language?: string; options?: Record<string, any> }` |  |
 
 Returns `Promise<{ duration: number lines: { index: number; text: string; start: number; end: number; score: number; certain: boolean; tag?: string }[] words: { line: number; text: string; start: number; end: number; score: number }[] unaligned?: { line: number; text: string; reason: string }[] model: string usage: LlmUsage }>`.
 
@@ -219,14 +258,14 @@ Music is a job: createAsync with wait ("5m") resolves once it's done, files incl
 ### $llm.music.createAsync()
 
 ```ts
-$llm.music.createAsync(opts: { model: string; prompt: string; lyrics?: string; seconds?: number; wait?: string; options?: Record<string, any>; ctx?: context.Context }): Promise<LlmJob>
+$llm.music.createAsync(opts: { model: string; prompt: string; lyrics?: string; seconds?: number; wait?: string; options?: Record<string, any> }): Promise<LlmJob>
 ```
 
 Starts a piece of music; with wait ("5m") it resolves once it's done, files included.
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; prompt: string; lyrics?: string; seconds?: number; wait?: string; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; prompt: string; lyrics?: string; seconds?: number; wait?: string; options?: Record<string, any> }` |  |
 
 Returns `Promise<LlmJob>`.
 
@@ -278,14 +317,14 @@ Returns `Promise<LlmModels>`.
 ### $llm.video.createAsync()
 
 ```ts
-$llm.video.createAsync(opts: { model: string; prompt: string; image?: LlmFile; seconds?: number; size?: string; aspectRatio?: string; wait?: string; options?: Record<string, any>; ctx?: context.Context }): Promise<LlmJob>
+$llm.video.createAsync(opts: { model: string; prompt: string; image?: LlmFile; seconds?: number; size?: string; aspectRatio?: string; wait?: string; options?: Record<string, any> }): Promise<LlmJob>
 ```
 
 Starts a video, optionally from a picture; with wait it resolves once it's done.
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; prompt: string; image?: LlmFile; seconds?: number; size?: string; aspectRatio?: string; wait?: string; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; prompt: string; image?: LlmFile; seconds?: number; size?: string; aspectRatio?: string; wait?: string; options?: Record<string, any> }` |  |
 
 Returns `Promise<LlmJob>`.
 
@@ -337,14 +376,14 @@ Returns `Promise<LlmModels>`.
 ### $llm.embed.embedAsync()
 
 ```ts
-$llm.embed.embedAsync(opts: { model: string; input: string[]; dimensions?: number; options?: Record<string, any>; ctx?: context.Context }): Promise<{ vectors: number[][]; model: string; usage: LlmUsage }>
+$llm.embed.embedAsync(opts: { model: string; input: string[]; dimensions?: number; options?: Record<string, any> }): Promise<{ vectors: number[][]; model: string; usage: LlmUsage }>
 ```
 
 Turns each text into a vector, for search and similarity.
 
 | Parameter | Type | |
 |---|---|---|
-| `opts` | `{ model: string; input: string[]; dimensions?: number; options?: Record<string, any>; ctx?: context.Context }` |  |
+| `opts` | `{ model: string; input: string[]; dimensions?: number; options?: Record<string, any> }` |  |
 
 Returns `Promise<{ vectors: number[][]; model: string; usage: LlmUsage }>`.
 
@@ -675,7 +714,7 @@ Returns `{ model: string; chunks: number; embedded: number; note?: string }`.
 ### $llm.search.searchAsync()
 
 ```ts
-$llm.search.searchAsync(o: { query: string; buckets?: string | string[]; bucket?: string; limit?: number; prefix?: string; viewer?: core.Record | null; ctx?: context.Context })
+$llm.search.searchAsync(o: { query: string; buckets?: string | string[]; bucket?: string; limit?: number; prefix?: string; viewer?: core.Record | null })
 ```
 
 The best matches for a query across buckets (all of them when none are named), best first. viewer (an auth record,
@@ -683,7 +722,7 @@ or null for a guest) leaves out records they can't view; left out, the search se
 
 | Parameter | Type | |
 |---|---|---|
-| `o` | `{ query: string; buckets?: string \| string[]; bucket?: string; limit?: number; prefix?: string; viewer?: core.Record \| null; ctx?: context.Context }` |  |
+| `o` | `{ query: string; buckets?: string \| string[]; bucket?: string; limit?: number; prefix?: string; viewer?: core.Record \| null }` |  |
 
 ### $llm.search.Promise
 
@@ -751,20 +790,6 @@ The ledger's rows, newest first.
 | `opts` | `LlmLedgerWindow & { subject?: string; kind?: string; model?: string; status?: "ok" \| "refused"; limit?: number; offset?: number }` (optional) |  |
 
 Returns `{ calls: LlmLedgerCall[]; more: boolean }`.
-
-### $llm.for()
-
-```ts
-$llm.for(e: core.RequestEvent | { req: { event: core.RequestEvent } }): LlmAPI
-```
-
-The same API with every call counted for the request's signed-in user, else its guest: pass a page's ctx or a route's e.
-
-| Parameter | Type | |
-|---|---|---|
-| `e` | `core.RequestEvent \| { req: { event: core.RequestEvent } }` |  |
-
-Returns `LlmAPI`.
 
 ### $llm.onCall()
 
@@ -840,7 +865,6 @@ type LlmMessage = { role: "system" | "user" | "assistant"; content: string }
 | `stop?` | `string[]` |  |
 | `reasoning?` | `"" \| "off" \| "low" \| "medium" \| "high"` | How much a reasoning model thinks first: "" (its default), "off", "low", "medium", "high". |
 | `options?` | `Record<string, any>` | The provider's own fields, passed through. |
-| `ctx?` | `context.Context` | Bounds the call (a TimeoutContext, a CancelContext): when it ends, the promise rejects with its cause and the provider request is cancelled. |
 
 ### LlmPassage
 
@@ -867,7 +891,7 @@ type LlmTextAnswer = { text: string; data?: any; reasoning?: string; stopReason?
 ### LlmModelsOpts
 
 ```ts
-type LlmModelsOpts = { provider?: string; ctx?: context.Context }
+type LlmModelsOpts = { provider?: string }
 ```
 
 ### LlmLedgerWindow
@@ -994,7 +1018,7 @@ type LlmChatInfo = { id: string; title: string; summary: string; meta: any; mess
 | Member | Type | |
 |---|---|---|
 | `id` | `string` |  |
-| `sendAsync()` | `(text: string, opts?: LlmChatOptions & { onText?: (text: string) => boolean \| void; onReasoning?: (text: string) => boolean \| void; schema?: object \| string; ctx?: context.Context }): Promise<LlmTextAnswer>` | Asks and saves both turns. With onText, streams the answer to it as it's written. |
+| `sendAsync()` | `(text: string, opts?: LlmChatOptions & { onText?: (text: string) => boolean \| void; onReasoning?: (text: string) => boolean \| void; schema?: object \| string }): Promise<LlmTextAnswer>` | Asks and saves both turns. With onText, streams the answer to it as it's written. |
 | `get()` | `(): LlmChatInfo` |  |
 | `history()` | `(opts?: { limit?: number; before?: string }): { id: string; role: "user" \| "assistant"; content: string; created: string }[]` |  |
 | `summary()` | `(): string` |  |

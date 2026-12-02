@@ -13,7 +13,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ### Added
 
-- `new TimeoutContext(seconds, [parentCtx])`, PocketBase v0.43's Go context that times out, for `$app.withContext(ctx)`; call `ctx.cancel()` when done. `types.d.ts` already declared it.
+- `new TimeoutContext(seconds, [parentCtx])`, PocketBase v0.43's Go context that times out, for `$app.withContext(ctx)`; call `ctx.cancel()` when done.
 - `new CancelContext([parentCtx])`: a Go context you end with `ctx.cancel([reason])`, for stopping work for any reason other than time (a user pressed stop). Pass it where a context goes, like `TimeoutContext`.
 - `fn.async(ctx, ...args)` with a context of your own rejects as soon as `ctx` ends, with its cause, without waiting for the Go function to return.
 

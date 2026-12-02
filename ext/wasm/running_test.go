@@ -99,3 +99,29 @@ func TestMaxModulesMB(t *testing.T) {
 		t.Fatalf("big, after: %v", err)
 	}
 }
+
+// TestWithContext: $wasm.withContext(ctx) bounds every call by ctx, as $app.withContext(ctx) bounds queries: a module
+// spinning far past ctx stops when ctx ends, and the call rejects with its cause. context() gives ctx back.
+func TestWithContext(t *testing.T) {
+	e := newApp(t, wasm.Config{Timeout: 4 * time.Second}, func(_ core.App, dir string) {
+		install(t, dir, "spin", tiny(true, 0)) // runs until the time limit (4 s)
+	})
+	start := time.Now()
+	got, err := jsEval(t, e.app, `(async () => {
+		const deadline = new TimeoutContext(1)
+		const w = $wasm.withContext(deadline)
+		const stop = new CancelContext()
+		const out = [w.context() === deadline, w.withContext(stop).context() === stop, $wasm.context() != null]
+		try { await w.run.async("spin") ; out.push("finished") } catch (err) { out.push(err.message) }
+		return JSON.stringify(out)
+	})()`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != `[true,true,true,"context deadline exceeded"]` {
+		t.Fatalf("from JS: %s", got)
+	}
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("took %s: the module ran on past its context", d)
+	}
+}

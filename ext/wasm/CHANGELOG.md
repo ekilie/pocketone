@@ -6,6 +6,14 @@ section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
 ## Unreleased
 
+### Added
+
+- `$wasm.withContext(ctx)`: a copy of `$wasm` whose calls stop when a Go context (a `TimeoutContext`, a `CancelContext`) ends. The call rejects with the context's cause and the module stops; `.context()` returns the context.
+
+### Fixed
+
+- A module call stops when the request that made it is given up (the client left).
+
 ## 0.0.3 (2026-11-27)
 
 ### Fixed

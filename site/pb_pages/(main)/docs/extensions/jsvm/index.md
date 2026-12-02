@@ -116,7 +116,7 @@ arguments (or a Go context of its own, such as `e.request.context()`, first). Th
 request or hook the call runs for is given up (its client went away, `AwaitLimit` passed) and when the VM closes,
 so abandoned work stops instead of running on. Answering the request doesn't cancel it: background work keeps going.
 
-To bound a call, pass a Go context of your own first, PocketBase's way. `new TimeoutContext(seconds, [parent])`
+To stop a call early, pass it a Go context of your own as its first argument. `new TimeoutContext(seconds, [parent])`
 ends after a time; `new CancelContext([parent])` ends when you call `ctx.cancel([reason])`, for any other reason (a
 user pressed stop, another request said so). Make one the other's parent to stop at whichever comes first:
 
@@ -136,11 +136,11 @@ const either = new TimeoutContext(60, stop)
 ```
 
 When the context ends, the promise rejects at once with its cause (`context deadline exceeded`, `context canceled`,
-or `context canceled: <reason>`), and the Go function's context is cancelled with it. The context also still ends
+or `context canceled: <reason>`), and the Go function's context is cancelled with it. The context also ends
 when the request is given up or the VM closes. A `TimeoutContext` runs on a Go timer, so it keeps working after the
 request is answered, where `setTimeout` is refused.
 
-App methods take no context: bound them with `$app.withContext(ctx)`, which runs every query of that app copy under
+App methods take no context argument: call them through `$app.withContext(ctx)`, a copy of `$app` whose queries use
 `ctx` (`await $app.withContext(ctx).findRecordById.async("articles", id)`). A Go function that takes no context
 can't be stopped; give it one if it should be.
 
@@ -251,17 +251,29 @@ Extensions plug in through `Config.Extensions` with the engine-neutral types in
 
 `js.Run(app, fn)` runs Go code on the app's VM; a `js.Func` kept from JS can be called from any goroutine.
 
-A binding whose calls should be cancellable takes `ctx context.Context` as its Go function's first parameter. JS
-passes the other arguments and the engine supplies the context, or JS passes a context of its own first. A wrapper
-that takes a `ctx` option passes it on only when the caller gave one:
+To make your extension's calls cancellable, give the Go function a `ctx context.Context` first parameter. JS passes
+the other arguments and the engine fills in the context, which is cancelled when the request is given up.
+
+In PocketBase's JS API, a context comes with the object you call: `$app.withContext(ctx)` returns a copy of `$app`
+whose every call uses `ctx`, and `$app.context()` returns it. An extension API that page code can set a time limit on
+or cancel follows the same convention, with `withContext(ctx)` and `context()`, so page code writes
+`$mine.withContext(deadline).completeAsync(...)`. [`$llm`](/docs/extensions/llm/extension) and [`$wasm`](/docs/extensions/wasm/extension) work
+this way:
 
 ```js
 // Go: n.Set("call", func(ctx context.Context, kind, op, opts string) (string, error) { ... })
-const callAsync = async (kind, op, o) => {
-  const { ctx, ...rest } = o ?? {}
-  const s = JSON.stringify(rest)
-  return JSON.parse(await (ctx == null ? n.call.async(kind, op, s) : n.call.async(ctx, kind, op, s)))
+const build = (ctx) => {
+  const callAsync = async (kind, op, o) => {
+    const s = JSON.stringify(o ?? {})
+    return JSON.parse(await (ctx == null ? n.call.async(kind, op, s) : n.call.async(ctx, kind, op, s)))
+  }
+  return Object.freeze({
+    withContext: (c) => build(c),
+    context: () => ctx ?? n.background, // n.background: context.Background(), as an unbound $app.context()
+    completeAsync: (o) => callAsync("text", "complete", o),
+  })
 }
+globalThis.$mine = build(null)
 ```
 
 The same function called without `.async` gets the handler's context, so one Go function serves both. Under goja

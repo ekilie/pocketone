@@ -158,6 +158,7 @@ await $wasm.call.async(name, fn, input)       // one of its functions (its first
 await $wasm.inspect.async(name, fn, input)    // {output, stderr, error, compileMs, runMs}, for trying a module out
 $wasm.modules()  // [{name, running, description, version, functions, language, repository, examples, size, error}]
 $wasm.limits()   // {maxCallMemoryMB, timeoutMs, maxConcurrent, maxModulesMB, maxPayload}
+$wasm.withContext(ctx)  // a copy whose calls stop when ctx ends; .context() returns ctx
 ```
 
 Calls are async only, in an async handler. The JS engine runs one VM per app and can't interrupt a call into Go, so a
@@ -196,7 +197,20 @@ try {
 as `{code, message, retryable}` (or `null`), what the module wrote to stderr (up to 64 KB), and how long compiling
 and running took. It's for pages that let a superuser try a module out; other code uses `run` and `call`.
 
-The time limit covers the run; compiling comes before it (below).
+The time limit covers the run; compiling comes before it (below). To stop sooner, give `$wasm` a Go context:
+`$wasm.withContext(ctx)` returns a copy of `$wasm` whose calls stop when `ctx` (a `TimeoutContext`, a
+`CancelContext`) ends, whether the module is waiting for room, compiling or running. The call rejects with the
+context's cause. `$wasm.withContext(c).context()` returns `c`; on plain `$wasm` it returns a background context that
+never ends. Either way, a call stops when its request is given up (the client left).
+
+```js
+const deadline = new TimeoutContext(2)
+try {
+  const out = await $wasm.withContext(deadline).run.async("summary", input)
+} finally {
+  deadline.cancel()
+}
+```
 
 `$wasm` is declared in each app's `types.d.ts` ([`wasm.d.ts`](https://github.com/pocketonehq/pocketone/blob/main/ext/wasm/wasm.d.ts)), for code completion and `tsc`.
 

@@ -117,28 +117,30 @@ A provider sometimes drops a request and never answers. Calls don't wait on one 
 Either one cancels the request and throws with code `timeout`: `vultr/glm-5.3: the provider sent nothing for 10s, so
 the call was cancelled`, or `...: no answer in 3m0s, so the call was cancelled`.
 
-To give up sooner, pass a Go context as `ctx` in any call's options, PocketBase's way
-([cancelling Go calls](/docs/quickjs#cancelling-go-calls)). When it ends, the promise rejects with its cause and the
-provider's request is cancelled:
+To give up sooner, give `$llm` a Go context ([cancelling Go calls](/docs/quickjs#cancelling-go-calls)):
+`$llm.withContext(ctx)` returns a copy of `$llm` whose calls stop when `ctx` ends. The promise rejects with the
+context's cause and the provider's request is cancelled:
 
 ```js
 // at most 30 seconds, even in background work after the response was sent
-const ctx = new TimeoutContext(30)
+const deadline = new TimeoutContext(30)
 try {
-  const a = await $llm.text.completeAsync({ model: "vultr/glm-5.3", prompt, ctx })
+  const a = await $llm.withContext(deadline).text.completeAsync({ model: "vultr/glm-5.3", prompt })
 } finally {
-  ctx.cancel()
+  deadline.cancel()
 }
 
 // or stop it yourself: a "Stop" button, a newer question
 const stop = new CancelContext()
-const s = $llm.text.streamAsync({ model, prompt, ctx: stop }, (t) => { /* ... */ })
+const s = $llm.withContext(stop).text.streamAsync({ model, prompt }, (t) => { /* ... */ })
 stop.cancel("a newer question") // s rejects: "context canceled: a newer question"
 ```
 
 A `TimeoutContext` rejects with `context deadline exceeded`, `cancel()` with `context canceled` (plus the reason you
-gave). The same `ctx` works on `chat.sendAsync(text, { ctx })`. Go code passes a context with an earlier deadline, or
-cancels it.
+gave). `$llm.withContext(c).context()` returns `c`; on plain `$llm` it returns a background context that never ends.
+`withContext` and `$llm.for(ctx)` combine in either order, and a chat opened from the copy uses its context too:
+`$llm.for(ctx).withContext(stop).chat.open(id).sendAsync(text)`. Go code passes a context with an earlier deadline,
+or cancels it.
 
 ## Costs
 

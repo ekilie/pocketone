@@ -55,7 +55,7 @@ func (*Extension) BindJS(app core.App, rt js.Runtime) {
 	}
 	n := rt.NewObject()
 	// call(ctx, kind, op, opts): any operation that answers JSON. The engine supplies ctx, or the prelude passes the
-	// caller's o.ctx (a TimeoutContext, a CancelContext): it ending cancels the provider's HTTP request.
+	// one given to $llm.withContext(ctx) (a TimeoutContext, a CancelContext): it ending cancels the provider's request.
 	_ = n.Set("call", func(ctx context.Context, kind, op, opts string) (string, error) {
 		inv, ok := invokers[kind]
 		if !ok {
@@ -101,6 +101,8 @@ func (*Extension) BindJS(app core.App, rt js.Runtime) {
 		return string(b), err
 	})
 	// subject(e): whom a request's calls are for ($llm.for(e)); sets the guest cookie when the request has none
+	// background is what $llm.context() returns when nothing is bound, like an unbound app's Context()
+	_ = n.Set("background", context.Background())
 	_ = n.Set("subject", js.NativeFunc(func(c js.Call) (any, error) {
 		switch e := c.Arg(0).Export().(type) {
 		case *core.RequestEvent:
@@ -185,16 +187,18 @@ var jsPrelude = `(() => {
     e.code = m[1];
     return e;
   };
-  // goAsync(fn, ctx, ...args) is fn.async(...args), bounded by ctx when the caller passed one
+  // goAsync(fn, ctx, ...args) is fn.async(...args), passing ctx first when $llm.withContext(ctx) gave one
   const goAsync = (fn, ctx, ...args) => ctx == null ? fn.async(...args) : fn.async(ctx, ...args);
   const sync = (kind, op, s) => { try { return J(n.call(kind, op, s)); } catch (err) { throw clean(err); } };
-  // build(sub) is $llm with every call made for subject sub ("" for nobody in particular): $llm.for(e) names it
-  const build = (sub) => {
+  // for(e): e is a request event (a pb_hooks route's e) or a page's ctx (whose request event is ctx.req.event)
+  const eventOf = (e) => (e && e.req && e.req.event) || (e && e.event) || e;
+  // build(sub, ctx) is $llm with every call made for subject sub ("" for nobody in particular; $llm.for(e) names it)
+  // and every call that reaches a provider using ctx (none, or the Go context given to $llm.withContext(ctx))
+  const build = (sub, ctx) => {
   const S = (o) => JSON.stringify(sub ? { ...(o ?? {}), __subject: sub } : (o ?? {}));
-  // a provider call, off the VM; o.ctx (a TimeoutContext, a CancelContext) ending cancels it, provider request included
+  // a provider call, off the VM; ctx ending cancels it, provider request included
   const callAsync = async (kind, op, o) => {
-    const { ctx, ...rest } = o ?? {};
-    try { return J(await goAsync(n.call, ctx, kind, op, S(rest))); } catch (err) { throw clean(err); }
+    try { return J(await goAsync(n.call, ctx, kind, op, S(o))); } catch (err) { throw clean(err); }
   };
   // enrich: the buckets, or { buckets, limit, query, viewer }; viewer is an auth record (ctx.auth) or null for a guest
   const enrichOf = (e) => {
@@ -248,6 +252,10 @@ var jsPrelude = `(() => {
     searchAsync: (o) => callAsync("search", "search", searchQuery(o)),
   });` + streamPrelude + chatPrelude + `
   return Object.freeze({
+    withContext: (c) => build(sub, c),
+    // the context given to withContext, else a background one
+    context: () => ctx ?? n.background,
+    for: (e) => build(n.subject(eventOf(e)), ctx),
     text: Object.freeze({
       completeAsync: (o) => callAsync("text", "complete", text(o)),
       streamAsync: async (o, onText, onReasoning) => readStream("text", text(o), onText, onReasoning),
@@ -285,10 +293,8 @@ var jsPrelude = `(() => {
     }),
   });
   };
-  const base = build("");` + hooksPrelude + `
-  // for(e): e is a request event (a pb_hooks route's e) or a page's ctx (whose request event is ctx.req.event)
-  const eventOf = (e) => (e && e.req && e.req.event) || (e && e.event) || e;
-  globalThis.$llm = Object.freeze({ ...base, for: (e) => build(n.subject(eventOf(e))), ...hooks });
+  const base = build("", null);` + hooksPrelude + `
+  globalThis.$llm = Object.freeze({ ...base, ...hooks });
 })()`
 
 // fileFromRecord reads the first file in a record's file field, with its name and media type.

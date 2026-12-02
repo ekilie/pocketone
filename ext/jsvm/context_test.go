@@ -135,7 +135,7 @@ func TestTimeoutContextAsync(t *testing.T) {
 	}
 }
 
-// A TimeoutContext keeps bounding a call after the request was answered (it's a Go timer, not setTimeout).
+// A TimeoutContext keeps bounding a call after the request was answered: it runs on a Go timer.
 func TestTimeoutContextAfterResponse(t *testing.T) {
 	b, q, _ := contextApp(t, VMConfig{})
 	if code, body := q("/background"); code != 200 || body != "answered" {
