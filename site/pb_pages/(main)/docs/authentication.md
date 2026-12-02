@@ -98,6 +98,13 @@ curl http://127.0.0.1:8090/api/collections/posts/records \
   -H "Authorization: eyJhbGciOi..."
 ```
 
+When `authWithOAuth2` finishes, the popup shows a short "Authentication completed" or "Authentication failed" page from
+the app and closes itself. If the sign-in came back from a different IP than the one that started it (a phone switching
+from Wi-Fi to cellular, say), the popup first shows both IPs and asks the user to confirm or cancel. These pages are
+built into PocketBase: their wording and look can't be changed, and `pocketone template eject` doesn't reach them. To
+show your own pages, skip the popup: send the user to the provider's `authURL` with a redirect URL your app serves, and
+exchange the `code` there with `authWithOAuth2Code` (see [OAuth2](/docs/rest/authentication#oauth2) in the REST API).
+
 Tokens expire (after 7 days for `users`, set per collection); `authRefresh` swaps a valid token for a fresh one. In
 [Pages](/docs/extensions/pages), sign-in works through a cookie instead: see [Sign users in on your
 pages](/docs/extensions/pages/authentication).
