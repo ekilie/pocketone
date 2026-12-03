@@ -314,6 +314,10 @@ func (s settingsSection) Save(ctx context.Context, values json.RawMessage) (json
 	if err := json.Unmarshal(values, &cur); err != nil {
 		return nil, &extkit.Error{Code: "bad_request", Message: "invalid settings", Status: 400}
 	}
+	cur.LinksURL = strings.TrimRight(strings.TrimSpace(cur.LinksURL), "/")
+	if u, err := url.Parse(cur.LinksURL); cur.LinksURL != "" && (err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "") {
+		return nil, &extkit.Error{Code: "bad_request", Message: "Links URL must be an http(s) address, such as https://api.example.com", Status: 400}
+	}
 	if err := s.bm.SaveSettings(cur); err != nil {
 		return nil, err
 	}

@@ -8,6 +8,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
+- **Links URL** setting (Settings → Mail → Bulk mail, `linksUrl`): the base of unsubscribe links and the feedback URLs,
+  for an app whose Application URL doesn't reach its API.
 - **Unverify accounts on a bounce or complaint** (Settings → Mail → Bulk mail, `unverifyOnFeedback`, off by
   default): a permanent bounce or a complaint also marks the accounts with that address unverified.
 

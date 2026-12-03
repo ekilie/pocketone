@@ -837,3 +837,29 @@ func TestUnverifyOnFeedback(t *testing.T) {
 		}
 	}
 }
+
+func TestLinksURL(t *testing.T) {
+	_, bm := newApp(t, Config{}) // Application URL https://app.test
+	if u := bm.UnsubscribeURL("a@b.test", "c1"); !strings.HasPrefix(u, "https://app.test/api/_c/") {
+		t.Fatalf("default: %s", u)
+	}
+
+	sec := settingsSection{bm}
+	if _, err := sec.Save(context.Background(), json.RawMessage(`{"linksUrl": "not a url"}`)); err == nil {
+		t.Fatal("saved an invalid links URL")
+	}
+	if _, err := sec.Save(context.Background(), json.RawMessage(`{"linksUrl": " https://api.app.test/ "}`)); err != nil {
+		t.Fatal(err)
+	}
+	u := bm.UnsubscribeURL("a@b.test", "c1")
+	if !strings.HasPrefix(u, "https://api.app.test/api/_c/") {
+		t.Fatalf("with linksUrl: %s", u)
+	}
+	raw, err := sec.Get(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"sesEndpoint":"https://api.app.test/api/_c/mail.feedback/v1/ses"`) {
+		t.Fatalf("feedback URL ignores linksUrl: %s", raw)
+	}
+}
