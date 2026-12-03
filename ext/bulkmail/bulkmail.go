@@ -67,6 +67,9 @@ type Settings struct {
 	PostalAddress string `json:"postalAddress"`
 	// UnsubscribeMailto, when set, is added to List-Unsubscribe as a mailto: alternative.
 	UnsubscribeMailto string `json:"unsubscribeMailto"`
+	// LinksURL, when set, is the base of unsubscribe links and the feedback URLs instead of Config.PublicURL or the
+	// app's Application URL: for an app whose Application URL is a site that doesn't reach its API.
+	LinksURL string `json:"linksUrl"`
 	// SNSTopicARNs, when not empty, limits the SES feedback endpoint to these topics.
 	SNSTopicARNs []string `json:"snsTopicArns"`
 	// UnverifyOnFeedback also marks the accounts with an address (records of auth collections other than superusers)
@@ -277,8 +280,16 @@ func (bm *BulkMail) saveLocked(s *Settings) error {
 	return kvv1.Set(bm.app, settingsName, s)
 }
 
+// publicURL is the base of unsubscribe links and feedback URLs: the LinksURL setting, else Config.PublicURL, else the
+// app's Application URL.
 func (bm *BulkMail) publicURL() string {
-	u := bm.cfg.PublicURL
+	u := ""
+	if s, err := bm.Settings(); err == nil {
+		u = s.LinksURL
+	}
+	if u == "" {
+		u = bm.cfg.PublicURL
+	}
 	if u == "" {
 		u = bm.app.Settings().Meta.AppURL
 	}

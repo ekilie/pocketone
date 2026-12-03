@@ -49,6 +49,7 @@ form there's a **Bulk mail** section:
 
 - **Postal address**: shown in every campaign footer. Anti-spam laws require one.
 - **Unsubscribe mailbox**: optional. Adds a `mailto:` alternative to the `List-Unsubscribe` header.
+- **Links URL**: optional. The base of unsubscribe links and the feedback URLs instead of the Application URL.
 - **Bounces and complaints** (click to open):
   - **Amazon SES (SNS) endpoint**: the URL to subscribe to the SNS topic your SES identity sends bounce and complaint
     notifications to.
@@ -61,7 +62,8 @@ form there's a **Bulk mail** section:
 The section also shows this app's limits and how many messages it sent today. Click **Save bulk mail settings**.
 
 Unsubscribe links and the feedback URLs are built from **Settings → Application → Application URL**, so set it to
-the address people reach your app on.
+the address people reach your app on. When that address is a site that doesn't reach this app's API (a separate
+frontend, say), set **Links URL** in the Bulk mail section to the address that does.
 
 The settings are stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv/extension) under the private name `_bulkmail/settings`
 (only Go code reaches it), so they go along with its backups. Secrets are
@@ -211,7 +213,7 @@ instances:
 - `OnFeedback` fires for each bounce or complaint a provider reports.
 
 `Config.Mailer` swaps the mail client, for example for a platform relay. `Config.PublicURL` sets the base of
-unsubscribe links instead of the Application URL.
+unsubscribe links instead of the Application URL; the **Links URL** setting overrides it.
 
 ### JS API
 
