@@ -47,7 +47,8 @@ In Stripe, add a webhook endpoint (**Developers → Webhooks**) at the webhook U
 On your own machine, the Stripe CLI forwards them instead:
 
 ```sh
-stripe listen --forward-to localhost:8090/api/_c/billing/v1/webhook?provider=stripe
+stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' \
+  --events checkout.session.completed,checkout.session.async_payment_succeeded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed,invoice.paid,invoice.payment_failed,charge.refunded,charge.dispute.created,charge.dispute.closed
 ```
 
 and prints the signing secret to paste.
@@ -89,9 +90,9 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 //
 // Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test secret key (sk_test_...),
 // and add a product on Billing → Products with prices {"stripe": "price_..."}. For webhooks on your machine, run
-// `stripe listen --forward-to localhost:8090/api/_c/billing/v1/webhook?provider=stripe` and paste the signing secret
-// it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"product": "<key>"}, open the URL it returns and
-// pay with card 4242 4242 4242 4242.
+// `stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' --events <the README's list>`
+// and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"product": "<key>"},
+// open the URL it returns and pay with card 4242 4242 4242 4242.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
 package main
