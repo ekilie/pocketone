@@ -6,9 +6,9 @@ import (
 	"net/url"
 	"strings"
 
-	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
+	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
 )
 

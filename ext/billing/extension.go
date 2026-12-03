@@ -6,8 +6,6 @@
 package billing
 
 import (
-	"embed"
-	"io/fs"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -46,17 +44,6 @@ func (*Extension) Contracts() extkit.Contracts {
 		Defaults:   extkit.IDs("billing/v1"),
 		WorksWith:  extkit.IDs("payments/v1", "settings/v1", "kv/v1"),
 	}
-}
-
-//go:embed ui
-var uiFiles embed.FS
-
-func init() {
-	ui, err := fs.Sub(uiFiles, "ui")
-	if err != nil {
-		panic(err)
-	}
-	billingv1.Contract.UI("billing", ui) // the Billing page, on every app that provides billing/v1
 }
 
 // Register implements extkit.Extension.

@@ -68,7 +68,7 @@ type Info struct {
 // Field types.
 const (
 	FieldText     = "text"
-	FieldSecret   = "secret" // comes back empty with Set; saving it empty keeps the saved value
+	FieldSecret   = "secret" // Get returns it empty, with "<key>Set": true when one is saved; saving it empty keeps it
 	FieldBool     = "bool"
 	FieldNumber   = "number"
 	FieldSelect   = "select"

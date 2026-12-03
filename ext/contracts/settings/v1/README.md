@@ -50,6 +50,7 @@ Settings → Extensions. A section without fields brings its own UI.
 | Extension | |
 |---|---|
 | [settings](../../../../ext/settings/README.md) | provides (default) |
+| [billing](../../../../ext/billing/README.md) | works with |
 | [bulkmail](../../../../ext/bulkmail/README.md) | works with |
 | [llm](../../../../ext/llm/README.md) | works with |
 | [mailrelay](../../../../ext/mailrelay/README.md) | works with |
