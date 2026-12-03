@@ -80,8 +80,10 @@ helpers read and write it directly.
 | [api-tokens](../../../../ext/api-tokens/README.md) | works with |
 | [billing](../../../../ext/billing/README.md) | works with |
 | [bulkmail](../../../../ext/bulkmail/README.md) | works with |
+| [creem](../../../../ext/creem/README.md) | works with |
 | [llm](../../../../ext/llm/README.md) | works with |
 | [llm-search](../../../../ext/llm-search/README.md) | works with |
+| [paddle](../../../../ext/paddle/README.md) | works with |
 | [stripe](../../../../ext/stripe/README.md) | works with |
 
 <!-- /contracts:index -->

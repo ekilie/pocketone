@@ -52,8 +52,10 @@ Settings → Extensions. A section without fields brings its own UI.
 | [settings](../../../../ext/settings/README.md) | provides (default) |
 | [billing](../../../../ext/billing/README.md) | works with |
 | [bulkmail](../../../../ext/bulkmail/README.md) | works with |
+| [creem](../../../../ext/creem/README.md) | works with |
 | [llm](../../../../ext/llm/README.md) | works with |
 | [mailrelay](../../../../ext/mailrelay/README.md) | works with |
+| [paddle](../../../../ext/paddle/README.md) | works with |
 | [pitr](../../../../ext/pitr/README.md) | works with |
 | [stripe](../../../../ext/stripe/README.md) | works with |
 | [vacuum](../../../../ext/vacuum/README.md) | works with |

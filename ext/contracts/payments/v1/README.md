@@ -58,6 +58,8 @@ page with no JS of your own. Test `ParseWebhook` against webhooks recorded from 
 
 | Extension | |
 |---|---|
+| [creem](../../../../ext/creem/README.md) | provides |
+| [paddle](../../../../ext/paddle/README.md) | provides |
 | [stripe](../../../../ext/stripe/README.md) | provides |
 | [billing](../../../../ext/billing/README.md) | works with |
 
