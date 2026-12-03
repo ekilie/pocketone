@@ -48,7 +48,19 @@ each processor whether the price exists and matches the product's kind.
 
 ## Use
 
-The [billing/v1](../contracts/billing/v1/README.md) contract is the API. From the app's own pages:
+In page code and `pb_hooks`, `$billing` acts as the auth record you pass it (`ctx.auth` in Pages), with that user's
+rights:
+
+```ts
+const { totals } = $billing.entitlements(ctx.auth)                     // totals.instances === 2
+const { url } = await $billing.checkout.async(ctx.auth, { product: "pro" })
+return ctx.res.redirect(url)
+```
+
+`items` and `portal` work the same way; `checkout` and `portal` call the processor, so page code awaits their `.async`
+forms. The guides on pocketone.dev ([Billing](docs/index.md)) cover checkout, pay first, entitlements and processors.
+
+The [billing/v1](../contracts/billing/v1/README.md) contract is the API. From the browser:
 
 ```js
 // signed in: start a checkout and send the browser to its URL
