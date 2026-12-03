@@ -640,6 +640,7 @@
                     postalAddress: data.s.postalAddress,
                     unsubscribeMailto: data.s.unsubscribeMailto,
                     snsTopicArns: (data.s.snsTopicArns || []).filter(Boolean),
+                    unverifyOnFeedback: !!data.s.unverifyOnFeedback,
                     webhookSecret: data.webhookSecret,
                 });
                 data.webhookSecret = "";
@@ -684,6 +685,10 @@
                         t.input({ type: "text", placeholder: "arn:aws:sns:us-east-1:123456789012:ses-feedback", value: () => (s.snsTopicArns || []).join(", "),
                             oninput: (e) => (s.snsTopicArns = e.target.value.split(",").map((v) => v.trim())) })),
                         t.div({ className: "field-help" }, "Comma separated. Empty accepts any topic with a valid AWS signature.")),
+                    t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
+                        t.input({ type: "checkbox", checked: () => !!s.unverifyOnFeedback, onchange: (e) => (s.unverifyOnFeedback = e.target.checked) }),
+                        t.span({}, "Unverify accounts on a bounce or complaint")),
+                        t.div({ className: "field-help" }, "Also marks the accounts with that address unverified, so mail that checks verified stops until the owner confirms it again.")),
                     t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Generic webhook"),
                         t.input({ type: "text", readOnly: true, value: s.webhookEndpoint })),
                         t.div({ className: "field-help" }, `POST {"type":"bounce|complaint|unsubscribe","email":"…"} with an X-Bulkmail-Secret header.`)),

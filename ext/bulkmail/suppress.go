@@ -3,6 +3,7 @@ package bulkmail
 import (
 	"crypto/hmac"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"errors"
 	"net/url"
@@ -71,6 +72,39 @@ func (bm *BulkMail) Feedback(email, reason, source, campaignId string) error {
 	}
 	if reason == ReasonComplained && campaignId != "" {
 		bm.complaintBrake(campaignId)
+	}
+	s, err := bm.Settings()
+	if err != nil || !s.UnverifyOnFeedback {
+		return err
+	}
+	return bm.unverify(email)
+}
+
+// unverify marks every account with this address unverified (superusers excepted): the address is dead or unwilling
+// until its owner confirms it again.
+func (bm *BulkMail) unverify(email string) error {
+	cols, err := bm.app.FindAllCollections(core.CollectionTypeAuth)
+	if err != nil {
+		return err
+	}
+	for _, col := range cols {
+		if col.Name == core.CollectionNameSuperusers {
+			continue
+		}
+		rec, err := bm.app.FindAuthRecordByEmail(col, email)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if !rec.Verified() {
+			continue
+		}
+		rec.SetVerified(false)
+		if err := bm.app.Save(rec); err != nil {
+			return err
+		}
 	}
 	return nil
 }

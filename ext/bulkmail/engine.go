@@ -639,20 +639,34 @@ func (bm *BulkMail) sendOne(c *core.Record, send *core.Record) {
 		return
 	}
 
+	skip := func(reason string) {
+		send.Set("status", SendSkipped)
+		send.Set("reason", reason)
+		bm.saveSend(c, send)
+	}
+
+	// a collection or view audience is checked again: whoever was deleted or stopped matching since queueing is skipped
 	r := Recipient{Email: email, RecordRef: send.GetString("record_ref"), Data: map[string]any{"email": email}}
-	if col, id, ok := strings.Cut(r.RecordRef, ":"); ok && col != "sql" {
-		if rec, err := bm.app.FindRecordById(col, id); err == nil {
-			data := rec.PublicExport()
-			for _, f := range rec.Collection().Fields {
-				if f.Type() == core.FieldTypePassword || f.GetName() == core.FieldNameTokenKey {
-					continue
-				}
-				data[f.GetName()] = rec.Get(f.GetName())
-			}
-			r.Data = data
-		}
-	} else if ok && col == "sql" {
+	col, id, _ := strings.Cut(r.RecordRef, ":")
+	switch {
+	case col == "sql":
 		r.Data["id"] = id
+	case col != "":
+		a, err := ParseAudience(c.Get("audience"))
+		if err != nil {
+			fail(err, true)
+			return
+		}
+		rec, err := bm.findMember(a, id, email)
+		if err != nil {
+			fail(err, false)
+			return
+		}
+		if rec == nil {
+			skip("no longer in the audience")
+			return
+		}
+		r.Data = recordData(rec)
 	}
 
 	msg, err := bm.buildMessage(c, r)
