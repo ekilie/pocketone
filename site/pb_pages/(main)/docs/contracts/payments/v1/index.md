@@ -60,7 +60,10 @@ page with no JS of your own. Test `ParseWebhook` against webhooks recorded from 
 
 | Extension | |
 |---|---|
-| [billing](/docs/extensions/billing) | works with |
+| [creem](/docs/extensions/creem/extension) | provides |
+| [paddle](/docs/extensions/paddle/extension) | provides |
+| [stripe](/docs/extensions/stripe/extension) | provides |
+| [billing](/docs/extensions/billing/extension) | works with |
 
 <!-- /contracts:index -->
 

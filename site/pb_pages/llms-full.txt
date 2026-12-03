@@ -2988,6 +2988,322 @@ Sending uses your **Settings → Mail** server and sender, and you lower the pac
 
 ---
 
+Source: https://pocketone.dev/docs/extensions/billing
+
+# Billing
+
+**Billing lets your app sell.** You list products, each with a price at your payment processor and what it grants
+(`instances: 1`, `seats: 5`). A user checks out, pays on the processor's page, and comes back. Billing keeps every
+subscription and order in step with the processor, and your code asks one question: what does this user have?
+
+```ts
+// pb_pages/upgrade.ts: start a checkout and send the browser there
+module.exports = {
+  async post(ctx) {
+    if (!ctx.auth) return ctx.res.redirect('/login')
+    const { url } = await $billing.checkout.async(ctx.auth, { product: 'pro' })
+    return ctx.res.redirect(url)
+  },
+}
+```
+
+```go
+// what the user has, from Go
+ent, err := billing.For(app).Entitlements("users", userId)
+// ent.Totals["seats"] == 5
+```
+
+## What you get
+
+- **Products** in your app's database, each mapped to a price at one or more processors.
+- **Checkout** for signed-in users, or for visitors before they have an account (pay first).
+- **Webhooks** that are checked against the processor: Billing reads each subscription or order back from the processor
+  and writes what it finds, so a webhook that arrives twice or out of order changes nothing.
+- **Entitlements**: the sum of what each user's active purchases grant, for gating features.
+- **A Billing page in the dashboard**: products, customers, every item with its actions (cancel, resume, change
+  quantity, refund, sync), manual grants, and webhook errors.
+- **Customer self-service** through the processor's portal (cards, invoices) and Billing's own cancel, resume, quantity
+  and plan calls.
+
+## Payment processors
+
+Billing doesn't take payments itself. A processor extension does, and you install the ones you use:
+
+| Processor | Merchant of record | Checkout |
+|---|---|---|
+| [Stripe](https://pocketone.dev/docs/extensions/stripe) | You, or Stripe with Managed Payments | Stripe Checkout |
+| [Paddle](https://pocketone.dev/docs/extensions/paddle) | Paddle | Paddle.js overlay on a page Billing serves |
+| [Creem](https://pocketone.dev/docs/extensions/creem) | Creem | Creem's hosted checkout |
+
+A merchant of record sells to the buyer in its own name: it collects and files sales tax and VAT and handles disputes.
+Several processors can be installed at once; one takes new checkouts and the others keep renewing what was sold
+through them. See [Payment processors](https://pocketone.dev/docs/extensions/billing/processors).
+
+## Not in the stock binary
+
+Billing and its processors are community extensions. The `pocketone` binary you install doesn't include them, so an
+app that sells is a small custom build: a Go `main.go` that adds them to the standard set. [Add Billing to your
+app](install.md) walks through it.
+
+## Next
+
+1. [Add Billing to your app](https://pocketone.dev/docs/extensions/billing/install)
+2. [Products and prices](https://pocketone.dev/docs/extensions/billing/products)
+3. [Selling: checkout](https://pocketone.dev/docs/extensions/billing/checkout)
+4. [Gating features with entitlements](https://pocketone.dev/docs/extensions/billing/entitlements)
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/stripe
+
+# Stripe
+
+The Stripe extension connects [Billing](https://pocketone.dev/docs/extensions/billing) to Stripe. Buyers pay on Stripe Checkout,
+Stripe's webhooks keep Billing's items current, and users manage cards and invoices in Stripe's Customer Portal.
+
+With **Managed Payments** on (the default), Stripe sells as merchant of record: it collects and files sales tax and VAT
+and handles disputes. Turn it off to sell under your own Stripe account.
+
+## Install
+
+Add it to your build next to Billing ([Add Billing to your app](https://pocketone.dev/docs/extensions/billing/install)):
+
+```go
+set.Add(billing.New(billing.Config{}), stripe.New(stripe.Config{}))
+```
+
+The module is `pocketone.dev/ext/stripe`.
+
+## Keys
+
+In the dashboard, open **Billing → Settings**. Stripe's section is below Billing's own.
+
+| Setting | Where to find it |
+|---|---|
+| Secret key | Stripe's **Developers → API keys**. A test key (`sk_test_`) uses Stripe's sandbox. A restricted key (`rk_`) works when it can write Checkout Sessions, subscriptions and refunds and read prices, customers, invoices and payments. |
+| Webhook signing secret | The `whsec_` secret of the webhook endpoint below. |
+| Managed Payments | Stripe is merchant of record for new checkouts. Subscriptions that started without it renew as they are. |
+
+Press **Test** to check the key, then **Save changes**.
+
+## Webhooks
+
+In Stripe, add a webhook endpoint (**Developers → Webhooks**) at the URL shown in Stripe's settings section:
+`<your app>/api/_c/billing/v1/webhook?provider=stripe`. Send these events:
+
+- `checkout.session.completed`, `checkout.session.async_payment_succeeded`
+- `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`,
+  `customer.subscription.paused`, `customer.subscription.resumed`
+- `invoice.paid`, `invoice.payment_failed`
+- `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`
+
+Paste the endpoint's signing secret into the settings.
+
+## Try it on your machine
+
+The [Stripe CLI](https://docs.stripe.com/stripe-cli) forwards a sandbox's webhooks to your local app:
+
+```sh
+stripe login
+stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' \
+  --events checkout.session.completed,checkout.session.async_payment_succeeded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed,invoice.paid,invoice.payment_failed,charge.refunded,charge.dispute.created,charge.dispute.closed
+```
+
+It prints a `whsec_` signing secret to paste into the settings (`stripe listen --print-secret` shows it again). Use a
+test key, start a checkout, and pay with card `4242 4242 4242 4242`, any future date and any CVC.
+
+## Products
+
+In Stripe, make a product with a price: recurring for a subscription product, one-time for an order. On **Billing →
+Products**, set the product's `prices` to the price id: `{"stripe": "price_..."}`. **Check prices** confirms it.
+
+## What Billing's calls do at Stripe
+
+| Billing | Stripe |
+|---|---|
+| `checkout` | A Checkout Session for the product's price and quantity. A returning buyer's Stripe customer is reused. |
+| `portal` | A Customer Portal session. Set up the portal once under **Settings → Billing → Customer portal** in Stripe. |
+| `cancel`, `resume` | Cancels at the period end or now; clears a scheduled cancel. |
+| `quantity`, `plan` | Updates the subscription's item, prorated as asked. |
+| `refund` | Refunds a one-time purchase, or a subscription's latest paid invoice, in full or in part. |
+
+A one-time purchase is its PaymentIntent (`pi_...`). A subscription in Stripe's `incomplete` or `unpaid` state grants
+nothing until it's paid.
+
+The extension's reference is on [its extension page](https://pocketone.dev/docs/extensions/stripe/extension).
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/paddle
+
+# Paddle
+
+The Paddle extension connects [Billing](https://pocketone.dev/docs/extensions/billing) to Paddle Billing. Paddle sells as merchant of
+record: buyers pay Paddle, and Paddle collects and files sales tax and VAT, approves refunds and handles disputes.
+Paddle's webhooks keep Billing's items current, and users manage cards and invoices in Paddle's customer portal.
+
+## Install
+
+Add it to your build next to Billing ([Add Billing to your app](https://pocketone.dev/docs/extensions/billing/install)):
+
+```go
+set.Add(billing.New(billing.Config{}), paddle.New(paddle.Config{}))
+```
+
+The module is `pocketone.dev/ext/paddle`.
+
+## Keys
+
+In the dashboard, open **Billing → Settings**. Paddle's section is below Billing's own. All three come from Paddle's
+**Developer tools**.
+
+| Setting | Where to find it |
+|---|---|
+| API key | **Developer tools → Authentication**. A sandbox key (`pdl_sdbx_apikey_`) uses Paddle's sandbox. |
+| Client-side token | Same page (`test_` in the sandbox, `live_` in production). The checkout page loads Paddle.js with it; it isn't secret. |
+| Webhook secret key | The `pdl_ntfset_` secret of the notification destination below. |
+
+The API key and token must come from the same account: both sandbox or both live. Press **Test** to check the key,
+then **Save changes**.
+
+Paddle's sandbox is a separate account at [sandbox-vendors.paddle.com](https://sandbox-vendors.paddle.com), with its own
+products and keys.
+
+## Webhooks
+
+Add a notification destination (**Developer tools → Notifications**) at the URL shown in Paddle's settings section:
+`<your app>/api/_c/billing/v1/webhook?provider=paddle`. Send these events:
+
+- `transaction.completed`, `transaction.payment_failed`
+- `subscription.created`, `subscription.updated`, `subscription.activated`, `subscription.canceled`,
+  `subscription.paused`, `subscription.resumed`, `subscription.past_due`, `subscription.trialing`
+- `adjustment.created`, `adjustment.updated`
+
+Paste the destination's secret key into the settings.
+
+## Try it on your machine
+
+Paddle sends webhooks only to a public HTTPS address. Put your local app behind a tunnel and use the tunnel's address
+for the notification destination:
+
+```sh
+cloudflared tunnel --url http://localhost:8090
+# or: ngrok http 8090
+```
+
+Set the app's **Application URL** (Settings → Application) to the tunnel's address too, so the checkout page and
+return URLs use it. Use sandbox keys, start a checkout, and pay with card `4242 4242 4242 4242`, any future date and
+CVC `100`.
+
+## Checkout and your domain
+
+Paddle's checkout runs on a page Billing serves at `/api/_c/billing/v1/pay`: it opens Paddle's checkout over the page,
+and closing it sends the buyer to the cancel URL. Live checkouts need your app's domain approved under
+**Checkout → Website approval** in Paddle. Set a default payment link there too (any page on your domain).
+
+## Products
+
+In Paddle, make a product with a price: with a billing cycle for a subscription product, without one for an order. On
+**Billing → Products**, set `prices` to the price id: `{"paddle": "pri_..."}`. **Check prices** confirms it.
+
+## What Billing's calls do at Paddle
+
+| Billing | Paddle |
+|---|---|
+| `checkout` | A transaction for the product's price and quantity, opened with Paddle.js. |
+| `portal` | A customer portal session. |
+| `cancel`, `resume` | Cancels at the next billing period or now; removes a scheduled cancel. |
+| `quantity`, `plan` | Updates the subscription's items, prorated as asked. |
+| `refund` | A refund adjustment, in full or in part. Paddle approves it, so it stays pending until Paddle does. |
+
+A one-time purchase is its transaction (`txn_...`).
+
+The extension's reference is on [its extension page](https://pocketone.dev/docs/extensions/paddle/extension).
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/creem
+
+# Creem
+
+The Creem extension connects [Billing](https://pocketone.dev/docs/extensions/billing) to [Creem](https://creem.io). Creem is always the
+merchant of record: it collects and files sales tax and VAT and handles disputes. Buyers pay on Creem's hosted
+checkout page, Creem's webhooks keep Billing's items current, and users manage cards and receipts in Creem's customer
+portal.
+
+## Install
+
+Add it to your build next to Billing ([Add Billing to your app](https://pocketone.dev/docs/extensions/billing/install)):
+
+```go
+set.Add(billing.New(billing.Config{}), creem.New(creem.Config{}))
+```
+
+The module is `pocketone.dev/ext/creem`.
+
+## Keys
+
+In the dashboard, open **Billing → Settings**. Creem's section is below Billing's own.
+
+| Setting | Where to find it |
+|---|---|
+| API key | **Developers** in Creem's dashboard. With **Test Mode** on, the key starts `creem_test_` and uses Creem's test API. |
+| Webhook secret | The secret of the webhook below, from **Developers → Webhooks**. Test mode has its own webhooks and secret. |
+
+Press **Test** to check the key, then **Save changes**.
+
+## Webhooks
+
+Add a webhook (**Developers → Webhooks**) at the URL shown in Creem's settings section:
+`<your app>/api/_c/billing/v1/webhook?provider=creem`. Send these events:
+
+- `checkout.completed`
+- `subscription.active`, `subscription.trialing`, `subscription.paid`, `subscription.update`
+- `subscription.scheduled_cancel`, `subscription.canceled`, `subscription.expired`
+- `subscription.past_due`, `subscription.unpaid`, `subscription.paused`
+- `refund.created`, `dispute.created`
+
+Paste the webhook's secret into the settings.
+
+## Try it on your machine
+
+Creem sends webhooks only to a public HTTPS address. Put your local app behind a tunnel and use the tunnel's address
+for the webhook:
+
+```sh
+cloudflared tunnel --url http://localhost:8090
+# or: ngrok http 8090
+```
+
+Turn on Test Mode in Creem, use the test key and the test webhook's secret, start a checkout, and pay with one of
+Creem's test cards.
+
+## Products
+
+A Creem product carries its own price. Make one in Creem, recurring for a subscription product or one-time for an
+order. On **Billing → Products**, set `prices` to the Creem product id: `{"creem": "prod_..."}`. **Check prices**
+confirms it.
+
+## What Billing's calls do at Creem
+
+| Billing | Creem |
+|---|---|
+| `checkout` | A checkout for the product and its units. Discount codes pass through. |
+| `portal` | A customer portal link. |
+| `cancel`, `resume` | Cancels now or at the period end; undoes a scheduled cancel. |
+| `quantity`, `plan` | Changes the units, or upgrades to another product, prorated as asked. |
+| `refund` | Refunds a one-time purchase, or a subscription's last payment, in full. Partial refunds aren't supported. |
+
+A one-time purchase is the checkout that made it (`ch_...`).
+
+The extension's reference is on [its extension page](https://pocketone.dev/docs/extensions/creem/extension).
+
+
+---
+
 Source: https://pocketone.dev/docs/extensions/llm
 
 # AI in your app
@@ -8583,7 +8899,7 @@ The table is generated from each contract's README and every extension's `Contra
 | [`instance.status/v1`](https://pocketone.dev/docs/contracts/instance.status/v1) | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
 | [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
 | [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
-| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | api-tokens, billing, bulkmail, llm, llm-search | @benallfree |
+| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | api-tokens, billing, bulkmail, creem, llm, llm-search, paddle, stripe | @benallfree |
 | [`llm.align/v1`](https://pocketone.dev/docs/contracts/llm.align/v1) | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
 | [`llm.chat/v1`](https://pocketone.dev/docs/contracts/llm.chat/v1) | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
 | [`llm.embed/v1`](https://pocketone.dev/docs/contracts/llm.embed/v1) | Turn texts into vectors for search by meaning: texts in, one vector each out. | llm |  | llm-search | @benallfree |
@@ -8600,11 +8916,11 @@ The table is generated from each contract's README and every extension's `Contra
 | [`mail.suppression/v1`](https://pocketone.dev/docs/contracts/mail.suppression/v1) | Addresses an app must not send bulk mail to, and the unsubscribe link every bulk message carries. | bulkmail (default) |  |  | @benallfree |
 | [`mcp/v1`](https://pocketone.dev/docs/contracts/mcp/v1) | The app's MCP endpoint at /mcp, with every provided contract's operations as tools. | mcp (default) |  | wasm | @benallfree |
 | [`oauth/v1`](https://pocketone.dev/docs/contracts/oauth/v1) | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | api-tokens |  | mcp | @benallfree |
-| [`payments/v1`](https://pocketone.dev/docs/contracts/payments/v1) | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. |  |  | billing | @benallfree |
+| [`payments/v1`](https://pocketone.dev/docs/contracts/payments/v1) | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. | creem, paddle, stripe |  | billing | @benallfree |
 | [`remote/v1`](https://pocketone.dev/docs/contracts/remote/v1) | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
 | [`restore/v1`](https://pocketone.dev/docs/contracts/restore/v1) | Put an app's data back as it was at a moment: from continuous history, or the latest backup before it. | backups (default), pitr |  |  | @benallfree |
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | billing, bulkmail, llm, mailrelay, pitr, vacuum | @benallfree |
+| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | billing, bulkmail, creem, llm, mailrelay, paddle, pitr, stripe, vacuum | @benallfree |
 | [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | api-tokens | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
 | [`vacuum/v1`](https://pocketone.dev/docs/contracts/vacuum/v1) | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |
@@ -9474,6 +9790,450 @@ Our own extensions live in this repo under [`ext/`](https://github.com/pocketone
 
 ---
 
+Source: https://pocketone.dev/docs/extensions/billing/install
+
+# Add Billing to your app
+
+Billing and the processors aren't in the stock `pocketone` binary. You add them in a small Go program that builds
+your own: every standard extension, plus Billing and the processors you sell through. Your `pb_hooks`, `pb_pages`
+and `pb_migrations` work exactly as before.
+
+## 1. Make the program
+
+In your app's folder, next to `pb_data`:
+
+```sh
+go mod init example.com/myapp
+go get pocketone.dev/ext/standard pocketone.dev/ext/billing pocketone.dev/ext/stripe
+```
+
+```go
+// main.go
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	"pocketone.dev/ext/billing"
+	"pocketone.dev/ext/jsvm"
+	"pocketone.dev/ext/standard"
+	"pocketone.dev/ext/stripe"
+)
+
+func main() {
+	set := standard.New()
+	set.Add(
+		billing.New(billing.Config{}),
+		stripe.New(stripe.Config{}),
+	)
+	app := set.NewApp(pocketbase.Config{}, jsvm.Config{HooksDir: "pb_hooks"})
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+Swap `stripe` for `paddle` (`pocketone.dev/ext/paddle`) or `creem` (`pocketone.dev/ext/creem`), or add more than
+one. Billing needs the Settings and KV extensions, which the standard set already has. To read `pocketone.yaml`
+the way the stock binary does, build the app with `standard.AppFromConfig` as
+[Standard extensions](https://pocketone.dev/docs/extensions/standard) shows.
+
+## 2. Run it
+
+```sh
+go run . serve
+```
+
+The first start adds Billing's collections: `_billing_products`, `_billing_items` (one per subscription, order or
+manual grant), `_billing_events` (every webhook) and `_billing_checkouts`. `$billing` is now in your pages and
+`pb_hooks`.
+
+Build it for a server the usual Go way (`GOOS=linux GOARCH=amd64 go build -o myapp .`) and run `./myapp serve` where you
+ran `pocketone serve`.
+
+## 3. Set it up in the dashboard
+
+Open the dashboard and go to **Billing → Settings**.
+
+| Setting | What it does |
+|---|---|
+| Checkout processor | Which installed processor takes new checkouts. Leave it empty when only one is installed. |
+| Owner collection | The auth collection whose records buy (`users`). |
+| Signed-out checkout (pay first) | Visitors can buy before they have an account. See [Pay first](https://pocketone.dev/docs/extensions/billing/checkout#pay-first). |
+| Create an account for a new buyer | With pay first, a buyer with no account gets one. |
+| Success URL, Cancel URL | Where the processor sends buyers back. Both default to the Application URL. |
+| Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
+| API URL | The base of webhook and checkout-page URLs when the Application URL doesn't reach this app's API. |
+| Reconcile daily | Re-reads every item that hasn't ended from its processor once a day and fixes anything that drifted. |
+
+Each processor's section is on the same page: its keys, a **Test** button, and the webhook URL to paste into the
+processor's dashboard. Follow your processor's page: [Stripe](https://pocketone.dev/docs/extensions/stripe),
+[Paddle](https://pocketone.dev/docs/extensions/paddle) or [Creem](https://pocketone.dev/docs/extensions/creem).
+
+Then add what you sell: [Products and prices](https://pocketone.dev/docs/extensions/billing/products).
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/billing/products
+
+# Products and prices
+
+A product is one thing a buyer can check out: a plan, an add-on, a one-time pack. Add them in the dashboard under
+**Billing → Products**. They live in the `_billing_products` collection.
+
+| Field | What it holds |
+|---|---|
+| `key` | The name your code uses: `pro`, `team`, `extra-seats`. |
+| `name`, `description` | What the dashboard shows. |
+| `kind` | `subscription` (renews) or `order` (paid once). |
+| `prices` | The price at each processor: `{"stripe": "price_123", "paddle": "pri_01h..."}`. |
+| `grants` | What one unit grants: `{"instances": 1}`, `{"seats": 5, "storage_gb": 100}`. |
+| `active` | Only active products can be checked out. Turning one off leaves existing buyers alone. |
+
+The price itself (amount, currency, billing period, trial) is set at the processor. Billing stores only its id, so
+change a price at the processor and nothing changes in your app.
+
+**Check prices** asks each processor whether every price exists and matches the product's kind: a subscription needs a
+recurring price, an order a one-time one.
+
+## Grants and quantity
+
+A product's `grants` count per unit. Buy `team` (`{"seats": 5}`) with quantity 3 and the user's `seats` entitlement
+goes up by 15. Entitlements from different products add up: `pro` plus an `extra-seats` add-on gives one total.
+[Gating features with entitlements](https://pocketone.dev/docs/extensions/billing/entitlements) shows how to read them.
+
+## One product, several processors
+
+`prices` can name a price at each processor you install. The checkout processor (Billing → Settings) is the one new
+checkouts use; the others' prices matter only when you switch. See [Payment processors](https://pocketone.dev/docs/extensions/billing/processors).
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/billing/checkout
+
+# Selling: checkout
+
+A checkout sells one product to one buyer. Your app asks Billing for a checkout, sends the browser to the URL it
+returns, and the buyer pays on the processor's page. The processor's webhook tells Billing, Billing reads the purchase
+back, and the buyer's item and entitlements are there by the time they land on your success page, or moments after.
+
+## From page code
+
+`$billing` acts as the auth record you give it, with that user's rights. In [Pages](https://pocketone.dev/docs/extensions/pages/overview),
+that's `ctx.auth`:
+
+```ts
+// pb_pages/checkout/[product].ts: POST /checkout/pro starts a checkout for "pro"
+module.exports = {
+  async post(ctx) {
+    if (!ctx.auth) return ctx.res.redirect('/login')
+    const { url } = await $billing.checkout.async(ctx.auth, {
+      product: ctx.params.product,
+      quantity: 1,
+      successUrl: 'https://example.com/welcome',
+    })
+    return ctx.res.redirect(url)
+  },
+}
+```
+
+```html
+<form method="post" action="/checkout/pro"><button>Upgrade to Pro</button></form>
+```
+
+`checkout` and `portal` call the processor, so page code awaits their `.async` forms. `entitlements` and `items` read
+your own database and are fine to call directly.
+
+## From the browser
+
+Billing's API is the [billing/v1](https://pocketone.dev/docs/contracts/billing/v1) contract at `/api/_c/billing/v1/`. With the PocketBase
+JS SDK, signed in:
+
+```js
+const { url } = await pb.send('/api/_c/billing/v1/checkout', {
+  method: 'POST',
+  body: { product: 'pro', quantity: 2 },
+})
+location.href = url
+```
+
+## From Go
+
+```go
+res, err := billingv1.Contract.Must(app).Checkout(ctx, auth, billingv1.CheckoutInput{Product: "pro", Quantity: 2})
+// res.URL is where to send the browser
+```
+
+`billingv1` is `pocketone.dev/ext/contracts/billing/v1`; `auth` is the buyer's `extkit.Auth`.
+
+## What a checkout takes
+
+| Field | What it does |
+|---|---|
+| `product` | The product's key. |
+| `quantity` | How many units; default 1. |
+| `email` | Signed out: fills in the processor's form. |
+| `discount` | A discount or promotion code the processor knows. |
+| `successUrl`, `cancelUrl` | Where the buyer goes after paying or giving up. Default: Billing's settings. |
+
+The result has `url` (send the browser there) and `processor` (which one took it).
+
+## Pay first
+
+With **Signed-out checkout (pay first)** on in Billing → Settings, a visitor can buy before signing up. Pass `null` as
+the auth record:
+
+```ts
+// pb_pages/buy.ts
+module.exports = {
+  async post(ctx) {
+    const { url } = await $billing.checkout.async(ctx.auth, { product: 'lifetime', email: ctx.req.body().email })
+    return ctx.res.redirect(url)
+  },
+}
+```
+
+When the payment comes in, Billing gives the purchase to the user whose email matches the checkout email (ignoring
+case). With **Create an account for a new buyer** on, a buyer with no account gets a new user record, with no
+password. Your app welcomes them, for example with a sign-in link, from the `OnGuestPurchase` hook:
+
+```go
+billingv1.OnGuestPurchase(app).BindFunc(func(e *billingv1.GuestEvent) error {
+	if e.Created {
+		user, err := e.App.FindAuthRecordByEmail("users", e.Email)
+		if err != nil {
+			return err
+		}
+		if err := mails.SendRecordPasswordReset(e.App, user); err != nil {
+			return err
+		}
+	}
+	return e.Next()
+})
+```
+
+With pay first off, a signed-out checkout is refused.
+
+## After the checkout
+
+The buyer lands on your success URL. The webhook usually arrives first; if it hasn't yet, show "Payment received,
+setting up your account" and read entitlements again in a moment. Nothing your app does is needed for the purchase to
+be recorded.
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/billing/entitlements
+
+# Gating features with entitlements
+
+An entitlement is a named number: `instances`, `seats`, `storage_gb`. Each product grants some per unit, and a user's
+entitlements are the sums over their **active** items: subscriptions that are paid, trialing, or past due while the
+processor retries the card; paid one-time orders (partly refunded ones too); and manual grants that haven't ended. A cancelled subscription keeps counting until its paid period ends; a refunded order
+stops counting at once.
+
+## Read them
+
+```ts
+// pb_pages/projects/new.ts
+module.exports = {
+  load(ctx) {
+    if (!ctx.auth) return ctx.res.redirect('/login')
+    const { totals } = $billing.entitlements(ctx.auth)
+    const used = ctx.app.countRecords('projects', $dbx.hashExp({ owner: ctx.auth.id }))
+    if (used >= (totals.projects ?? 0)) return ctx.res.redirect('/pricing')
+    return {}
+  },
+}
+```
+
+```go
+ent, err := billing.For(app).Entitlements("users", userId)
+if err != nil {
+	return err
+}
+if ent.Totals["projects"] <= used {
+	return apis.NewForbiddenError("Upgrade to add more projects", nil)
+}
+```
+
+A name the user has none of is missing from `totals`, so read it with a default (`?? 0` in TypeScript; Go's map gives
+0). `sources` lists where each total comes from: one entry per item and entitlement.
+
+From the browser:
+
+```js
+const { totals } = await pb.send('/api/_c/billing/v1/entitlements')
+```
+
+## List purchases
+
+`items` lists a user's subscriptions, orders and grants, newest first, with `product`, `quantity`, `status`, `active`,
+`renewsAt` and `endsAt`. Use it for an account page:
+
+```ts
+const items = $billing.items(ctx.auth)
+// [{ product: "pro", status: "active", renewsAt: "2027-01-03T...", ... }]
+```
+
+## React when something changes
+
+`OnItemChanged` runs after every change to an item, from a webhook, an action in the dashboard, a grant or the daily
+reconcile. It carries the item before and after and the owner's entitlements before and after, so you can provision or
+tear down what was paid for:
+
+```go
+billingv1.OnItemChanged(app).BindFunc(func(e *billingv1.ItemEvent) error {
+	before, after := e.EntitlementsBefore["instances"], e.EntitlementsAfter["instances"]
+	if after < before {
+		// stop the owner's instances above the new limit
+	}
+	return e.Next()
+})
+```
+
+In `pb_hooks`, the item records themselves have the usual record hooks:
+
+```js
+onRecordAfterUpdateSuccess((e) => {
+  const owner = $app.findRecordById(e.record.getString('owner_collection'), e.record.getString('owner'))
+  const { totals } = $billing.entitlements(owner)
+  // ...
+  e.next()
+}, '_billing_items')
+```
+
+A webhook delivered twice runs the hook twice with the same result, so compare before and after rather than act on
+every call.
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/billing/customers
+
+# Managing customers
+
+## Users manage their own
+
+A signed-in user can manage their own items through Billing's API. Each call acts on one item (its `id` from
+`items`), and a user can only touch their own.
+
+| Call | What it does |
+|---|---|
+| `portal` | A link to the processor's customer portal: cards, invoices, receipts. Links are short-lived, so make one per click. |
+| `cancel` | Cancels a subscription now, or at the end of the paid period with `atPeriodEnd: true`. |
+| `resume` | Undoes a cancel scheduled for the end of the period. |
+| `quantity` | Changes how many units a subscription bills for. |
+| `plan` | Moves a subscription to another product. |
+
+```ts
+// pb_pages/account/billing.ts: "Manage cards and invoices"
+module.exports = {
+  async post(ctx) {
+    if (!ctx.auth) return ctx.res.redirect('/login')
+    return ctx.res.redirect(await $billing.portal.async(ctx.auth, { returnUrl: 'https://example.com/account' }))
+  },
+}
+```
+
+```js
+// from the browser, signed in
+await pb.send('/api/_c/billing/v1/cancel', { method: 'POST', body: { item: itemId, atPeriodEnd: true } })
+await pb.send('/api/_c/billing/v1/quantity', { method: 'POST', body: { item: itemId, quantity: 5 } })
+await pb.send('/api/_c/billing/v1/plan', { method: 'POST', body: { item: itemId, product: 'team', proration: 'now' } })
+```
+
+`proration` is `now` (charge or credit the difference at once), `next_period` (add it to the next bill) or `none`
+(bill the new amount from the next period). Leave it out to use Billing's setting.
+
+Each call changes the subscription at the processor, then reads it back, so the item and entitlements are current
+when it returns.
+
+## The Billing page
+
+The dashboard's **Billing** page is for you and your support team:
+
+- **Overview**: the latest changes to items, webhook errors, and **Reconcile** (with a dry run).
+- **Customers**: every owner who bought something. A customer's page shows their entitlements and every item with its
+  actions, and a form to grant a product.
+- **Products**: your products and **Check prices**.
+- **Events**: every webhook Billing received and what it did with it.
+- **Settings**: Billing's settings and each processor's.
+
+On a subscription, a superuser can cancel (at the period end or now), resume, and set the quantity. On a paid item,
+**Sync** reads it from the processor again and **Refund** asks the processor to refund it in full. Some processors
+approve refunds themselves, so a refund can stay pending until they do; the item changes when their webhook arrives.
+A partial refund is a call from code: `refund` with an `amount` in minor units (cents).
+
+## Manual grants
+
+A grant gives a user a product without a payment: a comp, a partner, a support credit. On a customer's page, press
+**Grant**, pick the product and quantity, and add a note saying why. A grant counts toward entitlements like a
+purchase until you **Revoke** it, or until its end date when you set one from code (`endsAt`).
+
+From Go:
+
+```go
+billingv1.Contract.Must(app).Grant(ctx, extkit.Internal, billingv1.GrantInput{
+	Owner: userId, Product: "team", Quantity: 1, Note: "conference speaker",
+})
+```
+
+## Reconcile
+
+With **Reconcile daily** on, Billing reads every item that hasn't ended from its processor once a day and fixes any
+that drifted, for example after a webhook was missed while your app was down. A superuser can run it on demand with a
+dry run first (`POST /api/_c/billing/v1/reconcile {"dryRun": true}`) to see what it would change.
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/billing/processors
+
+# Payment processors
+
+Billing works the same with every processor: the same products, checkout call, entitlements and dashboard. What
+differs is who sells to the buyer and what each processor can do.
+
+| | [Stripe](https://pocketone.dev/docs/extensions/stripe) | [Paddle](https://pocketone.dev/docs/extensions/paddle) | [Creem](https://pocketone.dev/docs/extensions/creem) |
+|---|---|---|---|
+| Merchant of record | You, or Stripe with Managed Payments | Paddle | Creem |
+| Sales tax and VAT | Yours to file, or Stripe's with Managed Payments | Paddle's | Creem's |
+| Checkout | Stripe Checkout page | Paddle.js overlay on a page Billing serves | Creem's checkout page |
+| Refunds | Full or partial, at once | Full or partial, approved by Paddle | Full only |
+| Disputes | Opened and closed | Opened and closed | Opened |
+| Local webhooks | `stripe listen` | A tunnel | A tunnel |
+
+Each is its own extension and Go module: `pocketone.dev/ext/stripe`, `pocketone.dev/ext/paddle`,
+`pocketone.dev/ext/creem`. Install only the ones you use ([Add Billing to your app](https://pocketone.dev/docs/extensions/billing/install)).
+
+## Several at once
+
+Install more than one and **Billing → Settings → Checkout processor** picks the one that takes new checkouts. Every
+installed processor keeps receiving webhooks and serving the items sold through it: renewals, cancels, refunds and the
+customer portal all go to the processor that made the sale.
+
+## Moving to another processor
+
+1. Install the new processor alongside the old one and set its keys and webhook.
+2. Add its price to each product's `prices`: `{"stripe": "price_123", "paddle": "pri_01h..."}`. **Check prices**.
+3. Switch **Checkout processor** to the new one.
+
+New buyers pay through the new processor. Existing subscriptions keep renewing through the old one until they end;
+keep it installed until then. Your code doesn't change: entitlements add up across processors.
+
+## Other processors
+
+A processor is any extension that provides the [payments/v1](https://pocketone.dev/docs/contracts/payments/v1) contract: checkout, read a
+subscription or order, cancel, change, refund, portal, and parse a signed webhook. See
+[Writing an extension](https://pocketone.dev/docs/writing-an-extension) to add one.
+
+
+---
+
 Source: https://pocketone.dev/docs/contracts/api-tokens.verify/v1
 
 # api-tokens.verify/v1
@@ -9690,7 +10450,7 @@ Implement `billingv1.Billing`, provide it with `billingv1.Contract.ProvideDefaul
 
 | Extension | |
 |---|---|
-| [billing](https://pocketone.dev/docs/extensions/billing) | provides (default) |
+| [billing](https://pocketone.dev/docs/extensions/billing/extension) | provides (default) |
 
 <!-- /contracts:index -->
 
@@ -10845,10 +11605,13 @@ Removes a value. Deleting a name with no value is not an error.
 |---|---|
 | [kv](https://pocketone.dev/docs/extensions/kv/extension) | provides (default) |
 | [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | works with |
-| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
+| [billing](https://pocketone.dev/docs/extensions/billing/extension) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
+| [creem](https://pocketone.dev/docs/extensions/creem/extension) | works with |
 | [llm](https://pocketone.dev/docs/extensions/llm/extension) | works with |
 | [llm-search](https://pocketone.dev/docs/extensions/llm-search) | works with |
+| [paddle](https://pocketone.dev/docs/extensions/paddle/extension) | works with |
+| [stripe](https://pocketone.dev/docs/extensions/stripe/extension) | works with |
 
 <!-- /contracts:index -->
 
@@ -13122,7 +13885,10 @@ page with no JS of your own. Test `ParseWebhook` against webhooks recorded from 
 
 | Extension | |
 |---|---|
-| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
+| [creem](https://pocketone.dev/docs/extensions/creem/extension) | provides |
+| [paddle](https://pocketone.dev/docs/extensions/paddle/extension) | provides |
+| [stripe](https://pocketone.dev/docs/extensions/stripe/extension) | provides |
+| [billing](https://pocketone.dev/docs/extensions/billing/extension) | works with |
 
 <!-- /contracts:index -->
 
@@ -13494,11 +14260,14 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | Extension | |
 |---|---|
 | [settings](https://pocketone.dev/docs/extensions/settings) | provides (default) |
-| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
+| [billing](https://pocketone.dev/docs/extensions/billing/extension) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
+| [creem](https://pocketone.dev/docs/extensions/creem/extension) | works with |
 | [llm](https://pocketone.dev/docs/extensions/llm/extension) | works with |
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | works with |
+| [paddle](https://pocketone.dev/docs/extensions/paddle/extension) | works with |
 | [pitr](https://pocketone.dev/docs/extensions/pitr) | works with |
+| [stripe](https://pocketone.dev/docs/extensions/stripe/extension) | works with |
 | [vacuum](https://pocketone.dev/docs/extensions/vacuum) | works with |
 
 <!-- /contracts:index -->
@@ -14092,10 +14861,13 @@ Accounts, quotas and billing, for running PocketBase as a service.
 
 | Extension | What it does |
 |---|---|
-| [Billing](https://pocketone.dev/docs/extensions/billing) | Sell subscriptions and one-time purchases through any payment processor: products, checkout, webhooks, entitlements and a Billing page in the dashboard. |
+| [Billing](https://pocketone.dev/docs/extensions/billing/extension) | Sell subscriptions and one-time purchases through any payment processor: products, checkout, webhooks, entitlements and a Billing page in the dashboard. |
+| [Creem](https://pocketone.dev/docs/extensions/creem/extension) | Sell through Creem with Billing, with Creem as merchant of record. |
 | [Lemon Squeezy Adapter](https://pocketone.dev/docs/extensions/tenant-billing-ls) | Planned. Lemon Squeezy as the billing provider. |
 | [Multitenant](https://pocketone.dev/docs/extensions/tenants) | Planned. Accounts that own instances: quotas, owner logins, tokens and an API. |
 | [Multitenant Billing](https://pocketone.dev/docs/extensions/tenant-billing) | Planned. Plans, quotas and the billing provider hook for Multitenant. |
+| [Paddle](https://pocketone.dev/docs/extensions/paddle/extension) | Sell through Paddle Billing with Billing. Paddle is the merchant of record: it collects and files sales tax and VAT and handles disputes. |
+| [Stripe](https://pocketone.dev/docs/extensions/stripe/extension) | Sell through Stripe Checkout with Billing, with Stripe Managed Payments (Stripe as merchant of record) on by default. |
 
 ## For extension authors
 
@@ -23616,7 +24388,7 @@ MIT
 
 ---
 
-Source: https://pocketone.dev/docs/extensions/billing
+Source: https://pocketone.dev/docs/extensions/billing/extension
 
 # Billing
 
@@ -23664,7 +24436,19 @@ each processor whether the price exists and matches the product's kind.
 
 ## Use
 
-The [billing/v1](https://pocketone.dev/docs/contracts/billing/v1) contract is the API. From the app's own pages:
+In page code and `pb_hooks`, `$billing` acts as the auth record you pass it (`ctx.auth` in Pages), with that user's
+rights:
+
+```ts
+const { totals } = $billing.entitlements(ctx.auth)                     // totals.instances === 2
+const { url } = await $billing.checkout.async(ctx.auth, { product: "pro" })
+return ctx.res.redirect(url)
+```
+
+`items` and `portal` work the same way; `checkout` and `portal` call the processor, so page code awaits their `.async`
+forms. The guides on pocketone.dev ([Billing](https://pocketone.dev/docs/extensions/billing)) cover checkout, pay first, entitlements and processors.
+
+The [billing/v1](https://pocketone.dev/docs/contracts/billing/v1) contract is the API. From the browser:
 
 ```js
 // signed in: start a checkout and send the browser to its URL
@@ -23726,6 +24510,136 @@ func main() {
 		log.Fatal(err)
 	}
 	seedProducts(app)
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## License
+
+MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/creem/extension
+
+# Creem
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+Creem is a payment processor for [Billing](https://pocketone.dev/docs/extensions/billing/extension). Buyers pay on Creem's hosted checkout page,
+Creem's webhooks keep Billing's items current, and owners manage cards and receipts in Creem's customer portal.
+
+Creem is always the merchant of record: it collects and files sales tax and VAT and handles disputes.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+```go
+extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}, nil, nil)
+```
+
+The module is `pocketone.dev/ext/creem`. It talks to Creem's API over plain HTTP, with no Creem SDK.
+
+## Configure
+
+Open **Billing → Settings** in the dashboard. Creem's section is below Billing's own.
+
+| Setting | What it does |
+|---|---|
+| API key | Your Creem API key, from **Developers** in Creem's dashboard. A test-mode key (`creem_test_`, shown with **Test Mode** on) uses Creem's test API, `test-api.creem.io`. |
+| Webhook secret | The secret of the webhook below, from **Developers → Webhooks**. Test mode has its own webhooks and secret. |
+
+**Test** checks the key with one read call.
+
+In Creem, add a webhook (**Developers → Webhooks**) at the webhook URL shown on the settings page
+(`<your app>/api/_c/billing/v1/webhook?provider=creem`), with these events:
+
+- `checkout.completed`
+- `subscription.active`, `subscription.trialing`, `subscription.paid`, `subscription.update`
+- `subscription.scheduled_cancel`, `subscription.canceled`, `subscription.expired`
+- `subscription.past_due`, `subscription.unpaid`, `subscription.paused`
+- `refund.created`, `dispute.created`
+
+Creem sends webhooks only to a public HTTPS address. To try it on your own machine, put the app behind a tunnel
+(`ngrok`, `cloudflared`) and use the tunnel's address.
+
+Each product on **Billing → Products** names its Creem product: `prices: {"creem": "prod_..."}`. A Creem product
+carries its own price. A subscription product needs a recurring Creem product, a one-time product a one-time one;
+**Check prices** tells you if one doesn't match.
+
+## Use
+
+Billing is the API; this extension only answers it. What Billing's calls do at Creem:
+
+| Billing | Creem |
+|---|---|
+| `checkout` | A checkout for the product and its units, `request_id` and the metadata's `reference` set to Billing's checkout. The buyer's email is filled in, or their Creem customer when they bought before. Discount codes and trial days pass through. |
+| `portal` | A customer portal link for the owner's Creem customer. |
+| `cancel` | Cancels now, or schedules the cancel for the end of the period. |
+| `resume` | Undoes a scheduled cancel. |
+| `quantity` | Updates the subscription item's units. |
+| `plan` | Upgrades the subscription to another product. |
+| `refund` | Refunds a one-time purchase, or a subscription's last paid transaction, in full. |
+
+For `quantity` and `plan`, proration `now` charges the difference at once, `next_period` adds it to the next
+payment, and `none` doesn't prorate.
+
+A one-time purchase is identified by the checkout that made it (`ch_...`), which Creem's refund and dispute events
+name. Creem refunds only in full: a refund with an amount is refused as unsupported. A refund or dispute on a
+subscription's payment reaches Billing through the subscription's own events.
+
+Creem's statuses map to Billing's as follows: `scheduled_cancel` is cancelling until the period ends, `expired` (the
+period ended unpaid while Creem still retries) is past due, `unpaid` is unpaid, and `canceled` is ended. Creem has no
+links to single objects in its dashboard, so Billing shows none.
+
+## Integrations
+
+| Extension | How they fit |
+|---|---|
+| [Billing](https://pocketone.dev/docs/extensions/billing/extension) | Creem provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Creem's settings are a section on Billing → Settings. |
+| [KV](https://pocketone.dev/docs/extensions/kv/extension) | The keys are stored privately in the key-value store, never readable over its API. |
+
+## Example
+
+```go
+// Command example runs one PocketOne app that sells through Creem: billing (ext/billing) with Creem as its only
+// processor.
+//
+//	go run ./example serve
+//
+// Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test-mode API key
+// (creem_test_...), and add a product on Billing → Products with prices {"creem": "prod_..."}. Creem sends webhooks only
+// to a public HTTPS address, so put the app behind a tunnel (ngrok, cloudflared), add
+// <tunnel>/api/_c/billing/v1/webhook?provider=creem as a test-mode webhook and paste its secret. As user@example.com,
+// POST /api/_c/billing/v1/checkout {"product": "<key>"}, open the URL it returns and pay with one of Creem's test
+// cards.
+//
+// Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	"pocketone.dev/ext/billing"
+	"pocketone.dev/ext/creem"
+	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/settings"
+)
+
+func main() {
+	app := pocketbase.New()
+	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
+	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), creem.New(creem.Config{})}
+	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
+		log.Fatal(err)
+	}
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
 	}
@@ -23873,6 +24787,256 @@ It is planned to run on [tenants](https://pocketone.dev/docs/extensions/tenants)
 ## Example
 
 No example yet; it will come with the extension.
+
+## License
+
+MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/paddle/extension
+
+# Paddle
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+Paddle is a payment processor for [Billing](https://pocketone.dev/docs/extensions/billing/extension). Paddle sells as merchant of record: buyers pay
+Paddle, Paddle collects and files sales tax and VAT, and it handles refunds' approval and disputes. Paddle's webhooks
+keep Billing's items current, and owners manage cards and invoices in Paddle's customer portal.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+```go
+extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}, nil, nil)
+```
+
+The module is `pocketone.dev/ext/paddle`. It talks to Paddle Billing's API over plain HTTP, with no Paddle SDK.
+
+## Configure
+
+Open **Billing → Settings** in the dashboard. Paddle's section is below Billing's own.
+
+| Setting | What it does |
+|---|---|
+| API key | A server-side key from **Developer tools → Authentication**. A sandbox key (`pdl_sdbx_apikey_`) uses Paddle's sandbox, which is a separate Paddle account with its own keys. |
+| Client-side token | From the same page (`live_` or `test_`). The checkout page loads Paddle.js with it. It isn't secret. |
+| Webhook secret key | The secret key (`pdl_ntfset_`) of the notification destination below. |
+
+**Test** checks the API key with one read call.
+
+In Paddle, add a notification destination (**Developer tools → Notifications**) at the webhook URL shown on the
+settings page (`<your app>/api/_c/billing/v1/webhook?provider=paddle`), with these events:
+
+- `transaction.completed`, `transaction.payment_failed`
+- `subscription.created`, `subscription.updated`, `subscription.activated`, `subscription.canceled`,
+  `subscription.paused`, `subscription.resumed`, `subscription.past_due`, `subscription.trialing`
+- `adjustment.created`, `adjustment.updated`
+
+Paddle sends webhooks only to a public HTTPS address. To try it on your own machine, put the app behind a tunnel
+(`ngrok`, `cloudflared`) and use the tunnel's address.
+
+Live checkouts open on your app's own domain, so add that domain under **Checkout → Website approval** in Paddle.
+
+Each product on **Billing → Products** names its Paddle price: `prices: {"paddle": "pri_..."}`. A subscription
+product needs a price with a billing cycle, a one-time product one without; **Check prices** tells you if one doesn't
+match.
+
+## Use
+
+Billing is the API; this extension only answers it. What Billing's calls do at Paddle:
+
+| Billing | Paddle |
+|---|---|
+| `checkout` | A transaction for the product's price and quantity, with Billing's checkout in `custom_data`. Billing serves a page at `/api/_c/billing/v1/pay` that opens Paddle's checkout over it with Paddle.js; closing the checkout goes back to the Cancel URL. |
+| `portal` | A customer portal session for the owner's Paddle customer. |
+| `cancel` | Cancels at the next billing period, or now. |
+| `resume` | Removes a scheduled cancel. |
+| `quantity`, `plan` | Updates the subscription's item. Proration `now` charges the prorated difference at once, `next_period` adds it to the next bill, `none` bills the new amount from the next period. |
+| `refund` | A refund adjustment on a one-time purchase's transaction, or on a subscription's latest completed one. Paddle approves refunds itself, so most stay pending until it does; the item changes when Paddle's `adjustment.updated` arrives. |
+
+A one-time purchase is its transaction (`txn_...`). Paddle doesn't include the customer's email on a subscription,
+so reading one makes a second call for the customer.
+
+## Integrations
+
+| Extension | How they fit |
+|---|---|
+| [Billing](https://pocketone.dev/docs/extensions/billing/extension) | Paddle provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Paddle's settings are a section on Billing → Settings. |
+| [KV](https://pocketone.dev/docs/extensions/kv/extension) | The keys are stored privately in the key-value store, never readable over its API. |
+
+## Example
+
+```go
+// Command example runs one PocketOne app that sells through Paddle: billing (ext/billing) with Paddle as its only
+// processor.
+//
+//	go run ./example serve
+//
+// Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a sandbox API key
+// (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a product on Billing →
+// Products with prices {"paddle": "pri_..."}. Paddle sends webhooks only to a public HTTPS address, so put the app
+// behind a tunnel (ngrok, cloudflared) and add <tunnel>/api/_c/billing/v1/webhook?provider=paddle as a notification
+// destination. As user@example.com, POST /api/_c/billing/v1/checkout {"product": "<key>"}, open the URL it returns
+// and pay with card 4242 4242 4242 4242.
+//
+// Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	"pocketone.dev/ext/billing"
+	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/paddle"
+	"pocketone.dev/ext/settings"
+)
+
+func main() {
+	app := pocketbase.New()
+	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
+	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), paddle.New(paddle.Config{})}
+	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## License
+
+MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/stripe/extension
+
+# Stripe
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+Stripe is a payment processor for [Billing](https://pocketone.dev/docs/extensions/billing/extension). Buyers pay on Stripe's hosted Checkout page,
+Stripe's webhooks keep Billing's items current, and owners manage cards and invoices in Stripe's Customer Portal.
+
+With **Managed Payments** on (the default), Stripe sells as merchant of record: it collects and files sales tax and
+VAT, handles disputes, and buyers see "Sold through Link" on their receipts. Turn it off to sell as yourself.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+```go
+extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
+```
+
+The module is `pocketone.dev/ext/stripe`. It talks to Stripe's API over plain HTTP, with no Stripe SDK, and pins
+API version `2026-04-22.dahlia`.
+
+## Configure
+
+Open **Billing → Settings** in the dashboard. Stripe's section is below Billing's own.
+
+| Setting | What it does |
+|---|---|
+| Secret key | Your Stripe secret key. A test key (`sk_test_`) uses Stripe's sandbox. A restricted key (`rk_`) works when it can write Checkout Sessions, subscriptions and refunds and read prices, customers, invoices and payments. |
+| Webhook signing secret | The `whsec_` secret of the webhook endpoint below. |
+| Managed Payments | Stripe sells as merchant of record for new checkouts. Subscriptions that started without it renew as they are. |
+
+**Test** checks the key with one read call.
+
+In Stripe, add a webhook endpoint (**Developers → Webhooks**) at the webhook URL shown on the settings page
+(`<your app>/api/_c/billing/v1/webhook?provider=stripe`), with these events:
+
+- `checkout.session.completed`, `checkout.session.async_payment_succeeded`
+- `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`,
+  `customer.subscription.paused`, `customer.subscription.resumed`
+- `invoice.paid`, `invoice.payment_failed`
+- `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`
+
+On your own machine, the Stripe CLI forwards them instead:
+
+```sh
+stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' \
+  --events checkout.session.completed,checkout.session.async_payment_succeeded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed,invoice.paid,invoice.payment_failed,charge.refunded,charge.dispute.created,charge.dispute.closed
+```
+
+and prints the signing secret to paste.
+
+Each product on **Billing → Products** names its Stripe price: `prices: {"stripe": "price_..."}`. A subscription
+product needs a recurring price, a one-time product a one-time price; **Check prices** tells you if one doesn't match.
+
+## Use
+
+Billing is the API; this extension only answers it. What Billing's calls do at Stripe:
+
+| Billing | Stripe |
+|---|---|
+| `checkout` | A Checkout Session for the product's price and quantity, `client_reference_id` set to Billing's checkout. The buyer's email is filled in, or their Stripe customer when they bought before. |
+| `portal` | A Customer Portal session for the owner's Stripe customer. |
+| `cancel` | `cancel_at_period_end`, or cancels now. |
+| `resume` | Clears a scheduled cancel. |
+| `quantity`, `plan` | Updates the subscription's item; proration `now` invoices the difference at once, `next_period` adds it to the next invoice, `none` doesn't prorate. |
+| `refund` | A refund of a one-time purchase, or of a subscription's latest paid invoice. |
+
+A one-time purchase is identified by its PaymentIntent (`pi_...`), which refunds and disputes name. A subscription
+in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
+
+## Integrations
+
+| Extension | How they fit |
+|---|---|
+| [Billing](https://pocketone.dev/docs/extensions/billing/extension) | Stripe provides [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), the processor contract Billing uses. Several processors can be installed; Billing's settings pick the one that takes new checkouts. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Stripe's settings are a section on Billing → Settings. |
+| [KV](https://pocketone.dev/docs/extensions/kv/extension) | The keys are stored privately in the key-value store, never readable over its API. |
+
+## Example
+
+```go
+// Command example runs one PocketOne app that sells through Stripe: billing (ext/billing) with Stripe as its only
+// processor.
+//
+//	go run ./example serve
+//
+// Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test secret key (sk_test_...),
+// and add a product on Billing → Products with prices {"stripe": "price_..."}. For webhooks on your machine, run
+// `stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' --events <the README's list>`
+// and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"product": "<key>"},
+// open the URL it returns and pay with card 4242 4242 4242 4242.
+//
+// Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	"pocketone.dev/ext/billing"
+	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/settings"
+	"pocketone.dev/ext/stripe"
+)
+
+func main() {
+	app := pocketbase.New()
+	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
+	exts := []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}
+	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
 
 ## License
 

@@ -108,11 +108,14 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | Extension | |
 |---|---|
 | [settings](https://pocketone.dev/docs/extensions/settings) | provides (default) |
-| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
+| [billing](https://pocketone.dev/docs/extensions/billing/extension) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
+| [creem](https://pocketone.dev/docs/extensions/creem/extension) | works with |
 | [llm](https://pocketone.dev/docs/extensions/llm/extension) | works with |
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | works with |
+| [paddle](https://pocketone.dev/docs/extensions/paddle/extension) | works with |
 | [pitr](https://pocketone.dev/docs/extensions/pitr) | works with |
+| [stripe](https://pocketone.dev/docs/extensions/stripe/extension) | works with |
 | [vacuum](https://pocketone.dev/docs/extensions/vacuum) | works with |
 
 <!-- /contracts:index -->

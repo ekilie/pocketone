@@ -139,10 +139,13 @@ Removes a value. Deleting a name with no value is not an error.
 |---|---|
 | [kv](https://pocketone.dev/docs/extensions/kv/extension) | provides (default) |
 | [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | works with |
-| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
+| [billing](https://pocketone.dev/docs/extensions/billing/extension) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
+| [creem](https://pocketone.dev/docs/extensions/creem/extension) | works with |
 | [llm](https://pocketone.dev/docs/extensions/llm/extension) | works with |
 | [llm-search](https://pocketone.dev/docs/extensions/llm-search) | works with |
+| [paddle](https://pocketone.dev/docs/extensions/paddle/extension) | works with |
+| [stripe](https://pocketone.dev/docs/extensions/stripe/extension) | works with |
 
 <!-- /contracts:index -->
 

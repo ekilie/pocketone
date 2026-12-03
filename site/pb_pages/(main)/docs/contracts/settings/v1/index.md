@@ -114,11 +114,14 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | Extension | |
 |---|---|
 | [settings](/docs/extensions/settings) | provides (default) |
-| [billing](/docs/extensions/billing) | works with |
+| [billing](/docs/extensions/billing/extension) | works with |
 | [bulkmail](/docs/extensions/bulkmail) | works with |
+| [creem](/docs/extensions/creem/extension) | works with |
 | [llm](/docs/extensions/llm/extension) | works with |
 | [mailrelay](/docs/extensions/mailrelay) | works with |
+| [paddle](/docs/extensions/paddle/extension) | works with |
 | [pitr](/docs/extensions/pitr) | works with |
+| [stripe](/docs/extensions/stripe/extension) | works with |
 | [vacuum](/docs/extensions/vacuum) | works with |
 
 <!-- /contracts:index -->

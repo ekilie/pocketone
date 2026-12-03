@@ -145,10 +145,13 @@ Removes a value. Deleting a name with no value is not an error.
 |---|---|
 | [kv](/docs/extensions/kv/extension) | provides (default) |
 | [api-tokens](/docs/extensions/api-tokens) | works with |
-| [billing](/docs/extensions/billing) | works with |
+| [billing](/docs/extensions/billing/extension) | works with |
 | [bulkmail](/docs/extensions/bulkmail) | works with |
+| [creem](/docs/extensions/creem/extension) | works with |
 | [llm](/docs/extensions/llm/extension) | works with |
 | [llm-search](/docs/extensions/llm-search) | works with |
+| [paddle](/docs/extensions/paddle/extension) | works with |
+| [stripe](/docs/extensions/stripe/extension) | works with |
 
 <!-- /contracts:index -->
 

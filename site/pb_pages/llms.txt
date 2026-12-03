@@ -42,6 +42,13 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 - [Bulk mail](https://pocketone.dev/docs/features/bulk-mail): Send a newsletter or announcement to your app's own users, from the dashboard, your terminal or an agent.
 
+## Billing
+
+- [Billing](https://pocketone.dev/docs/extensions/billing): Sell subscriptions and one-time purchases from your PocketOne app through Stripe, Paddle or Creem: products, checkout, webhooks, entitlements and a Billing page in the dashboard.
+- [Stripe](https://pocketone.dev/docs/extensions/stripe): Sell through Stripe with Billing: Stripe Checkout, the Customer Portal, subscription changes, refunds and signed webhooks, with Managed Payments as merchant of record.
+- [Paddle](https://pocketone.dev/docs/extensions/paddle): Sell through Paddle Billing with Billing: Paddle.js checkout, the customer portal, subscription changes, refunds and signed webhooks, with Paddle as merchant of record.
+- [Creem](https://pocketone.dev/docs/extensions/creem): Sell through Creem with Billing: Creem's hosted checkout, the customer portal, subscription changes, refunds and signed webhooks, with Creem as merchant of record.
+
 ## AI
 
 - [AI in your app](https://pocketone.dev/docs/extensions/llm): $llm gives your pages and Go code cloud models: text, pictures, speech, transcription, music, video and embeddings, from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API, on your own keys.
@@ -81,6 +88,18 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Contracts](https://pocketone.dev/docs/contracts): Every contract in PocketOne: what it promises and which extensions provide, require and work with it.
 - [How PocketOne fits together](https://pocketone.dev/docs/how-pocketone-fits-together): How PocketOne extensions work together: every extension API is a named, versioned contract that any extension can provide.
 - [Writing an extension](https://pocketone.dev/docs/writing-an-extension): How to write a PocketOne extension.
+
+## Billing: Get started
+
+- [Add Billing to your app](https://pocketone.dev/docs/extensions/billing/install): Build a pocketone binary with Billing and a payment processor: one main.go, then the dashboard's Billing settings.
+- [Products and prices](https://pocketone.dev/docs/extensions/billing/products): List what you sell in Billing: a product key, its kind, its price at each processor, and what one unit grants.
+
+## Billing: Guides
+
+- [Selling: checkout](https://pocketone.dev/docs/extensions/billing/checkout): Start a checkout from page code, the browser or Go; send buyers back to your app; let visitors pay before they have an account.
+- [Gating features with entitlements](https://pocketone.dev/docs/extensions/billing/entitlements): Read what a user's purchases grant, gate pages and API rules on it, and provision or tear down when a purchase changes.
+- [Managing customers](https://pocketone.dev/docs/extensions/billing/customers): Let users manage their own subscriptions, and run support from the dashboard: cancel, resume, change quantity, refund, sync and manual grants.
+- [Payment processors](https://pocketone.dev/docs/extensions/billing/processors): Choose between Stripe, Paddle and Creem, run several at once, and move new sales from one to another.
 
 ## Contracts: By name
 
@@ -191,10 +210,13 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## Extensions: Sell it as a service
 
-- [Billing](https://pocketone.dev/docs/extensions/billing): Sell subscriptions and one-time purchases through any payment processor: products, checkout, webhooks, entitlements and a Billing page in the dashboard.
+- [Billing](https://pocketone.dev/docs/extensions/billing/extension): Sell subscriptions and one-time purchases through any payment processor: products, checkout, webhooks, entitlements and a Billing page in the dashboard.
+- [Creem](https://pocketone.dev/docs/extensions/creem/extension): Sell through Creem with Billing, with Creem as merchant of record.
 - [Lemon Squeezy Adapter](https://pocketone.dev/docs/extensions/tenant-billing-ls): Planned. Lemon Squeezy as the billing provider.
 - [Multitenant](https://pocketone.dev/docs/extensions/tenants): Planned. Accounts that own instances: quotas, owner logins, tokens and an API.
 - [Multitenant Billing](https://pocketone.dev/docs/extensions/tenant-billing): Planned. Plans, quotas and the billing provider hook for Multitenant.
+- [Paddle](https://pocketone.dev/docs/extensions/paddle/extension): Sell through Paddle Billing with Billing. Paddle is the merchant of record: it collects and files sales tax and VAT and handles disputes.
+- [Stripe](https://pocketone.dev/docs/extensions/stripe/extension): Sell through Stripe Checkout with Billing, with Stripe Managed Payments (Stripe as merchant of record) on by default.
 
 ## Extensions: For extension authors
 

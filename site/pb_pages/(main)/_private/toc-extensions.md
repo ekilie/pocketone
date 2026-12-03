@@ -59,10 +59,13 @@
 
 # Sell it as a service
 
-- [Billing](/docs/extensions/billing)
+- [Billing](/docs/extensions/billing/extension)
+- [Creem](/docs/extensions/creem/extension)
 - [Lemon Squeezy Adapter](/docs/extensions/tenant-billing-ls)
 - [Multitenant](/docs/extensions/tenants)
 - [Multitenant Billing](/docs/extensions/tenant-billing)
+- [Paddle](/docs/extensions/paddle/extension)
+- [Stripe](/docs/extensions/stripe/extension)
 
 # For extension authors
 

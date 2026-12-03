@@ -63,7 +63,7 @@ Implement `billingv1.Billing`, provide it with `billingv1.Contract.ProvideDefaul
 
 | Extension | |
 |---|---|
-| [billing](/docs/extensions/billing) | provides (default) |
+| [billing](/docs/extensions/billing/extension) | provides (default) |
 
 <!-- /contracts:index -->
 
