@@ -48,6 +48,7 @@
 
 - [api-tokens/v1](/docs/reference/go/api-tokens/v1)
 - [api-tokens/verify/v1](/docs/reference/go/api-tokens/verify/v1)
+- [billing/v1](/docs/reference/go/billing/v1)
 - [bulkmail/v1](/docs/reference/go/bulkmail/v1)
 - [cache/clear/v1](/docs/reference/go/cache/clear/v1)
 - [cache/v1](/docs/reference/go/cache/v1)
@@ -81,6 +82,7 @@
 - [mail/suppression/v1](/docs/reference/go/mail/suppression/v1)
 - [mcp/v1](/docs/reference/go/mcp/v1)
 - [oauth/v1](/docs/reference/go/oauth/v1)
+- [payments/v1](/docs/reference/go/payments/v1)
 - [remote/v1](/docs/reference/go/remote/v1)
 - [remote/v1/remoteclient](/docs/reference/go/remote/v1/remoteclient)
 - [restore/v1](/docs/reference/go/restore/v1)

@@ -9,6 +9,7 @@
 
 - [api-tokens.verify/v1](/docs/contracts/api-tokens.verify/v1)
 - [api-tokens/v1](/docs/contracts/api-tokens/v1)
+- [billing/v1](/docs/contracts/billing/v1)
 - [bulkmail/v1](/docs/contracts/bulkmail/v1)
 - [cache.clear/v1](/docs/contracts/cache.clear/v1)
 - [cache/v1](/docs/contracts/cache/v1)
@@ -40,6 +41,7 @@
 - [mail.suppression/v1](/docs/contracts/mail.suppression/v1)
 - [mcp/v1](/docs/contracts/mcp/v1)
 - [oauth/v1](/docs/contracts/oauth/v1)
+- [payments/v1](/docs/contracts/payments/v1)
 - [remote/v1](/docs/contracts/remote/v1)
 - [restore/v1](/docs/contracts/restore/v1)
 - [runtime/v1](/docs/contracts/runtime/v1)

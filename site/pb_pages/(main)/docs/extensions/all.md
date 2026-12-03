@@ -71,6 +71,7 @@ Accounts, quotas and billing, for running PocketBase as a service.
 
 | Extension | What it does |
 |---|---|
+| [Billing](/docs/extensions/billing) | Sell subscriptions and one-time purchases through any payment processor: products, checkout, webhooks, entitlements and a Billing page in the dashboard. |
 | [Lemon Squeezy Adapter](/docs/extensions/tenant-billing-ls) | Planned. Lemon Squeezy as the billing provider. |
 | [Multitenant](/docs/extensions/tenants) | Planned. Accounts that own instances: quotas, owner logins, tokens and an API. |
 | [Multitenant Billing](/docs/extensions/tenant-billing) | Planned. Plans, quotas and the billing provider hook for Multitenant. |

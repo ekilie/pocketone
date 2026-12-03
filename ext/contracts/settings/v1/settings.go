@@ -55,6 +55,42 @@ type Info struct {
 	Description string `json:"description,omitempty"`
 	Testable    bool   `json:"testable"`
 	ReadOnly    bool   `json:"readOnly"` // shown, not changed here (a host sets them)
+
+	// Group is where the dashboard shows the section: another extension's page that renders its group ("billing"
+	// shows payment processors' sections on the Billing page), or "" for Settings → Extensions.
+	Group string `json:"group,omitempty"`
+
+	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
+	// Each field's Key is a top-level key of Values. A section without fields needs its own UI.
+	Fields []Field `json:"fields,omitempty"`
+}
+
+// Field types.
+const (
+	FieldText     = "text"
+	FieldSecret   = "secret" // Get returns it empty, with "<key>Set": true when one is saved; saving it empty keeps it
+	FieldBool     = "bool"
+	FieldNumber   = "number"
+	FieldSelect   = "select"
+	FieldURL      = "url"
+	FieldReadOnly = "readonly" // shown, never saved (a webhook URL to copy)
+)
+
+// Field is one value in a section's form.
+type Field struct {
+	Key         string   `json:"key"`
+	Label       string   `json:"label"`
+	Type        string   `json:"type"` // FieldText ...
+	Help        string   `json:"help,omitempty"`
+	Placeholder string   `json:"placeholder,omitempty"`
+	Options     []Option `json:"options,omitempty"` // FieldSelect
+	Required    bool     `json:"required,omitempty"`
+}
+
+// Option is one choice of a select field.
+type Option struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
 }
 
 // List is the extensions with settings.

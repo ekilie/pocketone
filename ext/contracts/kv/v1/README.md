@@ -78,6 +78,7 @@ helpers read and write it directly.
 |---|---|
 | [kv](../../../../ext/kv/README.md) | provides (default) |
 | [api-tokens](../../../../ext/api-tokens/README.md) | works with |
+| [billing](../../../../ext/billing/README.md) | works with |
 | [bulkmail](../../../../ext/bulkmail/README.md) | works with |
 | [llm](../../../../ext/llm/README.md) | works with |
 | [llm-search](../../../../ext/llm-search/README.md) | works with |

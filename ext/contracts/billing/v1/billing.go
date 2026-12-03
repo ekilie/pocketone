@@ -1,0 +1,365 @@
+// Package billingv1 is the billing/v1 contract: selling subscriptions and one-time purchases from an app, whatever
+// processor takes the money. The provider (ext/billing) keeps who bought what (items), turns processors' webhooks into
+// item changes, sums what each owner's items grant (entitlements), and raises [OnItemChanged] so the app reacts.
+// Processors are payments/v1 providers (ext/stripe, ext/paddle, ext/creem).
+//
+// Products and items are records in the provider's collections (edited with PocketBase's records API, or the Billing
+// page in the dashboard); this contract runs the actions around them.
+//
+// A wire contract at /api/_c/billing/v1. Operations a customer calls (checkout, portal, their own items) are public:
+// the provider lets a signed-in owner act on their own items and a superuser act on anyone's. The webhook is public
+// and checked by its processor's signature.
+package billingv1
+
+//go:generate go run pocketone.dev/ext/contracts/cmd/contractgen
+
+import (
+	"context"
+	"time"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
+	"pocketone.dev/ext/extkit"
+)
+
+// Billing sells an app's products and keeps track of who bought what.
+//
+//contract:id billing/v1
+//contract:kind wire
+//contract:scope billing
+//contract:js hooks
+type Billing interface {
+	// Checkout starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the
+	// app allows it: the purchase finds or creates the owner by the checkout email, and Claim lets the browser claim it.
+	//
+	//op: POST checkout scope=public
+	Checkout(ctx context.Context, a extkit.Auth, in CheckoutInput) (CheckoutResult, error)
+
+	// Pay serves the checkout page for processors whose checkout must run on a page of the app's.
+	//
+	//op: GET pay scope=public
+	Pay(ctx context.Context, a extkit.Auth, in PayInput) (extkit.RawOut, error)
+
+	// Portal links an owner to their processor's customer portal (cards, invoices), for one item or their latest.
+	//
+	//op: POST portal scope=public
+	Portal(ctx context.Context, a extkit.Auth, in PortalInput) (Link, error)
+
+	// Items lists an owner's items: the caller's own, or anyone's for a superuser.
+	//
+	//op: GET items scope=public
+	Items(ctx context.Context, a extkit.Auth, in OwnerRef) (ItemList, error)
+
+	// Entitlements sums what an owner's active items grant (instances = 5), with the items each unit comes from.
+	//
+	//op: GET entitlements scope=public
+	Entitlements(ctx context.Context, a extkit.Auth, in OwnerRef) (Entitlements, error)
+
+	// Cancel cancels a subscription now or at the end of its paid period.
+	//
+	//op: POST cancel scope=public
+	Cancel(ctx context.Context, a extkit.Auth, in CancelInput) (Item, error)
+
+	// Resume undoes a cancel scheduled for the end of the period.
+	//
+	//op: POST resume scope=public
+	Resume(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
+
+	// Quantity changes how many units a subscription bills for.
+	//
+	//op: POST quantity scope=public
+	Quantity(ctx context.Context, a extkit.Auth, in QuantityInput) (Item, error)
+
+	// Plan moves a subscription to another product.
+	//
+	//op: POST plan scope=public
+	Plan(ctx context.Context, a extkit.Auth, in PlanInput) (Item, error)
+
+	// Webhook takes a processor's webhook call (?provider=stripe). Point each processor's webhook here.
+	//
+	//op: POST webhook scope=public
+	Webhook(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Ack, error)
+
+	// Refund asks the item's processor to refund it (in full, or Amount). The item changes when the refund arrives.
+	//
+	//op: POST refund
+	Refund(ctx context.Context, a extkit.Auth, in RefundInput) (RefundResult, error)
+
+	// Grant gives an owner a manual item: units of a product with no processor (comps, migrations, support).
+	//
+	//op: POST grant
+	Grant(ctx context.Context, a extkit.Auth, in GrantInput) (Item, error)
+
+	// Revoke ends a manual item.
+	//
+	//op: POST revoke
+	Revoke(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
+
+	// Sync re-reads one item from its processor and writes what it finds.
+	//
+	//op: POST sync
+	Sync(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
+
+	// Reconcile re-reads every item that hasn't ended from its processor; DryRun reports what would change.
+	//
+	//op: POST reconcile
+	Reconcile(ctx context.Context, a extkit.Auth, in ReconcileInput) (ReconcileResult, error)
+
+	// Check looks up a product's price at each processor it names, so an admin can check the ids.
+	//
+	//op: POST check scope=billing:read
+	Check(ctx context.Context, a extkit.Auth, in ProductRef) (CheckResult, error)
+
+	// Processors lists the installed payment processors: which takes checkouts, whether each is set up, and the
+	// webhook URL to give it.
+	//
+	//op: GET processors scope=billing:read
+	Processors(ctx context.Context, a extkit.Auth) (ProcessorList, error)
+}
+
+// Item kinds.
+const (
+	KindSubscription = "subscription"
+	KindOrder        = "order"
+	KindManual       = "manual"
+)
+
+// CheckoutInput starts a purchase.
+type CheckoutInput struct {
+	Product    string `json:"product"`              // a product key (`_billing_products`)
+	Quantity   int    `json:"quantity,omitempty"`   // 0 means 1
+	Email      string `json:"email,omitempty"`      // signed out: prefill
+	Discount   string `json:"discount,omitempty"`   // a discount or promotion code
+	SuccessURL string `json:"successUrl,omitempty"` // default: billing's setting
+	CancelURL  string `json:"cancelUrl,omitempty"`  // default: billing's setting
+}
+
+// CheckoutResult is where to send the buyer.
+type CheckoutResult struct {
+	URL       string `json:"url"`
+	Processor string `json:"processor"`
+	Claim     string `json:"claim,omitempty"` // signed out: keep it in the browser to claim the purchase
+}
+
+// PayInput names a checkout whose page to serve.
+type PayInput struct {
+	Checkout string `json:"checkout"`
+}
+
+// PortalInput picks the item whose customer portal to open ("" = the owner's latest).
+type PortalInput struct {
+	Item      string `json:"item,omitempty"`
+	ReturnURL string `json:"returnUrl,omitempty"`
+}
+
+// Link is a URL.
+type Link struct {
+	URL string `json:"url"`
+}
+
+// OwnerRef names an owner (an auth record); empty means the caller.
+type OwnerRef struct {
+	Collection string `json:"collection,omitempty"`
+	Owner      string `json:"owner,omitempty"`
+}
+
+// ItemRef names an item (its record id).
+type ItemRef struct {
+	Item string `json:"item"`
+}
+
+// Item is one subscription, order or manual grant.
+type Item struct {
+	ID              string     `json:"id"`
+	OwnerCollection string     `json:"ownerCollection"`
+	Owner           string     `json:"owner"`
+	Processor       string     `json:"processor"` // payments/v1 key; "" for manual
+	Kind            string     `json:"kind"`      // KindSubscription, KindOrder, KindManual
+	ExternalID      string     `json:"externalId"`
+	Customer        string     `json:"customer,omitempty"` // the processor's customer id
+	Product         string     `json:"product"`
+	Quantity        int        `json:"quantity"`
+	Status          string     `json:"status"` // payments/v1's statuses; manual: active or ended
+	Active          bool       `json:"active"` // counts toward entitlements now
+	RenewsAt        *time.Time `json:"renewsAt,omitempty"`
+	EndsAt          *time.Time `json:"endsAt,omitempty"`
+	Note            string     `json:"note,omitempty"`
+	Created         time.Time  `json:"created"`
+	Updated         time.Time  `json:"updated"`
+}
+
+// ItemList is an owner's items, newest first.
+type ItemList struct {
+	Items []Item `json:"items"`
+}
+
+// Entitlements is what an owner's active items grant.
+type Entitlements struct {
+	Totals  map[string]int    `json:"totals"`  // instances: 5
+	Sources []EntitlementPart `json:"sources"` // where each total comes from
+}
+
+// EntitlementPart is one item's share of one entitlement.
+type EntitlementPart struct {
+	Name   string `json:"name"`
+	Amount int    `json:"amount"`
+	Item   string `json:"item"`
+}
+
+// CancelInput cancels a subscription.
+type CancelInput struct {
+	Item        string `json:"item"`
+	AtPeriodEnd bool   `json:"atPeriodEnd"`
+}
+
+// QuantityInput changes a subscription's quantity.
+type QuantityInput struct {
+	Item      string `json:"item"`
+	Quantity  int    `json:"quantity"`
+	Proration string `json:"proration,omitempty"` // payments/v1's; default: billing's setting
+}
+
+// PlanInput moves a subscription to another product.
+type PlanInput struct {
+	Item      string `json:"item"`
+	Product   string `json:"product"`
+	Proration string `json:"proration,omitempty"`
+}
+
+// Ack is a webhook receipt.
+type Ack struct {
+	Applied int `json:"applied"` // items written
+}
+
+// RefundInput refunds an item.
+type RefundInput struct {
+	Item     string `json:"item"`
+	Amount   int64  `json:"amount,omitempty"` // minor units; 0 = in full
+	Currency string `json:"currency,omitempty"`
+	Reason   string `json:"reason,omitempty"`
+}
+
+// RefundResult is the refund's state at the processor.
+type RefundResult struct {
+	ID     string `json:"id"`
+	Status string `json:"status"` // pending (the processor approves it later) or done
+}
+
+// GrantInput gives an owner a manual item.
+type GrantInput struct {
+	OwnerCollection string     `json:"ownerCollection,omitempty"`
+	Owner           string     `json:"owner"`
+	Product         string     `json:"product"`
+	Quantity        int        `json:"quantity"`
+	EndsAt          *time.Time `json:"endsAt,omitempty"`
+	Note            string     `json:"note,omitempty"`
+}
+
+// ReconcileInput runs a reconcile.
+type ReconcileInput struct {
+	DryRun bool `json:"dryRun"`
+}
+
+// ReconcileResult is what a reconcile found.
+type ReconcileResult struct {
+	Checked int            `json:"checked"`
+	Changed []ItemChange   `json:"changed"`
+	Errors  []ReconcileErr `json:"errors,omitempty"`
+}
+
+// ItemChange is one item a reconcile changed (or would).
+type ItemChange struct {
+	Item   string `json:"item"`
+	Before string `json:"before"` // status quantity
+	After  string `json:"after"`
+}
+
+// ReconcileErr is an item a reconcile couldn't read.
+type ReconcileErr struct {
+	Item  string `json:"item"`
+	Error string `json:"error"`
+}
+
+// ProductRef names a product key.
+type ProductRef struct {
+	Product string `json:"product"`
+}
+
+// CheckResult is a product's price at each processor it names.
+type CheckResult struct {
+	Prices []PriceCheck `json:"prices"`
+}
+
+// PriceCheck is one processor's answer.
+type PriceCheck struct {
+	Processor string `json:"processor"`
+	Price     string `json:"price"`
+	OK        bool   `json:"ok"`
+	Name      string `json:"name,omitempty"`
+	Recurring bool   `json:"recurring"`
+	Amount    int64  `json:"amount"`
+	Currency  string `json:"currency,omitempty"`
+	Message   string `json:"message,omitempty"`
+}
+
+// ProcessorList is the installed payment processors.
+type ProcessorList struct {
+	Checkout   string          `json:"checkout"` // the one that takes new checkouts
+	Processors []ProcessorInfo `json:"processors"`
+}
+
+// ProcessorInfo is one installed processor.
+type ProcessorInfo struct {
+	Name             string `json:"name"`
+	Title            string `json:"title"`
+	MerchantOfRecord bool   `json:"merchantOfRecord"`
+	Sandbox          bool   `json:"sandbox"`
+	Configured       bool   `json:"configured"`
+	WebhookURL       string `json:"webhookUrl"`
+}
+
+// ErrNotOwner: the caller isn't the item's owner (or a superuser).
+var ErrNotOwner = &extkit.Error{Code: "not_owner", Message: "that item isn't yours", Status: 403}
+
+// ErrSignIn: signed-out checkout is off on this app.
+var ErrSignIn = &extkit.Error{Code: "sign_in", Message: "sign in to buy", Status: 401}
+
+// ErrUnknownProduct: no product with that key, or not sold through the checkout processor.
+var ErrUnknownProduct = &extkit.Error{Code: "unknown_product", Message: "no such product for sale", Status: 404}
+
+// ItemEvent is raised after an item is written: a webhook, an action, a grant, a reconcile.
+type ItemEvent struct {
+	hook.Event
+	App                core.App
+	Before             *Item          // nil for a new item
+	After              Item           //
+	EntitlementsBefore map[string]int // the owner's totals before and after
+	EntitlementsAfter  map[string]int //
+	Source             string         // webhook, action, grant, reconcile
+	EventKind          string         // payments/v1 event kind, for a webhook
+}
+
+// GuestEvent is raised when a signed-out purchase found or created its owner, so the app can send its claim email.
+type GuestEvent struct {
+	hook.Event
+	App      core.App
+	Item     Item
+	Checkout string // the checkout's id (its record in the provider's checkouts), whose claim the browser holds
+	Email    string // the checkout email
+	Created  bool   // the owner was created for this purchase
+}
+
+const (
+	itemHookKey  = "billing/v1.items"
+	guestHookKey = "billing/v1.guests"
+)
+
+// OnItemChanged is the hook every item change goes through, after it's saved.
+func OnItemChanged(app core.App) *hook.Hook[*ItemEvent] {
+	return app.Store().GetOrSet(itemHookKey, func() any { return &hook.Hook[*ItemEvent]{} }).(*hook.Hook[*ItemEvent])
+}
+
+// OnGuestPurchase is the hook a signed-out purchase goes through once its owner is known.
+func OnGuestPurchase(app core.App) *hook.Hook[*GuestEvent] {
+	return app.Store().GetOrSet(guestHookKey, func() any { return &hook.Hook[*GuestEvent]{} }).(*hook.Hook[*GuestEvent])
+}

@@ -4771,6 +4771,7 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 |---|---|
 | [`api-tokens/v1`](https://pocketone.dev/docs/reference/go/api-tokens/v1) | Package apitokensv1 is the api-tokens/v1 contract: an app's API tokens. |
 | [`api-tokens/verify/v1`](https://pocketone.dev/docs/reference/go/api-tokens/verify/v1) | Package verifyv1 is the api-tokens.verify/v1 contract: another server checks an app's API token. |
+| [`billing/v1`](https://pocketone.dev/docs/reference/go/billing/v1) | Package billingv1 is the billing/v1 contract: selling subscriptions and one-time purchases from an app, whatever processor takes the money. |
 | [`bulkmail/v1`](https://pocketone.dev/docs/reference/go/bulkmail/v1) | Package bulkmailv1 is the bulkmail/v1 contract: campaigns to many recipients, sent at a safe pace. |
 | [`cache/clear/v1`](https://pocketone.dev/docs/reference/go/cache/clear/v1) | Package clearv1 is the cache.clear/v1 contract: empty an app's cache buckets from outside the app's code, so its admins (the dashboard, `pocketone remote cache clear`, an agent) can drop what cache/v1 keeps for it after a change that left stale entries behind. |
 | [`cache/v1`](https://pocketone.dev/docs/reference/go/cache/v1) | Package cachev1 is the cache/v1 contract: named buckets of bytes an app keeps for a while, so extensions and apps can remember what was expensive to compute. |
@@ -4804,6 +4805,7 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 | [`mail/suppression/v1`](https://pocketone.dev/docs/reference/go/mail/suppression/v1) | Package suppressionv1 is the mail.suppression/v1 contract: addresses an app must not send bulk mail to (unsubscribed, bounced, complained), and the unsubscribe link every bulk message carries. |
 | [`mcp/v1`](https://pocketone.dev/docs/reference/go/mcp/v1) | Package mcpv1 is the mcp/v1 contract: the app's Model Context Protocol endpoint, so agents (a Claude connector, Claude Code, any Streamable HTTP client) can work with it. |
 | [`oauth/v1`](https://pocketone.dev/docs/reference/go/oauth/v1) | Package oauthv1 is the oauth/v1 contract: an OAuth 2.1 authorization server for the app (authorization code with PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP clients like Claude can sign in. |
+| [`payments/v1`](https://pocketone.dev/docs/reference/go/payments/v1) | Package paymentsv1 is the payments/v1 contract: what a payment processor (Stripe, Paddle, Creem, ...) does for an app, behind one interface. |
 | [`remote/v1`](https://pocketone.dev/docs/reference/go/remote/v1) | Package remotev1 is the remote/v1 contract: remote control of an app. |
 | [`remote/v1/remoteclient`](https://pocketone.dev/docs/reference/go/remote/v1/remoteclient) | Package remoteclient is remote/v1's CLI client: the remotes a project links (.pocketone/remotes.yaml), saved logins, sign-in (an API token, a password, or OAuth in the browser or with a device code), and an authenticated HTTP client for a remote. |
 | [`restore/v1`](https://pocketone.dev/docs/reference/go/restore/v1) | Package restorev1 is the restore/v1 contract: put an app's data back as it was at a moment. |
@@ -8566,6 +8568,7 @@ The table is generated from each contract's README and every extension's `Contra
 |---|---|---|---|---|---|
 | [`api-tokens.verify/v1`](https://pocketone.dev/docs/contracts/api-tokens.verify/v1) | Another server checks an app's API token: who it acts as and what it may do. | api-tokens |  |  | @benallfree |
 | [`api-tokens/v1`](https://pocketone.dev/docs/contracts/api-tokens/v1) | An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API. | api-tokens |  | deploy, mcp, remotes | @benallfree |
+| [`billing/v1`](https://pocketone.dev/docs/contracts/billing/v1) | Sell subscriptions and one-time purchases from an app: checkout, who bought what, entitlements and item events, whatever processor takes the money. | billing (default) |  |  | @benallfree |
 | [`bulkmail/v1`](https://pocketone.dev/docs/contracts/bulkmail/v1) | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign. | bulkmail |  |  | @benallfree |
 | [`cache.clear/v1`](https://pocketone.dev/docs/contracts/cache.clear/v1) | Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent. | cache (default) |  |  | @benallfree |
 | [`cache/v1`](https://pocketone.dev/docs/contracts/cache/v1) | Named buckets of bytes an app keeps for a while, with limits and eviction; memory, disk or a shared cache behind it. | cache (default) | mothership | pages | @benallfree |
@@ -8580,7 +8583,7 @@ The table is generated from each contract's README and every extension's `Contra
 | [`instance.status/v1`](https://pocketone.dev/docs/contracts/instance.status/v1) | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
 | [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
 | [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
-| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | api-tokens, bulkmail, llm, llm-search | @benallfree |
+| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | api-tokens, billing, bulkmail, llm, llm-search | @benallfree |
 | [`llm.align/v1`](https://pocketone.dev/docs/contracts/llm.align/v1) | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
 | [`llm.chat/v1`](https://pocketone.dev/docs/contracts/llm.chat/v1) | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
 | [`llm.embed/v1`](https://pocketone.dev/docs/contracts/llm.embed/v1) | Turn texts into vectors for search by meaning: texts in, one vector each out. | llm |  | llm-search | @benallfree |
@@ -8597,10 +8600,11 @@ The table is generated from each contract's README and every extension's `Contra
 | [`mail.suppression/v1`](https://pocketone.dev/docs/contracts/mail.suppression/v1) | Addresses an app must not send bulk mail to, and the unsubscribe link every bulk message carries. | bulkmail (default) |  |  | @benallfree |
 | [`mcp/v1`](https://pocketone.dev/docs/contracts/mcp/v1) | The app's MCP endpoint at /mcp, with every provided contract's operations as tools. | mcp (default) |  | wasm | @benallfree |
 | [`oauth/v1`](https://pocketone.dev/docs/contracts/oauth/v1) | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | api-tokens |  | mcp | @benallfree |
+| [`payments/v1`](https://pocketone.dev/docs/contracts/payments/v1) | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. |  |  | billing | @benallfree |
 | [`remote/v1`](https://pocketone.dev/docs/contracts/remote/v1) | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
 | [`restore/v1`](https://pocketone.dev/docs/contracts/restore/v1) | Put an app's data back as it was at a moment: from continuous history, or the latest backup before it. | backups (default), pitr |  |  | @benallfree |
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | bulkmail, llm, mailrelay, pitr, vacuum | @benallfree |
+| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | billing, bulkmail, llm, mailrelay, pitr, vacuum | @benallfree |
 | [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | api-tokens | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
 | [`vacuum/v1`](https://pocketone.dev/docs/contracts/vacuum/v1) | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |
@@ -9616,6 +9620,77 @@ Its own HTTP API under `/api/_c/api-tokens/v1/`, described above. It has no gene
 | [deploy](https://pocketone.dev/docs/extensions/deploy) | works with |
 | [mcp](https://pocketone.dev/docs/extensions/mcp) | works with |
 | [remotes](https://pocketone.dev/docs/extensions/remotes) | works with |
+
+<!-- /contracts:index -->
+
+## License
+
+MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/contracts/billing/v1
+
+# billing/v1
+
+Selling from an app, whatever processor takes the money. The provider keeps who bought what (**items**: a
+subscription, an order or a manual grant, each owned by an auth record), turns processors' webhooks into item changes,
+sums what each owner's active items grant (**entitlements**, such as `instances = 5`), and raises an event after every
+change so the app can react. Processors are [payments/v1](https://pocketone.dev/docs/contracts/payments/v1) providers.
+
+A wire contract ([billing.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/billing/v1/billing.go)) at `/api/_c/billing/v1/`. Products and items are records in the provider's
+collections, edited with PocketBase's records API or the dashboard's Billing page.
+
+## Use
+
+| Operation | HTTP | Who |
+|---|---|---|
+| Checkout | `POST /api/_c/billing/v1/checkout` `{"product": "pro", "quantity": 1}` | anyone; signed out only when the app allows pay-first |
+| Pay | `GET /api/_c/billing/v1/pay?checkout=<id>` | anyone (the page some processors need) |
+| Portal | `POST /api/_c/billing/v1/portal` `{"item": ""}` | the owner, or a superuser |
+| Items | `GET /api/_c/billing/v1/items` | the owner (their own), or a superuser (`?owner=`) |
+| Entitlements | `GET /api/_c/billing/v1/entitlements` | the owner, or a superuser |
+| Cancel, Resume, Quantity, Plan | `POST /api/_c/billing/v1/cancel` (`resume`, `quantity`, `plan`) | the owner, or a superuser |
+| Webhook | `POST /api/_c/billing/v1/webhook?provider=stripe` | the processor (checked by its signature) |
+| Refund, Grant, Revoke, Sync, Reconcile | `POST /api/_c/billing/v1/refund` (`grant`, `revoke`, `sync`, `reconcile`) | superusers (`billing` scope) |
+| Check, Processors | `POST check`, `GET processors` | superusers (`billing:read`) |
+
+A signed-out checkout returns `claim`; keep it in the browser. When the purchase completes, the provider finds the
+owner by the checkout email (or creates one, when the app allows it) and raises `OnGuestPurchase`, where the app sends
+its own claim email.
+
+React to purchases in Go:
+
+```go
+billingv1.OnItemChanged(app).BindFunc(func(e *billingv1.ItemEvent) error {
+	if e.EntitlementsAfter["instances"] != e.EntitlementsBefore["instances"] {
+		// apply the new allowance
+	}
+	return e.Next()
+})
+```
+
+or in `pb_hooks`, with the action hooks every wire contract has (`onBillingCheckout`, `onBillingCancel`, ...).
+
+## Provide
+
+Implement `billingv1.Billing`, provide it with `billingv1.Contract.ProvideDefault(app, impl)`, and declare
+`Implements` and `Requires: extkit.IDs("payments/v1")`. A provider:
+
+- re-reads the subscription or order an event names and writes what it finds, so the order events arrive in, and
+  repeats, never matter; first-time work (a new purchase's handlers) is keyed by the order or checkout, not the event id;
+- lets an owner act only on their own items, and a superuser on anyone's;
+- raises `OnItemChanged` after each item is saved, with the owner's entitlements before and after, and
+  `OnGuestPurchase` once a signed-out purchase's owner is known.
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [billing](https://pocketone.dev/docs/extensions/billing) | provides (default) |
 
 <!-- /contracts:index -->
 
@@ -10770,6 +10845,7 @@ Removes a value. Deleting a name with no value is not an error.
 |---|---|
 | [kv](https://pocketone.dev/docs/extensions/kv/extension) | provides (default) |
 | [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | works with |
+| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
 | [llm](https://pocketone.dev/docs/extensions/llm/extension) | works with |
 | [llm-search](https://pocketone.dev/docs/extensions/llm-search) | works with |
@@ -12989,6 +13065,74 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/contracts/payments/v1
+
+# payments/v1
+
+A payment processor behind one interface: start a hosted checkout, link to the customer portal, read, cancel, resume
+and change a subscription, read an order, ask for a refund, and turn the processor's webhooks into normalized events.
+A provider talks to its processor's API and translates; it keeps no state and knows no users.
+[billing/v1](https://pocketone.dev/docs/contracts/billing/v1) keeps the state and is what apps build against.
+
+A service ([payments.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/payments/v1/payments.go)), keyed by processor name (`stripe`, `paddle`, `creem`). Every installed
+processor provides it, so items bought through one keep renewing while new checkouts go to another (billing's
+settings pick which).
+
+## Use
+
+Apps call [billing/v1](https://pocketone.dev/docs/contracts/billing/v1), not this. An extension that needs one processor directly:
+
+```go
+p, ok := paymentsv1.Contract.Get(app, "stripe")
+sub, err := p.Subscription(ctx, paymentsv1.Ref{Kind: paymentsv1.KindSubscription, ID: "sub_123"})
+```
+
+What every provider promises:
+
+- **Statuses are normalized.** Subscriptions: `trialing`, `active`, `past_due` (retrying a failed payment), `unpaid`
+  (gave up), `paused`, `cancelling` (active until `endsAt`), `ended`. Orders: `paid`, `partially_refunded`,
+  `refunded`, `disputed`.
+- **Events name what they're about; callers re-read it.** Processors don't promise order, and some give a resent
+  event a new id, so billing never applies an event's payload: it reads the subscription or order again.
+- **Checkout is a URL or a page.** `Checkout` returns `url`, or `page` (HTML) when the processor's checkout has to run
+  on a page of the app's (Paddle.js); billing serves it at `/api/_c/billing/v1/pay`.
+- **"Resume" undoes a scheduled cancel.** Pausing isn't an operation; `paused` is a status you read.
+- **Changes say how to prorate:** `now`, `next_period` or `none`.
+- **Refunds are requests.** `pending` until the processor approves; the item changes when its event arrives.
+- What a processor can't do is `ErrUnsupported` (Creem refunds only in full); a processor without keys is
+  `ErrNotConfigured`.
+- Money is minor units plus an ISO currency, as the processor reports it. Tax, invoices and receipts stay with the
+  processor.
+
+## Provide
+
+Implement `paymentsv1.Processor` (its `Name()` is the key) and provide it in `Register`:
+
+```go
+paymentsv1.Contract.Provide(app, &stripe{app: app})
+```
+
+Declare `Implements: extkit.IDs("payments/v1")`. Keep the processor's keys and mode in a
+[settings/v1](https://pocketone.dev/docs/contracts/settings/v1) section with `Group: "billing"` and `Fields`, so it shows on the Billing
+page with no JS of your own. Test `ParseWebhook` against webhooks recorded from the processor's sandbox.
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
+
+<!-- /contracts:index -->
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/contracts/remote/v1
 
 # remote/v1
@@ -13273,6 +13417,11 @@ settingsv1.Add(app, mySection{}) // Info, Get, Save; Test too if the settings ca
 
 and declares `WorksWith: extkit.IDs("settings/v1")`.
 
+Give the section's `Info` `Fields` (key, label, type `text`, `secret`, `bool`, `number`, `select`, `url` or
+`readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. `Group` puts it on another
+extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it shows under
+Settings → Extensions. A section without fields brings its own UI.
+
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
 `settingsv1.Sections(app)`.
 
@@ -13345,6 +13494,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | Extension | |
 |---|---|
 | [settings](https://pocketone.dev/docs/extensions/settings) | provides (default) |
+| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
 | [llm](https://pocketone.dev/docs/extensions/llm/extension) | works with |
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | works with |
@@ -13942,6 +14092,7 @@ Accounts, quotas and billing, for running PocketBase as a service.
 
 | Extension | What it does |
 |---|---|
+| [Billing](https://pocketone.dev/docs/extensions/billing) | Sell subscriptions and one-time purchases through any payment processor: products, checkout, webhooks, entitlements and a Billing page in the dashboard. |
 | [Lemon Squeezy Adapter](https://pocketone.dev/docs/extensions/tenant-billing-ls) | Planned. Lemon Squeezy as the billing provider. |
 | [Multitenant](https://pocketone.dev/docs/extensions/tenants) | Planned. Accounts that own instances: quotas, owner logins, tokens and an API. |
 | [Multitenant Billing](https://pocketone.dev/docs/extensions/tenant-billing) | Planned. Plans, quotas and the billing provider hook for Multitenant. |
@@ -23465,6 +23616,129 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/extensions/billing
+
+# Billing
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+Billing lets an app sell. You list products, each with a price at your payment processor and what it grants (`instances: 1`,
+`seats: 5`). Signed-in users, or visitors when pay-first is on, check out. Billing keeps every subscription and order
+in step with the processor, and your code asks one question: what does this owner have?
+
+Processors are separate extensions that provide [payments/v1](https://pocketone.dev/docs/contracts/payments/v1), such as Stripe,
+Paddle or Creem. Several can be installed at once; one takes new checkouts, and the others keep renewing what was
+bought through them.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+```go
+extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
+```
+
+The module is `pocketone.dev/ext/billing`. It adds four collections: `_billing_products`, `_billing_items` (one per
+subscription, order or manual grant), `_billing_events` (every webhook) and `_billing_checkouts`.
+
+## Configure
+
+Open **Billing → Settings** in the dashboard. Each processor's own settings section is on the same page.
+
+| Setting | What it does |
+|---|---|
+| Checkout processor | Which installed processor takes new checkouts. Leave it empty when only one is installed. |
+| Owner collection | The auth collection whose records buy (`users`). |
+| Signed-out checkout (pay first) | Visitors can buy before they have an account. The purchase goes to the owner with the checkout email, matched without regard to case. |
+| Create an account for a new buyer | With pay first, a buyer with no account gets one; the checkout returns a claim token for your app's welcome email. |
+| Success URL, Cancel URL | Where the processor sends buyers back. Both default to the Application URL. |
+| Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
+| API URL | The base of webhook and checkout-page URLs when the Application URL doesn't reach this app's API. |
+| Reconcile daily | Re-reads every item that hasn't ended from its processor at 04:17 UTC and fixes anything that drifted. |
+
+Copy each processor's webhook URL from the settings page into the processor's dashboard.
+
+Products live in `_billing_products`. Add them under **Billing → Products**. `prices` maps a processor to its price
+id (`{"stripe": "price_123"}`), and `grants` lists what one unit grants (`{"instances": 1}`). **Check prices** asks
+each processor whether the price exists and matches the product's kind.
+
+## Use
+
+The [billing/v1](https://pocketone.dev/docs/contracts/billing/v1) contract is the API. From the app's own pages:
+
+```js
+// signed in: start a checkout and send the browser to its URL
+const { url } = await pb.send("/api/_c/billing/v1/checkout", { method: "POST", body: { product: "pro", quantity: 2 } });
+location.href = url;
+
+// what the signed-in user has
+const { totals } = await pb.send(`/api/_c/billing/v1/entitlements?collection=users&owner=${pb.authStore.record.id}`);
+// totals.instances === 2
+```
+
+Owners manage their own subscriptions with `portal`, `cancel`, `resume`, `quantity` and `plan`. Superusers can also
+`refund`, `grant`, `revoke`, `sync` and `reconcile`. In Go, `billing.For(app).Entitlements(collection, owner)` gives
+the same totals, and `billingv1.OnItemChanged(app)` fires after any item changes, with the entitlements before and
+after, so you can provision or tear down what was paid for.
+
+A webhook never trusts its payload. Billing reads the subscription or order back from the processor and writes what
+it finds. Webhooks can arrive twice or out of order and the result is the same.
+
+In the dashboard, **Billing** shows recent changes and webhook errors. Each customer page lists their entitlements
+and items, with actions (cancel, resume, change quantity, sync, refund) and manual grants for comps and support.
+
+## Integrations
+
+| Extension | How they fit |
+|---|---|
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Billing's settings, and every processor's, are settings/v1 sections on the Billing → Settings page. |
+| [KV](https://pocketone.dev/docs/extensions/kv/extension) | The settings are stored in the key-value store. |
+| [Contracts](https://pocketone.dev/docs/contracts) | billing/v1 is what apps call; payments/v1 is what processors provide. |
+
+## Example
+
+```go
+// Command example runs one PocketOne app with billing: a Billing page in the dashboard, two products, and a demo
+// payment processor (demo.go) whose checkout page has a Pay button, so the whole flow runs with no account anywhere.
+//
+//	go run ./example serve
+//
+// Then, as user@example.com (an app user), POST /api/_c/billing/v1/checkout {"product": "pro", "quantity": 2},
+// open the URL it returns, press Pay, and see the item and its entitlements on Billing → Customers.
+//
+// Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	"pocketone.dev/ext/billing"
+	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/settings"
+)
+
+func main() {
+	app := pocketbase.New()
+	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), demoProcessor{}}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	seedProducts(app)
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/extensions/tenant-billing-ls
 
 # Lemon Squeezy Adapter
@@ -24493,6 +24767,1075 @@ type Verifier interface {
 ```
 
 Verifier checks an app's API tokens for another server.
+
+
+---
+
+Source: https://pocketone.dev/docs/reference/go/billing/v1
+
+# billingv1
+
+```go
+import billingv1 "pocketone.dev/ext/contracts/billing/v1"
+```
+
+Package billingv1 is the billing/v1 contract: selling subscriptions and one-time purchases from an app, whatever processor takes the money. The provider (ext/billing) keeps who bought what (items), turns processors' webhooks into item changes, sums what each owner's items grant (entitlements), and raises [OnItemChanged](#onitemchanged) so the app reacts. Processors are payments/v1 providers (ext/stripe, ext/paddle, ext/creem).
+
+Products and items are records in the provider's collections (edited with PocketBase's records API, or the Billing page in the dashboard); this contract runs the actions around them.
+
+A wire contract at /api/\_c/billing/v1. Operations a customer calls (checkout, portal, their own items) are public: the provider lets a signed-in owner act on their own items and a superuser act on anyone's. The webhook is public and checked by its processor's signature.
+
+Source: [`ext/contracts/billing/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/billing/v1).
+
+## Constants
+
+<a id="kindsubscription"></a><a id="kindorder"></a><a id="kindmanual"></a>
+
+```go
+const (
+	KindSubscription = "subscription"
+	KindOrder        = "order"
+	KindManual       = "manual"
+)
+```
+
+Item kinds.
+
+## Variables
+
+<a id="contract"></a>
+
+```go
+var Contract = extkit.NewContract[Billing]("billing/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+```
+
+Contract is billing/v1.
+
+<a id="errnotowner"></a>
+
+```go
+var ErrNotOwner = &extkit.Error{Code: "not_owner", Message: "that item isn't yours", Status: 403}
+```
+
+ErrNotOwner: the caller isn't the item's owner (or a superuser).
+
+<a id="errsignin"></a>
+
+```go
+var ErrSignIn = &extkit.Error{Code: "sign_in", Message: "sign in to buy", Status: 401}
+```
+
+ErrSignIn: signed-out checkout is off on this app.
+
+<a id="errunknownproduct"></a>
+
+```go
+var ErrUnknownProduct = &extkit.Error{Code: "unknown_product", Message: "no such product for sale", Status: 404}
+```
+
+ErrUnknownProduct: no product with that key, or not sold through the checkout processor.
+
+<a id="w"></a>
+
+```go
+var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[Billing]) Billing {
+	return &guardBilling{inner, g}
+},
+	extkit.Op[Billing]{
+		Name:   "checkout",
+		Desc:   "Starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the app allows it: the purchase finds or creates the owner by the checkout email, and Claim lets the browser claim it.",
+		Method: "POST",
+		Path:   "checkout",
+		Scope:  "public",
+		In:     reflect.TypeOf(CheckoutInput{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in CheckoutInput
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Checkout(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "pay",
+		Desc:   "Serves the checkout page for processors whose checkout must run on a page of the app's.",
+		Method: "GET",
+		Path:   "pay",
+		Scope:  "public",
+		In:     reflect.TypeOf(PayInput{}),
+		Out:    extkit.OutRaw,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in PayInput
+			if err := extkit.DecodeQuery(req.Query, &in); err != nil {
+				return nil, err
+			}
+			return impl.Pay(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "portal",
+		Desc:   "Links an owner to their processor's customer portal (cards, invoices), for one item or their latest.",
+		Method: "POST",
+		Path:   "portal",
+		Scope:  "public",
+		In:     reflect.TypeOf(PortalInput{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in PortalInput
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Portal(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "items",
+		Desc:   "Lists an owner's items: the caller's own, or anyone's for a superuser.",
+		Method: "GET",
+		Path:   "items",
+		Scope:  "public",
+		In:     reflect.TypeOf(OwnerRef{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in OwnerRef
+			if err := extkit.DecodeQuery(req.Query, &in); err != nil {
+				return nil, err
+			}
+			return impl.Items(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "entitlements",
+		Desc:   "Sums what an owner's active items grant (instances = 5), with the items each unit comes from.",
+		Method: "GET",
+		Path:   "entitlements",
+		Scope:  "public",
+		In:     reflect.TypeOf(OwnerRef{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in OwnerRef
+			if err := extkit.DecodeQuery(req.Query, &in); err != nil {
+				return nil, err
+			}
+			return impl.Entitlements(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "cancel",
+		Desc:   "Cancels a subscription now or at the end of its paid period.",
+		Method: "POST",
+		Path:   "cancel",
+		Scope:  "public",
+		In:     reflect.TypeOf(CancelInput{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in CancelInput
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Cancel(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "resume",
+		Desc:   "Undoes a cancel scheduled for the end of the period.",
+		Method: "POST",
+		Path:   "resume",
+		Scope:  "public",
+		In:     reflect.TypeOf(ItemRef{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in ItemRef
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Resume(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "quantity",
+		Desc:   "Changes how many units a subscription bills for.",
+		Method: "POST",
+		Path:   "quantity",
+		Scope:  "public",
+		In:     reflect.TypeOf(QuantityInput{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in QuantityInput
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Quantity(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "plan",
+		Desc:   "Moves a subscription to another product.",
+		Method: "POST",
+		Path:   "plan",
+		Scope:  "public",
+		In:     reflect.TypeOf(PlanInput{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in PlanInput
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Plan(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "webhook",
+		Desc:   "Takes a processor's webhook call (?provider=stripe). Point each processor's webhook here.",
+		Method: "POST",
+		Path:   "webhook",
+		Scope:  "public",
+		RawIn:  true,
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			in := extkit.RawIn{Query: req.Query, Body: req.Body, ContentType: req.ContentType, Header: req.Header}
+			return impl.Webhook(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "refund",
+		Desc:   "Asks the item's processor to refund it (in full, or Amount). The item changes when the refund arrives.",
+		Method: "POST",
+		Path:   "refund",
+		In:     reflect.TypeOf(RefundInput{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in RefundInput
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Refund(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "grant",
+		Desc:   "Gives an owner a manual item: units of a product with no processor (comps, migrations, support).",
+		Method: "POST",
+		Path:   "grant",
+		In:     reflect.TypeOf(GrantInput{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in GrantInput
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Grant(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "revoke",
+		Desc:   "Ends a manual item.",
+		Method: "POST",
+		Path:   "revoke",
+		In:     reflect.TypeOf(ItemRef{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in ItemRef
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Revoke(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "sync",
+		Desc:   "Re-reads one item from its processor and writes what it finds.",
+		Method: "POST",
+		Path:   "sync",
+		In:     reflect.TypeOf(ItemRef{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in ItemRef
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Sync(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "reconcile",
+		Desc:   "Re-reads every item that hasn't ended from its processor; DryRun reports what would change.",
+		Method: "POST",
+		Path:   "reconcile",
+		In:     reflect.TypeOf(ReconcileInput{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in ReconcileInput
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Reconcile(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "check",
+		Desc:   "Looks up a product's price at each processor it names, so an admin can check the ids.",
+		Method: "POST",
+		Path:   "check",
+		Scope:  "billing:read",
+		In:     reflect.TypeOf(ProductRef{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in ProductRef
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Check(ctx, a, in)
+		},
+	},
+	extkit.Op[Billing]{
+		Name:   "processors",
+		Desc:   "Lists the installed payment processors: which takes checkouts, whether each is set up, and the webhook URL to give it.",
+		Method: "GET",
+		Path:   "processors",
+		Scope:  "billing:read",
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			return impl.Processors(ctx, a)
+		},
+	},
+)
+```
+
+W is billing/v1's wire side: routes at /api/\_c/billing/v1/\<op>, action hooks, MCP tools and the client.
+
+## Functions
+
+### OnCancel
+
+```go
+func OnCancel(owner any, fn func(e *extkit.CallEvent, in *CancelInput) error)
+```
+
+OnCancel binds fn to cancel calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnCheck
+
+```go
+func OnCheck(owner any, fn func(e *extkit.CallEvent, in *ProductRef) error)
+```
+
+OnCheck binds fn to check calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnCheckout
+
+```go
+func OnCheckout(owner any, fn func(e *extkit.CallEvent, in *CheckoutInput) error)
+```
+
+OnCheckout binds fn to checkout calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnEntitlements
+
+```go
+func OnEntitlements(owner any, fn func(e *extkit.CallEvent, in *OwnerRef) error)
+```
+
+OnEntitlements binds fn to entitlements calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnGrant
+
+```go
+func OnGrant(owner any, fn func(e *extkit.CallEvent, in *GrantInput) error)
+```
+
+OnGrant binds fn to grant calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnGuestPurchase
+
+```go
+func OnGuestPurchase(app core.App) *hook.Hook[*GuestEvent]
+```
+
+OnGuestPurchase is the hook a signed-out purchase goes through once its owner is known.
+
+### OnItemChanged
+
+```go
+func OnItemChanged(app core.App) *hook.Hook[*ItemEvent]
+```
+
+OnItemChanged is the hook every item change goes through, after it's saved.
+
+### OnItems
+
+```go
+func OnItems(owner any, fn func(e *extkit.CallEvent, in *OwnerRef) error)
+```
+
+OnItems binds fn to items calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnPay
+
+```go
+func OnPay(owner any, fn func(e *extkit.CallEvent, in *PayInput) error)
+```
+
+OnPay binds fn to pay calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnPlan
+
+```go
+func OnPlan(owner any, fn func(e *extkit.CallEvent, in *PlanInput) error)
+```
+
+OnPlan binds fn to plan calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnPortal
+
+```go
+func OnPortal(owner any, fn func(e *extkit.CallEvent, in *PortalInput) error)
+```
+
+OnPortal binds fn to portal calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnProcessors
+
+```go
+func OnProcessors(owner any, fn func(e *extkit.CallEvent) error)
+```
+
+OnProcessors binds fn to processors calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
+
+### OnQuantity
+
+```go
+func OnQuantity(owner any, fn func(e *extkit.CallEvent, in *QuantityInput) error)
+```
+
+OnQuantity binds fn to quantity calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnReconcile
+
+```go
+func OnReconcile(owner any, fn func(e *extkit.CallEvent, in *ReconcileInput) error)
+```
+
+OnReconcile binds fn to reconcile calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnRefund
+
+```go
+func OnRefund(owner any, fn func(e *extkit.CallEvent, in *RefundInput) error)
+```
+
+OnRefund binds fn to refund calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnResume
+
+```go
+func OnResume(owner any, fn func(e *extkit.CallEvent, in *ItemRef) error)
+```
+
+OnResume binds fn to resume calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnRevoke
+
+```go
+func OnRevoke(owner any, fn func(e *extkit.CallEvent, in *ItemRef) error)
+```
+
+OnRevoke binds fn to revoke calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnSync
+
+```go
+func OnSync(owner any, fn func(e *extkit.CallEvent, in *ItemRef) error)
+```
+
+OnSync binds fn to sync calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnWebhook
+
+```go
+func OnWebhook(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error)
+```
+
+OnWebhook binds fn to webhook calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+## Types
+
+### Ack
+
+```go
+type Ack struct {
+	Applied int `json:"applied"` // items written
+}
+```
+
+Ack is a webhook receipt.
+
+### Billing
+
+```go
+type Billing interface {
+	// Checkout starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the
+	// app allows it: the purchase finds or creates the owner by the checkout email, and Claim lets the browser claim it.
+	//
+	//op: POST checkout scope=public
+	Checkout(ctx context.Context, a extkit.Auth, in CheckoutInput) (CheckoutResult, error)
+
+	// Pay serves the checkout page for processors whose checkout must run on a page of the app's.
+	//
+	//op: GET pay scope=public
+	Pay(ctx context.Context, a extkit.Auth, in PayInput) (extkit.RawOut, error)
+
+	// Portal links an owner to their processor's customer portal (cards, invoices), for one item or their latest.
+	//
+	//op: POST portal scope=public
+	Portal(ctx context.Context, a extkit.Auth, in PortalInput) (Link, error)
+
+	// Items lists an owner's items: the caller's own, or anyone's for a superuser.
+	//
+	//op: GET items scope=public
+	Items(ctx context.Context, a extkit.Auth, in OwnerRef) (ItemList, error)
+
+	// Entitlements sums what an owner's active items grant (instances = 5), with the items each unit comes from.
+	//
+	//op: GET entitlements scope=public
+	Entitlements(ctx context.Context, a extkit.Auth, in OwnerRef) (Entitlements, error)
+
+	// Cancel cancels a subscription now or at the end of its paid period.
+	//
+	//op: POST cancel scope=public
+	Cancel(ctx context.Context, a extkit.Auth, in CancelInput) (Item, error)
+
+	// Resume undoes a cancel scheduled for the end of the period.
+	//
+	//op: POST resume scope=public
+	Resume(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
+
+	// Quantity changes how many units a subscription bills for.
+	//
+	//op: POST quantity scope=public
+	Quantity(ctx context.Context, a extkit.Auth, in QuantityInput) (Item, error)
+
+	// Plan moves a subscription to another product.
+	//
+	//op: POST plan scope=public
+	Plan(ctx context.Context, a extkit.Auth, in PlanInput) (Item, error)
+
+	// Webhook takes a processor's webhook call (?provider=stripe). Point each processor's webhook here.
+	//
+	//op: POST webhook scope=public
+	Webhook(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Ack, error)
+
+	// Refund asks the item's processor to refund it (in full, or Amount). The item changes when the refund arrives.
+	//
+	//op: POST refund
+	Refund(ctx context.Context, a extkit.Auth, in RefundInput) (RefundResult, error)
+
+	// Grant gives an owner a manual item: units of a product with no processor (comps, migrations, support).
+	//
+	//op: POST grant
+	Grant(ctx context.Context, a extkit.Auth, in GrantInput) (Item, error)
+
+	// Revoke ends a manual item.
+	//
+	//op: POST revoke
+	Revoke(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
+
+	// Sync re-reads one item from its processor and writes what it finds.
+	//
+	//op: POST sync
+	Sync(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
+
+	// Reconcile re-reads every item that hasn't ended from its processor; DryRun reports what would change.
+	//
+	//op: POST reconcile
+	Reconcile(ctx context.Context, a extkit.Auth, in ReconcileInput) (ReconcileResult, error)
+
+	// Check looks up a product's price at each processor it names, so an admin can check the ids.
+	//
+	//op: POST check scope=billing:read
+	Check(ctx context.Context, a extkit.Auth, in ProductRef) (CheckResult, error)
+
+	// Processors lists the installed payment processors: which takes checkouts, whether each is set up, and the
+	// webhook URL to give it.
+	//
+	//op: GET processors scope=billing:read
+	Processors(ctx context.Context, a extkit.Auth) (ProcessorList, error)
+}
+```
+
+Billing sells an app's products and keeps track of who bought what.
+
+### CancelInput
+
+```go
+type CancelInput struct {
+	Item        string `json:"item"`
+	AtPeriodEnd bool   `json:"atPeriodEnd"`
+}
+```
+
+CancelInput cancels a subscription.
+
+### CheckResult
+
+```go
+type CheckResult struct {
+	Prices []PriceCheck `json:"prices"`
+}
+```
+
+CheckResult is a product's price at each processor it names.
+
+### CheckoutInput
+
+```go
+type CheckoutInput struct {
+	Product    string `json:"product"`              // a product key (`_billing_products`)
+	Quantity   int    `json:"quantity,omitempty"`   // 0 means 1
+	Email      string `json:"email,omitempty"`      // signed out: prefill
+	Discount   string `json:"discount,omitempty"`   // a discount or promotion code
+	SuccessURL string `json:"successUrl,omitempty"` // default: billing's setting
+	CancelURL  string `json:"cancelUrl,omitempty"`  // default: billing's setting
+}
+```
+
+CheckoutInput starts a purchase.
+
+### CheckoutResult
+
+```go
+type CheckoutResult struct {
+	URL       string `json:"url"`
+	Processor string `json:"processor"`
+	Claim     string `json:"claim,omitempty"` // signed out: keep it in the browser to claim the purchase
+}
+```
+
+CheckoutResult is where to send the buyer.
+
+### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is billing/v1 over HTTP, for the CLI and other apps. It implements Billing; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+
+### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls billing/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+### Client.Cancel
+
+```go
+func (c *Client) Cancel(ctx context.Context, _ extkit.Auth, in CancelInput) (Item, error)
+```
+
+### Client.Check
+
+```go
+func (c *Client) Check(ctx context.Context, _ extkit.Auth, in ProductRef) (CheckResult, error)
+```
+
+### Client.Checkout
+
+```go
+func (c *Client) Checkout(ctx context.Context, _ extkit.Auth, in CheckoutInput) (CheckoutResult, error)
+```
+
+### Client.Entitlements
+
+```go
+func (c *Client) Entitlements(ctx context.Context, _ extkit.Auth, in OwnerRef) (Entitlements, error)
+```
+
+### Client.Grant
+
+```go
+func (c *Client) Grant(ctx context.Context, _ extkit.Auth, in GrantInput) (Item, error)
+```
+
+### Client.Items
+
+```go
+func (c *Client) Items(ctx context.Context, _ extkit.Auth, in OwnerRef) (ItemList, error)
+```
+
+### Client.Pay
+
+```go
+func (c *Client) Pay(ctx context.Context, _ extkit.Auth, in PayInput) (extkit.RawOut, error)
+```
+
+### Client.Plan
+
+```go
+func (c *Client) Plan(ctx context.Context, _ extkit.Auth, in PlanInput) (Item, error)
+```
+
+### Client.Portal
+
+```go
+func (c *Client) Portal(ctx context.Context, _ extkit.Auth, in PortalInput) (Link, error)
+```
+
+### Client.Processors
+
+```go
+func (c *Client) Processors(ctx context.Context, _ extkit.Auth) (ProcessorList, error)
+```
+
+### Client.Quantity
+
+```go
+func (c *Client) Quantity(ctx context.Context, _ extkit.Auth, in QuantityInput) (Item, error)
+```
+
+### Client.Reconcile
+
+```go
+func (c *Client) Reconcile(ctx context.Context, _ extkit.Auth, in ReconcileInput) (ReconcileResult, error)
+```
+
+### Client.Refund
+
+```go
+func (c *Client) Refund(ctx context.Context, _ extkit.Auth, in RefundInput) (RefundResult, error)
+```
+
+### Client.Resume
+
+```go
+func (c *Client) Resume(ctx context.Context, _ extkit.Auth, in ItemRef) (Item, error)
+```
+
+### Client.Revoke
+
+```go
+func (c *Client) Revoke(ctx context.Context, _ extkit.Auth, in ItemRef) (Item, error)
+```
+
+### Client.Sync
+
+```go
+func (c *Client) Sync(ctx context.Context, _ extkit.Auth, in ItemRef) (Item, error)
+```
+
+### Client.Webhook
+
+```go
+func (c *Client) Webhook(ctx context.Context, _ extkit.Auth, in extkit.RawIn) (Ack, error)
+```
+
+### EntitlementPart
+
+```go
+type EntitlementPart struct {
+	Name   string `json:"name"`
+	Amount int    `json:"amount"`
+	Item   string `json:"item"`
+}
+```
+
+EntitlementPart is one item's share of one entitlement.
+
+### Entitlements
+
+```go
+type Entitlements struct {
+	Totals  map[string]int    `json:"totals"`  // instances: 5
+	Sources []EntitlementPart `json:"sources"` // where each total comes from
+}
+```
+
+Entitlements is what an owner's active items grant.
+
+### GrantInput
+
+```go
+type GrantInput struct {
+	OwnerCollection string     `json:"ownerCollection,omitempty"`
+	Owner           string     `json:"owner"`
+	Product         string     `json:"product"`
+	Quantity        int        `json:"quantity"`
+	EndsAt          *time.Time `json:"endsAt,omitempty"`
+	Note            string     `json:"note,omitempty"`
+}
+```
+
+GrantInput gives an owner a manual item.
+
+### GuestEvent
+
+```go
+type GuestEvent struct {
+	hook.Event
+	App      core.App
+	Item     Item
+	Checkout string // the checkout's id (its record in the provider's checkouts), whose claim the browser holds
+	Email    string // the checkout email
+	Created  bool   // the owner was created for this purchase
+}
+```
+
+GuestEvent is raised when a signed-out purchase found or created its owner, so the app can send its claim email.
+
+### Item
+
+```go
+type Item struct {
+	ID              string     `json:"id"`
+	OwnerCollection string     `json:"ownerCollection"`
+	Owner           string     `json:"owner"`
+	Processor       string     `json:"processor"` // payments/v1 key; "" for manual
+	Kind            string     `json:"kind"`      // KindSubscription, KindOrder, KindManual
+	ExternalID      string     `json:"externalId"`
+	Customer        string     `json:"customer,omitempty"` // the processor's customer id
+	Product         string     `json:"product"`
+	Quantity        int        `json:"quantity"`
+	Status          string     `json:"status"` // payments/v1's statuses; manual: active or ended
+	Active          bool       `json:"active"` // counts toward entitlements now
+	RenewsAt        *time.Time `json:"renewsAt,omitempty"`
+	EndsAt          *time.Time `json:"endsAt,omitempty"`
+	Note            string     `json:"note,omitempty"`
+	Created         time.Time  `json:"created"`
+	Updated         time.Time  `json:"updated"`
+}
+```
+
+Item is one subscription, order or manual grant.
+
+### ItemChange
+
+```go
+type ItemChange struct {
+	Item   string `json:"item"`
+	Before string `json:"before"` // status quantity
+	After  string `json:"after"`
+}
+```
+
+ItemChange is one item a reconcile changed (or would).
+
+### ItemEvent
+
+```go
+type ItemEvent struct {
+	hook.Event
+	App                core.App
+	Before             *Item          // nil for a new item
+	After              Item           //
+	EntitlementsBefore map[string]int // the owner's totals before and after
+	EntitlementsAfter  map[string]int //
+	Source             string         // webhook, action, grant, reconcile
+	EventKind          string         // payments/v1 event kind, for a webhook
+}
+```
+
+ItemEvent is raised after an item is written: a webhook, an action, a grant, a reconcile.
+
+### ItemList
+
+```go
+type ItemList struct {
+	Items []Item `json:"items"`
+}
+```
+
+ItemList is an owner's items, newest first.
+
+### ItemRef
+
+```go
+type ItemRef struct {
+	Item string `json:"item"`
+}
+```
+
+ItemRef names an item (its record id).
+
+### Link
+
+```go
+type Link struct {
+	URL string `json:"url"`
+}
+```
+
+Link is a URL.
+
+### OwnerRef
+
+```go
+type OwnerRef struct {
+	Collection string `json:"collection,omitempty"`
+	Owner      string `json:"owner,omitempty"`
+}
+```
+
+OwnerRef names an owner (an auth record); empty means the caller.
+
+### PayInput
+
+```go
+type PayInput struct {
+	Checkout string `json:"checkout"`
+}
+```
+
+PayInput names a checkout whose page to serve.
+
+### PlanInput
+
+```go
+type PlanInput struct {
+	Item      string `json:"item"`
+	Product   string `json:"product"`
+	Proration string `json:"proration,omitempty"`
+}
+```
+
+PlanInput moves a subscription to another product.
+
+### PortalInput
+
+```go
+type PortalInput struct {
+	Item      string `json:"item,omitempty"`
+	ReturnURL string `json:"returnUrl,omitempty"`
+}
+```
+
+PortalInput picks the item whose customer portal to open ("" = the owner's latest).
+
+### PriceCheck
+
+```go
+type PriceCheck struct {
+	Processor string `json:"processor"`
+	Price     string `json:"price"`
+	OK        bool   `json:"ok"`
+	Name      string `json:"name,omitempty"`
+	Recurring bool   `json:"recurring"`
+	Amount    int64  `json:"amount"`
+	Currency  string `json:"currency,omitempty"`
+	Message   string `json:"message,omitempty"`
+}
+```
+
+PriceCheck is one processor's answer.
+
+### ProcessorInfo
+
+```go
+type ProcessorInfo struct {
+	Name             string `json:"name"`
+	Title            string `json:"title"`
+	MerchantOfRecord bool   `json:"merchantOfRecord"`
+	Sandbox          bool   `json:"sandbox"`
+	Configured       bool   `json:"configured"`
+	WebhookURL       string `json:"webhookUrl"`
+}
+```
+
+ProcessorInfo is one installed processor.
+
+### ProcessorList
+
+```go
+type ProcessorList struct {
+	Checkout   string          `json:"checkout"` // the one that takes new checkouts
+	Processors []ProcessorInfo `json:"processors"`
+}
+```
+
+ProcessorList is the installed payment processors.
+
+### ProductRef
+
+```go
+type ProductRef struct {
+	Product string `json:"product"`
+}
+```
+
+ProductRef names a product key.
+
+### QuantityInput
+
+```go
+type QuantityInput struct {
+	Item      string `json:"item"`
+	Quantity  int    `json:"quantity"`
+	Proration string `json:"proration,omitempty"` // payments/v1's; default: billing's setting
+}
+```
+
+QuantityInput changes a subscription's quantity.
+
+### ReconcileErr
+
+```go
+type ReconcileErr struct {
+	Item  string `json:"item"`
+	Error string `json:"error"`
+}
+```
+
+ReconcileErr is an item a reconcile couldn't read.
+
+### ReconcileInput
+
+```go
+type ReconcileInput struct {
+	DryRun bool `json:"dryRun"`
+}
+```
+
+ReconcileInput runs a reconcile.
+
+### ReconcileResult
+
+```go
+type ReconcileResult struct {
+	Checked int            `json:"checked"`
+	Changed []ItemChange   `json:"changed"`
+	Errors  []ReconcileErr `json:"errors,omitempty"`
+}
+```
+
+ReconcileResult is what a reconcile found.
+
+### RefundInput
+
+```go
+type RefundInput struct {
+	Item     string `json:"item"`
+	Amount   int64  `json:"amount,omitempty"` // minor units; 0 = in full
+	Currency string `json:"currency,omitempty"`
+	Reason   string `json:"reason,omitempty"`
+}
+```
+
+RefundInput refunds an item.
+
+### RefundResult
+
+```go
+type RefundResult struct {
+	ID     string `json:"id"`
+	Status string `json:"status"` // pending (the processor approves it later) or done
+}
+```
+
+RefundResult is the refund's state at the processor.
 
 
 ---
@@ -32609,6 +33952,436 @@ Server is the app's authorization server, as other extensions (ext/mcp) use it. 
 
 ---
 
+Source: https://pocketone.dev/docs/reference/go/payments/v1
+
+# paymentsv1
+
+```go
+import paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
+```
+
+Package paymentsv1 is the payments/v1 contract: what a payment processor (Stripe, Paddle, Creem, ...) does for an app, behind one interface. A provider talks to its processor's API and translates; it keeps no state and knows no users. billing/v1 (ext/billing) keeps the state: who bought what, entitlements, events.
+
+Keyed by processor name ("stripe", "paddle", "creem"): every installed processor provides it, so items bought through one keep working while new checkouts go to another. billing/v1's settings pick the one that takes checkouts.
+
+Source: [`ext/contracts/payments/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/payments/v1).
+
+## Constants
+
+<a id="kindsubscription"></a><a id="kindorder"></a><a id="kindcustomer"></a>
+
+```go
+const (
+	KindSubscription = "subscription"
+	KindOrder        = "order"
+	KindCustomer     = "customer"
+)
+```
+
+Kinds of things a processor sells or knows.
+
+<a id="trialing"></a><a id="active"></a><a id="pastdue"></a><a id="unpaid"></a><a id="paused"></a><a id="cancelling"></a><a id="ended"></a>
+
+```go
+const (
+	Trialing   = "trialing"
+	Active     = "active"
+	PastDue    = "past_due"   // a payment failed; the processor is retrying
+	Unpaid     = "unpaid"     // the processor gave up retrying; not active
+	Paused     = "paused"     // paused at the processor; not active
+	Cancelling = "cancelling" // active until EndsAt, then ends
+	Ended      = "ended"
+)
+```
+
+Subscription statuses, normalized.
+
+<a id="paid"></a><a id="partiallyrefunded"></a><a id="refunded"></a><a id="disputed"></a>
+
+```go
+const (
+	Paid              = "paid"
+	PartiallyRefunded = "partially_refunded"
+	Refunded          = "refunded"
+	Disputed          = "disputed"
+)
+```
+
+Order statuses, normalized.
+
+<a id="checkoutcompleted"></a><a id="subscriptionchanged"></a><a id="paymentsucceeded"></a><a id="paymentfailed"></a><a id="orderrefunded"></a><a id="disputeopened"></a><a id="disputeclosed"></a>
+
+```go
+const (
+	CheckoutCompleted   = "checkout.completed"
+	SubscriptionChanged = "subscription.changed"
+	PaymentSucceeded    = "payment.succeeded"
+	PaymentFailed       = "payment.failed"
+	OrderRefunded       = "order.refunded"
+	DisputeOpened       = "dispute.opened"
+	DisputeClosed       = "dispute.closed"
+)
+```
+
+Event kinds, normalized. Every event names what it's about; billing re-reads that and writes what it finds, so the order events arrive in, and repeats, don't matter.
+
+<a id="proratenow"></a><a id="proratenextperiod"></a><a id="proratenone"></a>
+
+```go
+const (
+	ProrateNow        = "now"         // charge or credit the difference now
+	ProrateNextPeriod = "next_period" // the difference on the next invoice
+	ProrateNone       = "none"        // no proration: the new amount from the next period
+)
+```
+
+Proration says how a quantity or plan change is billed.
+
+<a id="refundpending"></a><a id="refunddone"></a>
+
+```go
+const (
+	RefundPending = "pending" // the processor has to approve it
+	RefundDone    = "done"
+)
+```
+
+Refund states.
+
+## Variables
+
+<a id="contract"></a>
+
+```go
+var Contract = extkit.NewKeyedContract[Processor]("payments/v1", func(v Processor) string { return v.Name() })
+```
+
+Contract is payments/v1.
+
+<a id="errbadsignature"></a>
+
+```go
+var ErrBadSignature = &extkit.Error{Code: "bad_signature", Message: "missing or wrong webhook signature", Status: 401}
+```
+
+ErrBadSignature: a webhook call's signature is missing or wrong.
+
+<a id="errnotconfigured"></a>
+
+```go
+var ErrNotConfigured = &extkit.Error{Code: "not_configured", Message: "this payment processor isn't set up", Status: 503}
+```
+
+ErrNotConfigured: the processor's keys aren't set.
+
+<a id="errunsupported"></a>
+
+```go
+var ErrUnsupported = &extkit.Error{Code: "unsupported", Message: "this payment processor can't do that", Status: 501}
+```
+
+ErrUnsupported: the processor can't do this (Creem refunds only in full; LS has no proration choice).
+
+## Types
+
+### CancelInput
+
+```go
+type CancelInput struct {
+	ID          string `json:"id"`
+	AtPeriodEnd bool   `json:"atPeriodEnd"`
+}
+```
+
+CancelInput cancels a subscription.
+
+### Checkout
+
+```go
+type Checkout struct {
+	ID   string `json:"id"` // the processor's checkout/session/transaction id
+	URL  string `json:"url,omitempty"`
+	Page string `json:"page,omitempty"` // HTML
+}
+```
+
+Checkout is where the buyer goes: URL, or Page to serve when the processor's checkout needs a page of the app's.
+
+### CheckoutInput
+
+```go
+type CheckoutInput struct {
+	Price      string            `json:"price"`               // the processor's price (Stripe price, Paddle pri_, Creem product, LS variant)
+	Quantity   int               `json:"quantity"`            // 0 means 1
+	Reference  string            `json:"reference"`           // billing's checkout id; comes back on its events
+	Email      string            `json:"email,omitempty"`     // prefill
+	Customer   string            `json:"customer,omitempty"`  // the processor's customer id, when known
+	Metadata   map[string]string `json:"metadata,omitempty"`  // copied onto the purchase where the processor allows
+	SuccessURL string            `json:"successUrl"`          //
+	CancelURL  string            `json:"cancelUrl,omitempty"` //
+	TrialDays  int               `json:"trialDays,omitempty"` //
+	Discount   string            `json:"discount,omitempty"`  // a discount or promotion code
+	Recurring  bool              `json:"recurring"`           // what billing thinks the price is; providers may check
+}
+```
+
+CheckoutInput starts a checkout.
+
+### Event
+
+```go
+type Event struct {
+	ID        string    `json:"id"`   // the processor's event id, for the log (not unique: a manual resend may get a new one)
+	Kind      string    `json:"kind"` // CheckoutCompleted ...
+	About     Ref       `json:"about"`
+	Customer  string    `json:"customer,omitempty"`
+	Email     string    `json:"email,omitempty"`
+	Reference string    `json:"reference,omitempty"`
+	At        time.Time `json:"at"`
+	Type      string    `json:"type"` // the processor's own event type, for the log
+}
+```
+
+Event is one normalized webhook event.
+
+### Events
+
+```go
+type Events struct {
+	Events []Event `json:"events"`
+}
+```
+
+Events are what one webhook call reported.
+
+### Info
+
+```go
+type Info struct {
+	Name             string `json:"name"`
+	Title            string `json:"title"`            // "Stripe"
+	MerchantOfRecord bool   `json:"merchantOfRecord"` // the processor sells, collects tax and handles disputes
+	Sandbox          bool   `json:"sandbox"`          // test mode, test keys
+	Configured       bool   `json:"configured"`       // has the keys it needs
+}
+```
+
+Info describes a configured processor.
+
+### Link
+
+```go
+type Link struct {
+	URL string `json:"url"`
+}
+```
+
+Link is a URL.
+
+### Money
+
+```go
+type Money struct {
+	Amount   int64  `json:"amount"`
+	Currency string `json:"currency"`
+}
+```
+
+Money is an amount in minor units (cents) and an ISO 4217 currency, as the processor reports it.
+
+### Order
+
+```go
+type Order struct {
+	ID        string            `json:"id"`
+	Customer  string            `json:"customer"`
+	Email     string            `json:"email,omitempty"`
+	Price     string            `json:"price"`
+	Quantity  int               `json:"quantity"`
+	Status    string            `json:"status"` // Paid ... Disputed
+	Amount    Money             `json:"amount"`
+	CreatedAt time.Time         `json:"createdAt"`
+	Reference string            `json:"reference,omitempty"`
+	Metadata  map[string]string `json:"metadata,omitempty"`
+	Raw       json.RawMessage   `json:"raw,omitempty"`
+}
+```
+
+Order is a one-time purchase's state at the processor.
+
+### PlanInput
+
+```go
+type PlanInput struct {
+	ID        string `json:"id"`
+	Price     string `json:"price"`
+	Proration string `json:"proration"`
+}
+```
+
+PlanInput moves a subscription to another price.
+
+### PortalInput
+
+```go
+type PortalInput struct {
+	Customer      string   `json:"customer"`                // the processor's customer id
+	Subscriptions []string `json:"subscriptions,omitempty"` // focus these, where the processor allows
+	ReturnURL     string   `json:"returnUrl,omitempty"`
+}
+```
+
+PortalInput asks for a customer portal link.
+
+### Price
+
+```go
+type Price struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Recurring bool   `json:"recurring"`
+	Interval  string `json:"interval,omitempty"` // month, year
+	Amount    Money  `json:"amount"`
+	Active    bool   `json:"active"`
+}
+```
+
+Price is a price at the processor.
+
+### PriceRef
+
+```go
+type PriceRef struct {
+	Price string `json:"price"`
+}
+```
+
+PriceRef names a price at the processor.
+
+### Processor
+
+```go
+type Processor interface {
+	// Name is the processor's key ("stripe"), stored on every item it sold and used in its webhook URL.
+	Name() string
+
+	// Info describes the processor as configured: its title, whether it is the merchant of record, sandbox or live.
+	Info(ctx context.Context) (Info, error)
+
+	// Checkout starts a hosted checkout for one price and a quantity. It returns a URL, or a Page (HTML) for
+	// processors whose checkout must run on a page of the app's (Paddle); billing serves that page.
+	Checkout(ctx context.Context, in CheckoutInput) (Checkout, error)
+
+	// Portal returns a link to the processor's own customer portal (cards, invoices, receipts). Links are short-lived:
+	// make one per request, never store it.
+	Portal(ctx context.Context, in PortalInput) (Link, error)
+
+	// Subscription re-reads a subscription's current state from the processor.
+	Subscription(ctx context.Context, in Ref) (Subscription, error)
+
+	// Order re-reads a one-time purchase's current state from the processor.
+	Order(ctx context.Context, in Ref) (Order, error)
+
+	// Cancel ends a subscription now, or at the end of the period it's paid for.
+	Cancel(ctx context.Context, in CancelInput) (Subscription, error)
+
+	// Resume undoes a cancel scheduled for the end of the period. An ended subscription can't be resumed.
+	Resume(ctx context.Context, in Ref) (Subscription, error)
+
+	// SetQuantity changes how many units a subscription bills for.
+	SetQuantity(ctx context.Context, in QuantityInput) (Subscription, error)
+
+	// ChangePlan moves a subscription to another price.
+	ChangePlan(ctx context.Context, in PlanInput) (Subscription, error)
+
+	// Refund asks the processor to refund a payment. Merchant-of-record processors may approve it later (Pending);
+	// the item changes when the refund's event arrives.
+	Refund(ctx context.Context, in RefundInput) (Refund, error)
+
+	// ParseWebhook verifies a webhook call's signature and turns it into normalized events. An event billing doesn't
+	// need comes back as none (acknowledged, not retried). A bad signature is ErrBadSignature.
+	ParseWebhook(ctx context.Context, in extkit.RawIn) (Events, error)
+
+	// Price looks up a price at the processor, so an admin can check the ids they typed.
+	Price(ctx context.Context, in PriceRef) (Price, error)
+
+	// DashboardURL links to a subscription, order or customer in the processor's own dashboard ("" when it has none).
+	DashboardURL(ctx context.Context, in Ref) (Link, error)
+}
+```
+
+Processor is one payment processor.
+
+### QuantityInput
+
+```go
+type QuantityInput struct {
+	ID        string `json:"id"`
+	Quantity  int    `json:"quantity"`
+	Proration string `json:"proration"` // ProrateNow, ProrateNextPeriod, ProrateNone
+}
+```
+
+QuantityInput changes a subscription's quantity.
+
+### Ref
+
+```go
+type Ref struct {
+	Kind string `json:"kind"` // KindSubscription, KindOrder, KindCustomer
+	ID   string `json:"id"`
+}
+```
+
+Ref names a subscription, order or customer at the processor.
+
+### Refund
+
+```go
+type Refund struct {
+	ID     string `json:"id"`
+	Status string `json:"status"` // RefundPending or RefundDone
+}
+```
+
+Refund is a refund's state.
+
+### RefundInput
+
+```go
+type RefundInput struct {
+	Ref    Ref    `json:"ref"`
+	Amount *Money `json:"amount,omitempty"` // nil: in full (some processors only refund in full)
+	Reason string `json:"reason,omitempty"`
+}
+```
+
+RefundInput refunds an order, or a subscription's latest payment.
+
+### Subscription
+
+```go
+type Subscription struct {
+	ID        string            `json:"id"`
+	Customer  string            `json:"customer"`
+	Email     string            `json:"email,omitempty"`
+	Price     string            `json:"price"`
+	Quantity  int               `json:"quantity"`
+	Status    string            `json:"status"` // Trialing ... Ended
+	RenewsAt  *time.Time        `json:"renewsAt,omitempty"`
+	EndsAt    *time.Time        `json:"endsAt,omitempty"` // when Cancelling or Ended
+	CreatedAt time.Time         `json:"createdAt"`
+	Reference string            `json:"reference,omitempty"` // the checkout's Reference, when the processor kept it
+	Metadata  map[string]string `json:"metadata,omitempty"`
+	Raw       json.RawMessage   `json:"raw,omitempty"` // the processor's own object, kept for support
+}
+```
+
+Subscription is a subscription's state at the processor.
+
+
+---
+
 Source: https://pocketone.dev/docs/reference/go/remote/v1
 
 # remotev1
@@ -33869,6 +35642,24 @@ A wire contract at /api/\_c/settings/v1. Settings an operator sets for a whole h
 
 Source: [`ext/contracts/settings/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/settings/v1).
 
+## Constants
+
+<a id="fieldtext"></a><a id="fieldsecret"></a><a id="fieldbool"></a><a id="fieldnumber"></a><a id="fieldselect"></a><a id="fieldurl"></a><a id="fieldreadonly"></a>
+
+```go
+const (
+	FieldText     = "text"
+	FieldSecret   = "secret" // Get returns it empty, with "<key>Set": true when one is saved; saving it empty keeps it
+	FieldBool     = "bool"
+	FieldNumber   = "number"
+	FieldSelect   = "select"
+	FieldURL      = "url"
+	FieldReadOnly = "readonly" // shown, never saved (a webhook URL to copy)
+)
+```
+
+Field types.
+
 ## Variables
 
 <a id="contract"></a>
@@ -34070,6 +35861,22 @@ func (c *Client) Save(ctx context.Context, _ extkit.Auth, in Change) (Values, er
 func (c *Client) Test(ctx context.Context, _ extkit.Auth, in Change) (TestResult, error)
 ```
 
+### Field
+
+```go
+type Field struct {
+	Key         string   `json:"key"`
+	Label       string   `json:"label"`
+	Type        string   `json:"type"` // FieldText ...
+	Help        string   `json:"help,omitempty"`
+	Placeholder string   `json:"placeholder,omitempty"`
+	Options     []Option `json:"options,omitempty"` // FieldSelect
+	Required    bool     `json:"required,omitempty"`
+}
+```
+
+Field is one value in a section's form.
+
 ### Info
 
 ```go
@@ -34079,6 +35886,14 @@ type Info struct {
 	Description string `json:"description,omitempty"`
 	Testable    bool   `json:"testable"`
 	ReadOnly    bool   `json:"readOnly"` // shown, not changed here (a host sets them)
+
+	// Group is where the dashboard shows the section: another extension's page that renders its group ("billing"
+	// shows payment processors' sections on the Billing page), or "" for Settings → Extensions.
+	Group string `json:"group,omitempty"`
+
+	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.
+	// Each field's Key is a top-level key of Values. A section without fields needs its own UI.
+	Fields []Field `json:"fields,omitempty"`
 }
 ```
 
@@ -34093,6 +35908,17 @@ type List struct {
 ```
 
 List is the extensions with settings.
+
+### Option
+
+```go
+type Option struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+```
+
+Option is one choice of a select field.
 
 ### Ref
 

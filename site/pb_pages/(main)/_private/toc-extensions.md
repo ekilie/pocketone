@@ -59,6 +59,7 @@
 
 # Sell it as a service
 
+- [Billing](/docs/extensions/billing)
 - [Lemon Squeezy Adapter](/docs/extensions/tenant-billing-ls)
 - [Multitenant](/docs/extensions/tenants)
 - [Multitenant Billing](/docs/extensions/tenant-billing)

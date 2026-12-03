@@ -35,6 +35,11 @@ settingsv1.Add(app, mySection{}) // Info, Get, Save; Test too if the settings ca
 
 and declares `WorksWith: extkit.IDs("settings/v1")`.
 
+Give the section's `Info` `Fields` (key, label, type `text`, `secret`, `bool`, `number`, `select`, `url` or
+`readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. `Group` puts it on another
+extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it shows under
+Settings → Extensions. A section without fields brings its own UI.
+
 **A provider of the API** (ext/settings by default) implements `settingsv1.Settings` over
 `settingsv1.Sections(app)`.
 
@@ -45,6 +50,7 @@ and declares `WorksWith: extkit.IDs("settings/v1")`.
 | Extension | |
 |---|---|
 | [settings](../../../../ext/settings/README.md) | provides (default) |
+| [billing](../../../../ext/billing/README.md) | works with |
 | [bulkmail](../../../../ext/bulkmail/README.md) | works with |
 | [llm](../../../../ext/llm/README.md) | works with |
 | [mailrelay](../../../../ext/mailrelay/README.md) | works with |

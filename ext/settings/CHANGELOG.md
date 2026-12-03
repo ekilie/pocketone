@@ -5,3 +5,6 @@ commit. Each PocketOne release raises this extension's `version:` when there's s
 renames the section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
 
 ## Unreleased
+
+- New: a section can declare its fields (text, secret, bool, number, select, url, readonly) and a group. The dashboard
+  renders it as a form with Save and Test on its group's page, or under Settings → Extensions when it has no group.

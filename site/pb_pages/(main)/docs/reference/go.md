@@ -14,6 +14,7 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 |---|---|
 | [`api-tokens/v1`](/docs/reference/go/api-tokens/v1) | Package apitokensv1 is the api-tokens/v1 contract: an app's API tokens. |
 | [`api-tokens/verify/v1`](/docs/reference/go/api-tokens/verify/v1) | Package verifyv1 is the api-tokens.verify/v1 contract: another server checks an app's API token. |
+| [`billing/v1`](/docs/reference/go/billing/v1) | Package billingv1 is the billing/v1 contract: selling subscriptions and one-time purchases from an app, whatever processor takes the money. |
 | [`bulkmail/v1`](/docs/reference/go/bulkmail/v1) | Package bulkmailv1 is the bulkmail/v1 contract: campaigns to many recipients, sent at a safe pace. |
 | [`cache/clear/v1`](/docs/reference/go/cache/clear/v1) | Package clearv1 is the cache.clear/v1 contract: empty an app's cache buckets from outside the app's code, so its admins (the dashboard, `pocketone remote cache clear`, an agent) can drop what cache/v1 keeps for it after a change that left stale entries behind. |
 | [`cache/v1`](/docs/reference/go/cache/v1) | Package cachev1 is the cache/v1 contract: named buckets of bytes an app keeps for a while, so extensions and apps can remember what was expensive to compute. |
@@ -47,6 +48,7 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 | [`mail/suppression/v1`](/docs/reference/go/mail/suppression/v1) | Package suppressionv1 is the mail.suppression/v1 contract: addresses an app must not send bulk mail to (unsubscribed, bounced, complained), and the unsubscribe link every bulk message carries. |
 | [`mcp/v1`](/docs/reference/go/mcp/v1) | Package mcpv1 is the mcp/v1 contract: the app's Model Context Protocol endpoint, so agents (a Claude connector, Claude Code, any Streamable HTTP client) can work with it. |
 | [`oauth/v1`](/docs/reference/go/oauth/v1) | Package oauthv1 is the oauth/v1 contract: an OAuth 2.1 authorization server for the app (authorization code with PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP clients like Claude can sign in. |
+| [`payments/v1`](/docs/reference/go/payments/v1) | Package paymentsv1 is the payments/v1 contract: what a payment processor (Stripe, Paddle, Creem, ...) does for an app, behind one interface. |
 | [`remote/v1`](/docs/reference/go/remote/v1) | Package remotev1 is the remote/v1 contract: remote control of an app. |
 | [`remote/v1/remoteclient`](/docs/reference/go/remote/v1/remoteclient) | Package remoteclient is remote/v1's CLI client: the remotes a project links (.pocketone/remotes.yaml), saved logins, sign-in (an API token, a password, or OAuth in the browser or with a device code), and an authenticated HTTP client for a remote. |
 | [`restore/v1`](/docs/reference/go/restore/v1) | Package restorev1 is the restore/v1 contract: put an app's data back as it was at a moment. |

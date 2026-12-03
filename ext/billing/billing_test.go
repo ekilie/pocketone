@@ -1,0 +1,486 @@
+package billing_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tests"
+	"pocketone.dev/ext/billing"
+	billingv1 "pocketone.dev/ext/contracts/billing/v1"
+	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
+	"pocketone.dev/ext/extkit"
+)
+
+// fakeProc is a payment processor in memory. Its webhook body is JSON events; the signature header must be "ok".
+type fakeProc struct {
+	name string
+	page bool // checkout needs a page (like Paddle)
+
+	mu        sync.Mutex
+	subs      map[string]paymentsv1.Subscription
+	orders    map[string]paymentsv1.Order
+	checkouts []paymentsv1.CheckoutInput
+	refunds   []paymentsv1.RefundInput
+}
+
+func newFake(name string) *fakeProc {
+	return &fakeProc{name: name, subs: map[string]paymentsv1.Subscription{}, orders: map[string]paymentsv1.Order{}}
+}
+
+func (f *fakeProc) Name() string { return f.name }
+func (f *fakeProc) Info(context.Context) (paymentsv1.Info, error) {
+	return paymentsv1.Info{Name: f.name, Title: "Fake", Configured: true, MerchantOfRecord: true, Sandbox: true}, nil
+}
+func (f *fakeProc) Checkout(_ context.Context, in paymentsv1.CheckoutInput) (paymentsv1.Checkout, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.checkouts = append(f.checkouts, in)
+	if f.page {
+		return paymentsv1.Checkout{ID: "co_1", Page: "<html>PAY " + in.Reference + "</html>"}, nil
+	}
+	return paymentsv1.Checkout{ID: "co_1", URL: "https://pay.example/" + in.Reference}, nil
+}
+func (f *fakeProc) Portal(_ context.Context, in paymentsv1.PortalInput) (paymentsv1.Link, error) {
+	return paymentsv1.Link{URL: "https://portal.example/" + in.Customer}, nil
+}
+func (f *fakeProc) Subscription(_ context.Context, in paymentsv1.Ref) (paymentsv1.Subscription, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	s, ok := f.subs[in.ID]
+	if !ok {
+		return s, errors.New("no such subscription")
+	}
+	return s, nil
+}
+func (f *fakeProc) Order(_ context.Context, in paymentsv1.Ref) (paymentsv1.Order, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	o, ok := f.orders[in.ID]
+	if !ok {
+		return o, errors.New("no such order")
+	}
+	return o, nil
+}
+func (f *fakeProc) update(id string, fn func(*paymentsv1.Subscription)) (paymentsv1.Subscription, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	s, ok := f.subs[id]
+	if !ok {
+		return s, errors.New("no such subscription")
+	}
+	fn(&s)
+	f.subs[id] = s
+	return s, nil
+}
+func (f *fakeProc) Cancel(_ context.Context, in paymentsv1.CancelInput) (paymentsv1.Subscription, error) {
+	return f.update(in.ID, func(s *paymentsv1.Subscription) {
+		end := time.Now().Add(24 * time.Hour)
+		s.Status, s.EndsAt = paymentsv1.Cancelling, &end
+		if !in.AtPeriodEnd {
+			s.Status = paymentsv1.Ended
+		}
+	})
+}
+func (f *fakeProc) Resume(_ context.Context, in paymentsv1.Ref) (paymentsv1.Subscription, error) {
+	return f.update(in.ID, func(s *paymentsv1.Subscription) { s.Status, s.EndsAt = paymentsv1.Active, nil })
+}
+func (f *fakeProc) SetQuantity(_ context.Context, in paymentsv1.QuantityInput) (paymentsv1.Subscription, error) {
+	return f.update(in.ID, func(s *paymentsv1.Subscription) { s.Quantity = in.Quantity })
+}
+func (f *fakeProc) ChangePlan(_ context.Context, in paymentsv1.PlanInput) (paymentsv1.Subscription, error) {
+	return f.update(in.ID, func(s *paymentsv1.Subscription) { s.Price = in.Price })
+}
+func (f *fakeProc) Refund(_ context.Context, in paymentsv1.RefundInput) (paymentsv1.Refund, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.refunds = append(f.refunds, in)
+	return paymentsv1.Refund{ID: "re_1", Status: paymentsv1.RefundPending}, nil
+}
+func (f *fakeProc) ParseWebhook(_ context.Context, in extkit.RawIn) (paymentsv1.Events, error) {
+	if in.Header.Get("X-Sig") != "ok" {
+		return paymentsv1.Events{}, paymentsv1.ErrBadSignature
+	}
+	var evs []paymentsv1.Event
+	if err := json.NewDecoder(in.Body).Decode(&evs); err != nil {
+		return paymentsv1.Events{}, err
+	}
+	return paymentsv1.Events{Events: evs}, nil
+}
+func (f *fakeProc) Price(_ context.Context, in paymentsv1.PriceRef) (paymentsv1.Price, error) {
+	return paymentsv1.Price{ID: in.Price, Name: "Price " + in.Price, Recurring: strings.HasPrefix(in.Price, "sub_"), Active: true}, nil
+}
+func (f *fakeProc) DashboardURL(_ context.Context, in paymentsv1.Ref) (paymentsv1.Link, error) {
+	return paymentsv1.Link{URL: "https://dash.example/" + in.ID}, nil
+}
+
+type fakeExt struct{ procs []*fakeProc }
+
+func (fakeExt) Name() string { return "fake-payments" }
+func (fakeExt) Contracts() extkit.Contracts {
+	return extkit.Contracts{Implements: extkit.IDs("payments/v1")}
+}
+func (e fakeExt) Register(app core.App, _ extkit.Config) error {
+	for _, p := range e.procs {
+		paymentsv1.Contract.Provide(app, p)
+	}
+	return nil
+}
+
+type env struct {
+	app  core.App
+	b    *billing.Billing
+	api  billingv1.Billing
+	proc *fakeProc
+	user *core.Record
+	auth extkit.Auth // the user's
+}
+
+func setup(t *testing.T, procs ...*fakeProc) *env {
+	t.Helper()
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(app.Cleanup)
+	if len(procs) == 0 {
+		procs = []*fakeProc{newFake("fake")}
+	}
+	if _, err := extkit.Setup(app, []extkit.Extension{fakeExt{procs}, billing.New(billing.Config{})}, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	users, err := app.FindCollectionByNameOrId("users")
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := core.NewRecord(users)
+	u.SetEmail("buyer@example.com")
+	u.SetPassword("password123")
+	if err := app.Save(u); err != nil {
+		t.Fatal(err)
+	}
+	products, _ := app.FindCollectionByNameOrId(billing.ProductsCollection)
+	for _, p := range []struct {
+		key, kind, price string
+		grants           string
+	}{
+		{"pro", "subscription", "sub_pro", `{"instances": 1}`},
+		{"team", "subscription", "sub_team", `{"instances": 5, "seats": 1}`},
+		{"lifetime", "order", "one_life", `{"instances": 2}`},
+	} {
+		r := core.NewRecord(products)
+		r.Set("key", p.key)
+		r.Set("name", p.key)
+		r.Set("kind", p.kind)
+		prices := map[string]string{}
+		for _, pr := range procs {
+			prices[pr.name] = p.price
+		}
+		r.Set("prices", prices)
+		r.Set("grants", json.RawMessage(p.grants))
+		r.Set("active", true)
+		if err := app.Save(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return &env{app: app, b: billing.For(app), api: billingv1.Contract.Must(app), proc: procs[0], user: u,
+		auth: extkit.Auth{Kind: "record", ID: u.Id, Collection: "users", RecordID: u.Id, Email: u.Email(), Via: "go"}}
+}
+
+func (e *env) webhook(t *testing.T, proc string, evs ...paymentsv1.Event) (billingv1.Ack, error) {
+	t.Helper()
+	raw, _ := json.Marshal(evs)
+	h := http.Header{}
+	h.Set("X-Sig", "ok")
+	return e.api.Webhook(context.Background(), extkit.Auth{}, extkit.RawIn{
+		Query: map[string][]string{"provider": {proc}}, Body: strings.NewReader(string(raw)), Header: h})
+}
+
+// a signed-in checkout ties the purchase to the buyer; the webhook (re-reading the subscription) writes the item and
+// entitlements; events arriving again or out of order change nothing.
+func TestCheckoutAndWebhook(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	var changes []*billingv1.ItemEvent
+	billingv1.OnItemChanged(e.app).BindFunc(func(ev *billingv1.ItemEvent) error {
+		changes = append(changes, ev)
+		return ev.Next()
+	})
+
+	res, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{Product: "pro", Quantity: 3})
+	if err != nil || !strings.HasPrefix(res.URL, "https://pay.example/") || res.Claim != "" || res.Processor != "fake" {
+		t.Fatalf("checkout: %+v %v", res, err)
+	}
+	ref := strings.TrimPrefix(res.URL, "https://pay.example/")
+	in := e.proc.checkouts[0]
+	if in.Price != "sub_pro" || in.Quantity != 3 || in.Email != "buyer@example.com" || !in.Recurring || in.Metadata["owner"] != e.user.Id {
+		t.Fatalf("processor got %+v", in)
+	}
+
+	renews := time.Now().Add(30 * 24 * time.Hour).UTC().Truncate(time.Second)
+	e.proc.subs["s1"] = paymentsv1.Subscription{ID: "s1", Customer: "cus_1", Price: "sub_pro", Quantity: 3,
+		Status: paymentsv1.Active, RenewsAt: &renews, Reference: ref}
+	ack, err := e.webhook(t, "fake", paymentsv1.Event{ID: "ev1", Kind: paymentsv1.CheckoutCompleted, About: paymentsv1.Ref{Kind: "subscription", ID: "s1"}})
+	if err != nil || ack.Applied != 1 {
+		t.Fatalf("webhook: %+v %v", ack, err)
+	}
+	ent, err := e.api.Entitlements(ctx, e.auth, billingv1.OwnerRef{})
+	if err != nil || ent.Totals["instances"] != 3 {
+		t.Fatalf("entitlements: %+v %v", ent, err)
+	}
+	if len(changes) != 1 || changes[0].Before != nil || changes[0].EntitlementsAfter["instances"] != 3 || changes[0].EventKind != paymentsv1.CheckoutCompleted {
+		t.Fatalf("hook: %+v", changes)
+	}
+
+	// the same event again, and an older one after a newer state: the item follows the processor, not the event
+	e.proc.subs["s1"] = paymentsv1.Subscription{ID: "s1", Customer: "cus_1", Price: "sub_pro", Quantity: 2, Status: paymentsv1.Active}
+	for range 2 {
+		if _, err := e.webhook(t, "fake", paymentsv1.Event{ID: "ev1", Kind: paymentsv1.SubscriptionChanged, About: paymentsv1.Ref{Kind: "subscription", ID: "s1"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	items, _ := e.api.Items(ctx, e.auth, billingv1.OwnerRef{})
+	if len(items.Items) != 1 || items.Items[0].Quantity != 2 || items.Items[0].Customer != "cus_1" || !items.Items[0].Active {
+		t.Fatalf("items: %+v", items)
+	}
+	co, _ := e.app.FindRecordById(billing.CheckoutsCollection, ref)
+	if co.GetString("status") != "completed" || co.GetString("item") != items.Items[0].ID {
+		t.Fatalf("checkout record: %v", co)
+	}
+	if n, _ := e.app.CountRecords(billing.EventsCollection); n != 3 {
+		t.Fatalf("logged %d events", n)
+	}
+}
+
+func TestBadSignatureAndUnknownProcessor(t *testing.T) {
+	e := setup(t)
+	_, err := e.api.Webhook(context.Background(), extkit.Auth{}, extkit.RawIn{
+		Query: map[string][]string{"provider": {"fake"}}, Body: strings.NewReader("[]"), Header: http.Header{}})
+	if !errors.Is(err, paymentsv1.ErrBadSignature) {
+		t.Fatalf("bad signature: %v", err)
+	}
+	if _, err := e.webhook(t, "nope"); err == nil {
+		t.Fatal("unknown processor accepted")
+	}
+}
+
+// an event for a price no product sells (an old plan) is acknowledged and logged, not retried
+func TestUnknownPriceIgnored(t *testing.T) {
+	e := setup(t)
+	e.proc.subs["old"] = paymentsv1.Subscription{ID: "old", Price: "founders", Status: paymentsv1.Active,
+		Metadata: map[string]string{"owner": e.user.Id, "owner_collection": "users"}}
+	ack, err := e.webhook(t, "fake", paymentsv1.Event{ID: "x", Kind: paymentsv1.SubscriptionChanged, About: paymentsv1.Ref{Kind: "subscription", ID: "old"}})
+	if err != nil || ack.Applied != 0 {
+		t.Fatalf("%+v %v", ack, err)
+	}
+	ev, _ := e.app.FindFirstRecordByData(billing.EventsCollection, "event_id", "x")
+	if ev == nil || !strings.Contains(ev.GetString("result"), "no product") {
+		t.Fatalf("log: %v", ev)
+	}
+}
+
+// pay first: a signed-out checkout returns a claim; the purchase finds the owner by email or creates one
+func TestPayFirst(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	if _, err := e.api.Checkout(ctx, extkit.Auth{}, billingv1.CheckoutInput{Product: "pro"}); !errors.Is(err, billingv1.ErrSignIn) {
+		t.Fatalf("signed out with pay first off: %v", err)
+	}
+	s, _ := e.b.Settings()
+	s.PayFirst, s.CreateOwners = true, true
+	if err := e.b.SaveSettings(s); err != nil {
+		t.Fatal(err)
+	}
+	var guests []*billingv1.GuestEvent
+	billingv1.OnGuestPurchase(e.app).BindFunc(func(g *billingv1.GuestEvent) error {
+		guests = append(guests, g)
+		return g.Next()
+	})
+
+	// an email with an account goes to that account
+	res, err := e.api.Checkout(ctx, extkit.Auth{}, billingv1.CheckoutInput{Product: "lifetime"})
+	if err != nil || res.Claim == "" {
+		t.Fatalf("guest checkout: %+v %v", res, err)
+	}
+	e.proc.orders["o1"] = paymentsv1.Order{ID: "o1", Customer: "cus_g", Email: "Buyer@Example.com", Price: "one_life", Quantity: 1,
+		Status: paymentsv1.Paid, Reference: strings.TrimPrefix(res.URL, "https://pay.example/")}
+	if _, err := e.webhook(t, "fake", paymentsv1.Event{ID: "o", Kind: paymentsv1.CheckoutCompleted, About: paymentsv1.Ref{Kind: "order", ID: "o1"}}); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := e.b.Entitlement(e.user.Collection().Id, e.user.Id, "instances"); n != 2 {
+		t.Fatalf("existing account got %d", n)
+	}
+	if len(guests) != 1 || guests[0].Created || guests[0].Item.Owner != e.user.Id || guests[0].Checkout == "" {
+		t.Fatalf("guest event: %+v", guests)
+	}
+
+	// a new email creates the owner
+	res, _ = e.api.Checkout(ctx, extkit.Auth{}, billingv1.CheckoutInput{Product: "pro"})
+	e.proc.subs["s9"] = paymentsv1.Subscription{ID: "s9", Customer: "cus_n", Email: "new@example.com", Price: "sub_pro", Quantity: 1,
+		Status: paymentsv1.Active, Reference: strings.TrimPrefix(res.URL, "https://pay.example/")}
+	if _, err := e.webhook(t, "fake", paymentsv1.Event{ID: "n", Kind: paymentsv1.CheckoutCompleted, About: paymentsv1.Ref{Kind: "subscription", ID: "s9"}}); err != nil {
+		t.Fatal(err)
+	}
+	nu, err := e.app.FindAuthRecordByEmail("users", "new@example.com")
+	if err != nil || len(guests) != 2 || !guests[1].Created || guests[1].Item.Owner != nu.Id {
+		t.Fatalf("new owner: %v %+v", err, guests)
+	}
+}
+
+// owners act on their own items only; actions write what the processor returns
+func TestOwnerActions(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	e.proc.subs["s1"] = paymentsv1.Subscription{ID: "s1", Customer: "cus_1", Price: "sub_pro", Quantity: 1, Status: paymentsv1.Active,
+		Metadata: map[string]string{"owner": e.user.Id, "owner_collection": "users"}}
+	if _, err := e.webhook(t, "fake", paymentsv1.Event{Kind: paymentsv1.SubscriptionChanged, About: paymentsv1.Ref{Kind: "subscription", ID: "s1"}}); err != nil {
+		t.Fatal(err)
+	}
+	items, _ := e.api.Items(ctx, e.auth, billingv1.OwnerRef{})
+	id := items.Items[0].ID
+
+	it, err := e.api.Quantity(ctx, e.auth, billingv1.QuantityInput{Item: id, Quantity: 4})
+	if err != nil || it.Quantity != 4 {
+		t.Fatalf("quantity: %+v %v", it, err)
+	}
+	it, err = e.api.Plan(ctx, e.auth, billingv1.PlanInput{Item: id, Product: "team"})
+	if err != nil || it.Product != "team" {
+		t.Fatalf("plan: %+v %v", it, err)
+	}
+	if ent, _ := e.api.Entitlements(ctx, e.auth, billingv1.OwnerRef{}); ent.Totals["instances"] != 20 || ent.Totals["seats"] != 4 {
+		t.Fatalf("team ×4: %+v", ent.Totals)
+	}
+	it, err = e.api.Cancel(ctx, e.auth, billingv1.CancelInput{Item: id, AtPeriodEnd: true})
+	if err != nil || it.Status != paymentsv1.Cancelling || !it.Active {
+		t.Fatalf("cancel at period end: %+v %v", it, err)
+	}
+	it, err = e.api.Resume(ctx, e.auth, billingv1.ItemRef{Item: id})
+	if err != nil || it.Status != paymentsv1.Active {
+		t.Fatalf("resume: %+v %v", it, err)
+	}
+	if l, err := e.api.Portal(ctx, e.auth, billingv1.PortalInput{}); err != nil || l.URL != "https://portal.example/cus_1" {
+		t.Fatalf("portal: %+v %v", l, err)
+	}
+
+	// someone else
+	users, _ := e.app.FindCollectionByNameOrId("users")
+	other := core.NewRecord(users)
+	other.SetEmail("other@example.com")
+	other.SetPassword("password123")
+	_ = e.app.Save(other)
+	oa := extkit.Auth{Kind: "record", Collection: "users", RecordID: other.Id}
+	if _, err := e.api.Cancel(ctx, oa, billingv1.CancelInput{Item: id}); !errors.Is(err, billingv1.ErrNotOwner) {
+		t.Fatalf("other's cancel: %v", err)
+	}
+	if _, err := e.api.Items(ctx, oa, billingv1.OwnerRef{Owner: e.user.Id}); !errors.Is(err, billingv1.ErrNotOwner) {
+		t.Fatalf("other's items: %v", err)
+	}
+	// a superuser acts on anyone's
+	if got, err := e.api.Items(ctx, extkit.Internal, billingv1.OwnerRef{Owner: e.user.Id}); err != nil || len(got.Items) != 1 {
+		t.Fatalf("superuser items: %+v %v", got, err)
+	}
+	if r, err := e.api.Refund(ctx, extkit.Internal, billingv1.RefundInput{Item: id}); err != nil || r.Status != "pending" {
+		t.Fatalf("refund: %+v %v", r, err)
+	}
+}
+
+// manual grants count until revoked or their end
+func TestGrantRevoke(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	it, err := e.api.Grant(ctx, extkit.Internal, billingv1.GrantInput{Owner: e.user.Id, Product: "team", Quantity: 2, Note: "comp"})
+	if err != nil || !it.Active || it.Kind != "manual" {
+		t.Fatalf("grant: %+v %v", it, err)
+	}
+	if ent, _ := e.api.Entitlements(ctx, e.auth, billingv1.OwnerRef{}); ent.Totals["instances"] != 10 {
+		t.Fatalf("granted: %+v", ent)
+	}
+	past := time.Now().Add(-time.Hour)
+	if it2, _ := e.api.Grant(ctx, extkit.Internal, billingv1.GrantInput{Owner: e.user.Id, Product: "pro", EndsAt: &past}); it2.Active {
+		t.Fatalf("an ended grant is active: %+v", it2)
+	}
+	if it, err = e.api.Revoke(ctx, extkit.Internal, billingv1.ItemRef{Item: it.ID}); err != nil || it.Active {
+		t.Fatalf("revoke: %+v %v", it, err)
+	}
+	if ent, _ := e.api.Entitlements(ctx, e.auth, billingv1.OwnerRef{}); ent.Totals["instances"] != 0 {
+		t.Fatalf("after revoke: %+v", ent)
+	}
+}
+
+// a processor whose checkout needs a page gets it served from billing's pay operation
+func TestCheckoutPage(t *testing.T) {
+	p := newFake("paddleish")
+	p.page = true
+	e := setup(t, p)
+	res, err := e.api.Checkout(context.Background(), e.auth, billingv1.CheckoutInput{Product: "pro"})
+	if err != nil || !strings.Contains(res.URL, "/api/_c/billing/v1/pay?checkout=") {
+		t.Fatalf("checkout: %+v %v", res, err)
+	}
+	id := res.URL[strings.Index(res.URL, "checkout=")+len("checkout="):]
+	out, err := e.api.Pay(context.Background(), extkit.Auth{}, billingv1.PayInput{Checkout: id})
+	body, _ := io.ReadAll(out.Body)
+	if err != nil || !strings.Contains(string(body), "PAY "+id) {
+		t.Fatalf("pay page: %q %v", body, err)
+	}
+}
+
+// with two processors installed, checkouts go to the chosen one and items from the other keep counting
+func TestTwoProcessors(t *testing.T) {
+	a, b := newFake("old"), newFake("new")
+	e := setup(t, a, b)
+	ctx := context.Background()
+	if _, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{Product: "pro"}); err == nil {
+		t.Fatal("two processors and none chosen should refuse")
+	}
+	s, _ := e.b.Settings()
+	s.CheckoutProcessor = "new"
+	if err := e.b.SaveSettings(s); err != nil {
+		t.Fatal(err)
+	}
+	if res, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{Product: "pro"}); err != nil || res.Processor != "new" || len(b.checkouts) != 1 {
+		t.Fatalf("checkout: %+v %v", res, err)
+	}
+	a.subs["s"] = paymentsv1.Subscription{ID: "s", Price: "sub_pro", Quantity: 1, Status: paymentsv1.Active,
+		Metadata: map[string]string{"owner": e.user.Id, "owner_collection": "users"}}
+	if _, err := e.webhook(t, "old", paymentsv1.Event{Kind: paymentsv1.PaymentSucceeded, About: paymentsv1.Ref{Kind: "subscription", ID: "s"}}); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := e.b.Entitlement(e.user.Collection().Id, e.user.Id, "instances"); n != 1 {
+		t.Fatalf("old processor's item: %d", n)
+	}
+	list, err := e.api.Processors(ctx, extkit.Internal)
+	if err != nil || list.Checkout != "new" || len(list.Processors) != 2 || !strings.Contains(list.Processors[0].WebhookURL, "webhook?provider=") {
+		t.Fatalf("processors: %+v %v", list, err)
+	}
+}
+
+// reconcile re-reads items and fixes drift; a dry run only reports
+func TestReconcile(t *testing.T) {
+	e := setup(t)
+	e.proc.subs["s1"] = paymentsv1.Subscription{ID: "s1", Price: "sub_pro", Quantity: 1, Status: paymentsv1.Active,
+		Metadata: map[string]string{"owner": e.user.Id, "owner_collection": "users"}}
+	if _, err := e.webhook(t, "fake", paymentsv1.Event{Kind: paymentsv1.SubscriptionChanged, About: paymentsv1.Ref{Kind: "subscription", ID: "s1"}}); err != nil {
+		t.Fatal(err)
+	}
+	e.proc.subs["s1"] = paymentsv1.Subscription{ID: "s1", Price: "sub_pro", Quantity: 1, Status: paymentsv1.Ended}
+	res, err := e.b.Reconcile(true)
+	if err != nil || res.Checked != 1 || len(res.Changed) != 1 {
+		t.Fatalf("dry run: %+v %v", res, err)
+	}
+	if n, _ := e.b.Entitlement(e.user.Collection().Id, e.user.Id, "instances"); n != 1 {
+		t.Fatal("dry run changed the item")
+	}
+	if _, err := e.b.Reconcile(false); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := e.b.Entitlement(e.user.Collection().Id, e.user.Id, "instances"); n != 0 {
+		t.Fatalf("after reconcile: %d", n)
+	}
+}
