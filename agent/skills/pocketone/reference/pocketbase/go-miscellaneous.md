@@ -46,7 +46,7 @@ isEqual := security.Equal(hash1, hash2)
 
 ```
 // must be random 32 characters string
-const key = "l7cqWTbQupoAX0yrP6HohUUhHx5SFVlj"
+const key = "QVD1CLbNLLoS1bfvWNYh0r7kvSbq7Pot"
 
 encrypted, err := security.Encrypt([]byte("test"), key)
 if err != nil {

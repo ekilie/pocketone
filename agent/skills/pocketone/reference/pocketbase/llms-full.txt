@@ -4544,7 +4544,7 @@ pb.authStore.clear();
 
 ```
 {
-  "otpId": "iUoHK6q6fEMzH3b"
+  "otpId": "JhRk4IZlBV3jq5a"
 }
 ```
 
@@ -12104,7 +12104,7 @@ isEqual := security.Equal(hash1, hash2)
 
 ```
 // must be random 32 characters string
-const key = "l7cqWTbQupoAX0yrP6HohUUhHx5SFVlj"
+const key = "QVD1CLbNLLoS1bfvWNYh0r7kvSbq7Pot"
 
 encrypted, err := security.Encrypt([]byte("test"), key)
 if err != nil {
@@ -14218,7 +14218,7 @@ While this is not a security issue on its own (PocketBase applications live enti
 
 To store your PocketBase settings encrypted:
 
-1. Create a new environment variable and **set a random 32 characters** string as its value. e.g. add `export PB_ENCRYPTION_KEY="0oHUGsuAnorExGRGhBtNspHE4HmzHdWb"` in your shell profile file
+1. Create a new environment variable and **set a random 32 characters** string as its value. e.g. add `export PB_ENCRYPTION_KEY="y1ZCVn0XXCkat8rNywKA2NMYlscOh89O"` in your shell profile file
 2. Start the application with `--encryptionEnv=YOUR_ENV_VAR` flag. e.g. `pocketbase serve --encryptionEnv=PB_ENCRYPTION_KEY`
 
 
