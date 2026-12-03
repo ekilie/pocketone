@@ -56,7 +56,7 @@ func createBilling(tx core.App) error {
 		&core.NumberField{Id: "bp_sort", Name: "sort", OnlyInt: true},
 	)
 	products.Fields.Add(timestamps("bp")...)
-	products.AddIndex("idx_billing_products_key", true, "key", "")
+	products.AddIndex("idx__billing_products_key", true, "key", "")
 	if err := tx.Save(products); err != nil {
 		return err
 	}
@@ -83,8 +83,8 @@ func createBilling(tx core.App) error {
 		&core.JSONField{Id: "bi_data", Name: "data", MaxSize: 1 << 18, Hidden: true, Help: "The processor's own object, for support."},
 	)
 	items.Fields.Add(timestamps("bi")...)
-	items.AddIndex("idx_billing_items_external", true, "processor, kind, external_id", "external_id != ''")
-	items.AddIndex("idx_billing_items_owner", false, "owner_collection, owner", "")
+	items.AddIndex("idx__billing_items_external", true, "processor, kind, external_id", "external_id != ''")
+	items.AddIndex("idx__billing_items_owner", false, "owner_collection, owner", "")
 	if err := tx.Save(items); err != nil {
 		return err
 	}
@@ -102,7 +102,7 @@ func createBilling(tx core.App) error {
 		&core.TextField{Id: "be_error", Name: "error", Max: 2000},
 		&core.AutodateField{Id: "be_created", Name: "created", OnCreate: true, System: true},
 	)
-	events.AddIndex("idx_billing_events_created", false, "created", "")
+	events.AddIndex("idx__billing_events_created", false, "created", "")
 	if err := tx.Save(events); err != nil {
 		return err
 	}
@@ -123,7 +123,7 @@ func createBilling(tx core.App) error {
 		&core.TextField{Id: "bc_item", Name: "item", Max: 100},
 	)
 	checkouts.Fields.Add(timestamps("bc")...)
-	checkouts.AddIndex("idx_billing_checkouts_external", false, "processor, external_id", "")
+	checkouts.AddIndex("idx__billing_checkouts_external", false, "processor, external_id", "")
 	return tx.Save(checkouts)
 }
 
