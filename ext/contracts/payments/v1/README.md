@@ -58,6 +58,7 @@ page with no JS of your own. Test `ParseWebhook` against webhooks recorded from 
 
 | Extension | |
 |---|---|
+| [stripe](../../../../ext/stripe/README.md) | provides |
 | [billing](../../../../ext/billing/README.md) | works with |
 
 <!-- /contracts:index -->

@@ -82,6 +82,7 @@ helpers read and write it directly.
 | [bulkmail](../../../../ext/bulkmail/README.md) | works with |
 | [llm](../../../../ext/llm/README.md) | works with |
 | [llm-search](../../../../ext/llm-search/README.md) | works with |
+| [stripe](../../../../ext/stripe/README.md) | works with |
 
 <!-- /contracts:index -->
 

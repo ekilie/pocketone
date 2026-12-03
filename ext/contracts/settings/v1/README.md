@@ -55,6 +55,7 @@ Settings → Extensions. A section without fields brings its own UI.
 | [llm](../../../../ext/llm/README.md) | works with |
 | [mailrelay](../../../../ext/mailrelay/README.md) | works with |
 | [pitr](../../../../ext/pitr/README.md) | works with |
+| [stripe](../../../../ext/stripe/README.md) | works with |
 | [vacuum](../../../../ext/vacuum/README.md) | works with |
 
 <!-- /contracts:index -->
