@@ -99,8 +99,10 @@ In the subject and body:
 
 - `{{record.field}}`: a field or column of the recipient's row, for example `{{record.name}}`.
 - `{{email}}`, `{{campaign.name}}` and `{{unsubscribe_url}}`.
-- Campaign vars: `{"promo": "X"}` gives `{{promo}}`. A var can be computed once when sending starts:
-  `{"count": {"sql": "SELECT COUNT(*) AS value FROM users"}}`.
+- Campaign vars, added under **Vars** with **New var**: a name, a type (Text, Number, SQL or JSON) and its value. A
+  var `promo` is `{{promo}}`. An SQL var is a read-only `SELECT` run once when sending starts; its first row's `value`
+  column is the var, for example `SELECT COUNT(*) AS value FROM users`. The query runs as written: other vars aren't
+  substituted into it. Over the API, vars are `{"promo": "X", "count": {"sql": "SELECT ..."}}`.
 - `{{if record.field}}…{{else}}…{{end}}` blocks, and `{{if !record.field}}` for the opposite.
 
 Values are HTML-escaped in the body. An unsubscribe footer with your postal address is always added.
