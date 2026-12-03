@@ -56,6 +56,9 @@ form there's a **Bulk mail** section:
   - **Amazon SES (SNS) endpoint**: the URL to subscribe to the SNS topic your SES identity sends bounce and complaint
     notifications to.
   - **Allowed SNS topic ARNs**: comma separated. Empty accepts any topic with a valid AWS signature.
+  - **Unverify accounts on a bounce or complaint**: off by default. When on, a permanent bounce or a complaint also
+    marks the accounts with that address unverified (in every auth collection but superusers), so mail that checks
+    `verified` stops until the owner confirms the address again.
   - **Generic webhook** and **Webhook secret**: for other providers. The webhook is off until you set a secret.
 
 The section also shows this app's limits and how many messages it sent today. Click **Save bulk mail settings**.
@@ -96,8 +99,10 @@ In the subject and body:
 
 - `{{record.field}}`: a field or column of the recipient's row, for example `{{record.name}}`.
 - `{{email}}`, `{{campaign.name}}` and `{{unsubscribe_url}}`.
-- Campaign vars: `{"promo": "X"}` gives `{{promo}}`. A var can be computed once when sending starts:
-  `{"count": {"sql": "SELECT COUNT(*) AS value FROM users"}}`.
+- Campaign vars, added under **Vars** with **New var**: a name, a type (Text, Number, SQL or JSON) and its value. A
+  var `promo` is `{{promo}}`. An SQL var is a read-only `SELECT` run once when sending starts; its first row's `value`
+  column is the var, for example `SELECT COUNT(*) AS value FROM users`. The query runs as written: other vars aren't
+  substituted into it. Over the API, vars are `{"promo": "X", "count": {"sql": "SELECT ..."}}`.
 - `{{if record.field}}…{{else}}…{{end}}` blocks, and `{{if !record.field}}` for the opposite.
 
 Values are HTML-escaped in the body. An unsubscribe footer with your postal address is always added.
@@ -109,6 +114,9 @@ Click **Send** (or **Schedule** when a time is set) and confirm. The campaign pa
 **Pause**, **Resume** or **Cancel** it.
 
 - Every address is queued once per campaign. Sending a finished campaign again mails only new matches.
+- Just before its message goes out, each recipient of a collection or view audience is looked up again: one deleted
+  since it was queued, or no longer matching the filter or view, is skipped, not failed. A view's rows are matched by
+  address.
 - A message counts as sent only once the mail server accepts it, so a restart doesn't send twice or skip anyone.
 - A permanent error (SMTP 5xx) fails that recipient. Other errors are retried, up to three attempts.
 - A campaign pauses itself when more than 5% of its sends fail after the first 100, or when spam complaints pass

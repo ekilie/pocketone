@@ -192,7 +192,7 @@
             c: null,
             useSQL: false,
             audienceJSON: "",
-            varsJSON: "{}",
+            vars: [], // [{ name, type: "text" | "number" | "sql" | "json", value }]
             count: null,
             preview: null,
             ledger: [],
@@ -210,7 +210,7 @@
             const a = c.audience || {};
             data.useSQL = !!a.sql;
             data.audienceJSON = JSON.stringify(a);
-            data.varsJSON = JSON.stringify(c.vars || {}, null, 2);
+            data.vars = Object.entries(c.vars || {}).map(([name, v]) => varRow(name, v));
             app.store.title = c.name;
         }
 
@@ -275,12 +275,48 @@
             data.count = null;
         }
 
+        // vars: what's stored is {name: value}, or {name: {sql: "..."}} for a value a query computes when sending starts
+        const varTypes = [
+            { value: "text", label: "Text" },
+            { value: "number", label: "Number" },
+            { value: "sql", label: "SQL" },
+            { value: "json", label: "JSON" },
+        ];
+        function varRow(name, v) {
+            if (v && typeof v === "object" && !Array.isArray(v) && typeof v.sql === "string") return { name, type: "sql", value: v.sql };
+            if (typeof v === "string") return { name, type: "text", value: v };
+            if (typeof v === "number") return { name, type: "number", value: String(v) };
+            return { name, type: "json", value: JSON.stringify(v) };
+        }
+        function varsValue() {
+            const out = {};
+            for (const v of data.vars) {
+                const name = v.name.trim();
+                if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error(`"${name}" isn't a var name: use letters, digits and _, starting with a letter.`);
+                if (name in out || name === "record" || name === "campaign" || name === "email") throw new Error(`The var name "${name}" is taken.`);
+                switch (v.type) {
+                    case "text": out[name] = v.value; break;
+                    case "number":
+                        if (v.value.trim() === "" || !Number.isFinite(Number(v.value))) throw new Error(`The var "${name}" needs a number.`);
+                        out[name] = Number(v.value);
+                        break;
+                    case "sql":
+                        if (!v.value.trim()) throw new Error(`The var "${name}" needs a query.`);
+                        out[name] = { sql: v.value };
+                        break;
+                    default:
+                        try { out[name] = JSON.parse(v.value); } catch (_) { throw new Error(`The var "${name}" isn't valid JSON.`); }
+                }
+            }
+            return out;
+        }
+
         async function save() {
             let vars;
             try {
-                vars = JSON.parse(data.varsJSON || "{}");
-            } catch (_) {
-                app.toasts.error("Vars must be valid JSON.");
+                vars = varsValue();
+            } catch (err) {
+                app.toasts.error(err.message);
                 return false;
             }
             const a = audience();
@@ -459,14 +495,41 @@
                         ),
 
                         // options
-                        t.div({ className: "col-lg-12" }, field("Vars (JSON)",
-                            t.textarea({
-                                rows: 3, className: "txt-mono", disabled: () => !editable(),
-                                value: () => data.varsJSON,
-                                oninput: (e) => (data.varsJSON = e.target.value),
-                            }),
-                            `{"promo": "X"} or {"count": {"sql": "SELECT COUNT(*) AS value FROM users"}}, computed once when sending starts.`,
-                        )),
+                        t.div({ className: "col-lg-12" }, t.h6({}, "Vars")),
+                        t.div({ className: "col-lg-12" }, t.p({ className: "txt-hint" },
+                            "Values every message can use as {{name}}. An SQL var is a read-only SELECT whose first row's value column is computed once, when sending starts.")),
+                        () => data.vars.map((v, i) => t.div({ className: "col-lg-12" }, t.div({ className: "grid" },
+                            t.div({ className: "col-lg-3" }, field("Name", t.input({
+                                type: "text", placeholder: "promo", disabled: () => !editable(),
+                                value: () => v.name, oninput: (e) => (v.name = e.target.value),
+                            }))),
+                            t.div({ className: "col-lg-2" }, field("Type", app.components.select({
+                                required: true,
+                                disabled: () => !editable(),
+                                options: varTypes,
+                                value: () => v.type,
+                                onchange: (sel) => (v.type = sel?.[0]?.value || "text"),
+                            }))),
+                            t.div({ className: "col-lg-6" }, () => v.type === "sql"
+                                ? field("Query", t.textarea({
+                                    rows: 2, className: "txt-mono", disabled: () => !editable(),
+                                    placeholder: "SELECT COUNT(*) AS value FROM users",
+                                    value: () => v.value, oninput: (e) => (v.value = e.target.value),
+                                }))
+                                : field("Value", t.input({
+                                    type: "text", className: () => v.type === "json" ? "txt-mono" : "", disabled: () => !editable(),
+                                    placeholder: v.type === "number" ? "10" : v.type === "json" ? '["a", "b"]' : "",
+                                    value: () => v.value, oninput: (e) => (v.value = e.target.value),
+                                }))),
+                            t.div({ className: "col-lg-1 flex" }, t.button({
+                                type: "button", className: "btn sm circle transparent danger m-t-sm", title: "Remove",
+                                disabled: () => !editable(), onclick: () => data.vars.splice(i, 1),
+                            }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }))),
+                        ))),
+                        t.div({ className: "col-lg-12" }, t.button({
+                            type: "button", className: "btn sm secondary", disabled: () => !editable(),
+                            onclick: () => data.vars.push({ name: "", type: "text", value: "" }),
+                        }, t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New var"))),
                         t.div({ className: "col-lg-4" }, field("Test address", text("test_to", { placeholder: "you@example.com" }))),
                         t.div({ className: "col-lg-4" }, field("Schedule (UTC)", t.input({
                             type: "datetime-local", disabled: () => !editable(),
@@ -640,6 +703,7 @@
                     postalAddress: data.s.postalAddress,
                     unsubscribeMailto: data.s.unsubscribeMailto,
                     snsTopicArns: (data.s.snsTopicArns || []).filter(Boolean),
+                    unverifyOnFeedback: !!data.s.unverifyOnFeedback,
                     webhookSecret: data.webhookSecret,
                 });
                 data.webhookSecret = "";
@@ -684,6 +748,10 @@
                         t.input({ type: "text", placeholder: "arn:aws:sns:us-east-1:123456789012:ses-feedback", value: () => (s.snsTopicArns || []).join(", "),
                             oninput: (e) => (s.snsTopicArns = e.target.value.split(",").map((v) => v.trim())) })),
                         t.div({ className: "field-help" }, "Comma separated. Empty accepts any topic with a valid AWS signature.")),
+                    t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
+                        t.input({ type: "checkbox", checked: () => !!s.unverifyOnFeedback, onchange: (e) => (s.unverifyOnFeedback = e.target.checked) }),
+                        t.span({}, "Unverify accounts on a bounce or complaint")),
+                        t.div({ className: "field-help" }, "Also marks the accounts with that address unverified, so mail that checks verified stops until the owner confirms it again.")),
                     t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Generic webhook"),
                         t.input({ type: "text", readOnly: true, value: s.webhookEndpoint })),
                         t.div({ className: "field-help" }, `POST {"type":"bounce|complaint|unsubscribe","email":"…"} with an X-Bulkmail-Secret header.`)),

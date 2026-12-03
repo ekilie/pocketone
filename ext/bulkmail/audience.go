@@ -2,6 +2,7 @@ package bulkmail
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/search"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 )
 
@@ -111,15 +113,7 @@ func (bm *BulkMail) EachRecipient(a Audience, fn func(Recipient) error) error {
 			return err
 		}
 		for _, r := range records {
-			data := r.PublicExport()
-			data["id"] = r.Id
-			for _, f := range col.Fields { // hidden fields (email on auth collections) are part of the app's own data
-				if f.Type() == core.FieldTypePassword || f.GetName() == core.FieldNameTokenKey {
-					continue // never secrets
-				}
-				data[f.GetName()] = r.Get(f.GetName())
-			}
-			if err := fn(Recipient{Email: recordEmail(r, a.EmailField), RecordRef: col.Name + ":" + r.Id, Data: data}); err != nil {
+			if err := fn(Recipient{Email: recordEmail(r, a.EmailField), RecordRef: col.Name + ":" + r.Id, Data: recordData(r)}); err != nil {
 				return err
 			}
 		}
@@ -132,6 +126,53 @@ func (bm *BulkMail) EachRecipient(a Audience, fn func(Recipient) error) error {
 			lastId = records[len(records)-1].Id
 		}
 	}
+}
+
+// recordData is what a message's template sees as record: every field, hidden ones (email on auth collections)
+// included, since they're the app's own data, but never secrets.
+func recordData(r *core.Record) map[string]any {
+	data := r.PublicExport()
+	data["id"] = r.Id
+	for _, f := range r.Collection().Fields {
+		if f.Type() == core.FieldTypePassword || f.GetName() == core.FieldNameTokenKey {
+			continue
+		}
+		data[f.GetName()] = r.Get(f.GetName())
+	}
+	return data
+}
+
+// findMember finds a queued recipient in its campaign's audience again, at send time: by id in a collection, by
+// address in a view (a view's ids aren't stable). nil means it no longer belongs: deleted, or no longer matching the
+// collection's or view's filter.
+func (bm *BulkMail) findMember(a Audience, id, email string) (*core.Record, error) {
+	col, err := bm.app.FindCachedCollectionByNameOrId(a.Collection)
+	if err != nil {
+		return nil, nil // the audience collection itself is gone
+	}
+	q := bm.app.RecordQuery(col)
+	resolver := core.NewRecordFieldResolver(bm.app, col, nil, true)
+	if f := strings.TrimSpace(a.Filter); f != "" {
+		expr, err := search.FilterData(f).BuildExpr(resolver)
+		if err != nil {
+			return nil, fmt.Errorf("invalid audience filter: %w", err)
+		}
+		q.AndWhere(expr)
+	}
+	if err := resolver.UpdateQuery(q); err != nil {
+		return nil, err
+	}
+	if col.IsView() {
+		q.AndWhere(dbx.NewExp("LOWER(TRIM([["+col.Name+"."+a.EmailField+"]])) = {:email}", dbx.Params{"email": email}))
+	} else {
+		q.AndWhere(dbx.HashExp{col.Name + ".id": id})
+	}
+	rec := &core.Record{}
+	err = q.Limit(1).One(rec)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return rec, err
 }
 
 // IsEmailFieldCandidate reports whether f can hold a recipient's address: an email or text field, or on a view also

@@ -69,6 +69,9 @@ type Settings struct {
 	UnsubscribeMailto string `json:"unsubscribeMailto"`
 	// SNSTopicARNs, when not empty, limits the SES feedback endpoint to these topics.
 	SNSTopicARNs []string `json:"snsTopicArns"`
+	// UnverifyOnFeedback also marks the accounts with an address (records of auth collections other than superusers)
+	// unverified when a provider reports a permanent bounce or a complaint for it.
+	UnverifyOnFeedback bool `json:"unverifyOnFeedback"`
 	// Secret signs unsubscribe links. Generated on first use; never returned by the API.
 	Secret string `json:"secret"`
 	// WebhookSecret enables the generic feedback webhook. Never returned by the API.

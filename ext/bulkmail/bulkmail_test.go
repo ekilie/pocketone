@@ -735,3 +735,105 @@ func jsVM(t testing.TB, bind func(js.Runtime)) *jsvm.VM {
 	}
 	return vm
 }
+
+// sentAndSkipped drains a started campaign and checks which addresses were mailed and which skipped as no longer in
+// the audience.
+func sentAndSkipped(t *testing.T, app *tests.TestApp, bm *BulkMail, campaignId string, sent int, skipped ...string) {
+	t.Helper()
+	drain(t, bm)
+	c, _ := bm.campaign(campaignId)
+	if c.GetString("status") != StatusDone || c.GetInt("sent") != sent || c.GetInt("skipped") != len(skipped) || c.GetInt("failed") != 0 {
+		t.Fatalf("status=%s sent=%d skipped=%d failed=%d, want done sent=%d skipped=%d failed=0",
+			c.GetString("status"), c.GetInt("sent"), c.GetInt("skipped"), c.GetInt("failed"), sent, len(skipped))
+	}
+	for _, email := range skipped {
+		send, err := app.FindFirstRecordByFilter(SendsCollection, "campaign = {:c} && email = {:e}", map[string]any{"c": campaignId, "e": email})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if send.GetString("status") != SendSkipped || send.GetString("reason") != "no longer in the audience" {
+			t.Errorf("%s: status=%s reason=%q, want skipped as no longer in the audience", email, send.GetString("status"), send.GetString("reason"))
+		}
+		for _, m := range app.TestMailer.Messages() {
+			if m.To[0].Address == email {
+				t.Errorf("mailed %s", email)
+			}
+		}
+	}
+}
+
+func TestRecipientCheckedAgainAtSendTime(t *testing.T) {
+	app, bm := newApp(t, Config{Rate: 1000})
+	users := verifiedUsers(t, app)
+	c := newCampaign(t, app, nil) // users, filter "verified = true"
+	if _, err := bm.Start(c.Id); err != nil {
+		t.Fatal(err)
+	}
+	// after queueing: one account is deleted, one stops matching the filter
+	deleted, unmatched := users[0].Email(), users[1].Email()
+	if err := app.Delete(users[0]); err != nil {
+		t.Fatal(err)
+	}
+	users[1].SetVerified(false)
+	if err := app.Save(users[1]); err != nil {
+		t.Fatal(err)
+	}
+	sentAndSkipped(t, app, bm, c.Id, len(users)-2, deleted, unmatched)
+}
+
+func TestViewRecipientCheckedAgainAtSendTime(t *testing.T) {
+	app, bm := newApp(t, Config{Rate: 1000})
+	view := core.NewViewCollection("mail_audience")
+	view.ViewQuery = "SELECT id, lower(email) AS email_lc, name FROM users WHERE verified = TRUE"
+	if err := app.Save(view); err != nil {
+		t.Fatal(err)
+	}
+	users := verifiedUsers(t, app)
+	c := newCampaign(t, app, map[string]any{
+		"audience": map[string]any{"collection": "mail_audience", "email_field": "email_lc"},
+	})
+	if _, err := bm.Start(c.Id); err != nil {
+		t.Fatal(err)
+	}
+	// the view drops an account once it's unverified; it is found by address, since a view's ids aren't stable
+	left := users[0].Email()
+	users[0].SetVerified(false)
+	if err := app.Save(users[0]); err != nil {
+		t.Fatal(err)
+	}
+	sentAndSkipped(t, app, bm, c.Id, len(users)-1, left)
+}
+
+func TestUnverifyOnFeedback(t *testing.T) {
+	for _, on := range []bool{false, true} {
+		app, bm := newApp(t, Config{})
+		if err := bm.SaveSettings(Settings{UnverifyOnFeedback: on}); err != nil {
+			t.Fatal(err)
+		}
+		users := verifiedUsers(t, app)
+		bounced, complained := users[0].Email(), users[1].Email()
+		if err := bm.Feedback(bounced, ReasonBounced, "ses", ""); err != nil {
+			t.Fatal(err)
+		}
+		if err := bm.Feedback(complained, ReasonComplained, "ses", ""); err != nil {
+			t.Fatal(err)
+		}
+		if err := bm.Feedback("stranger@example.com", ReasonBounced, "ses", ""); err != nil { // no account: suppressed only
+			t.Fatal(err)
+		}
+		for _, e := range []string{bounced, complained} {
+			u, err := app.FindAuthRecordByEmail("users", e)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if u.Verified() == on {
+				t.Errorf("unverifyOnFeedback=%v: %s verified=%v", on, e, u.Verified())
+			}
+		}
+		for _, e := range []string{bounced, complained, "stranger@example.com"} {
+			if ok, err := bm.IsSuppressed(e); err != nil || !ok {
+				t.Errorf("%s: suppressed=%v err=%v", e, ok, err)
+			}
+		}
+	}
+}

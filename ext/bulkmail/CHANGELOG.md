@@ -6,6 +6,21 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- **Unverify accounts on a bounce or complaint** (Settings → Mail → Bulk mail, `unverifyOnFeedback`, off by
+  default): a permanent bounce or a complaint also marks the accounts with that address unverified.
+
+### Changed
+
+- A campaign's vars are edited as a list (**New var**: name, type, value) instead of a JSON box; an SQL var gets
+  its own query field.
+
+### Fixed
+
+- Recipients of a collection or view audience are looked up again just before sending: one deleted since the campaign
+  was queued, or no longer matching its filter or view, is skipped instead of mailed.
+
 ## 0.0.1 (2026-11-24)
 
 ### Changed
