@@ -342,10 +342,11 @@ type ItemEvent struct {
 // GuestEvent is raised when a signed-out purchase found or created its owner, so the app can send its claim email.
 type GuestEvent struct {
 	hook.Event
-	App     core.App
-	Item    Item
-	Email   string // the checkout email
-	Created bool   // the owner was created for this purchase
+	App      core.App
+	Item     Item
+	Checkout string // the checkout's id (its record in the provider's checkouts), whose claim the browser holds
+	Email    string // the checkout email
+	Created  bool   // the owner was created for this purchase
 }
 
 const (
