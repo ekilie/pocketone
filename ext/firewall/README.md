@@ -49,7 +49,8 @@ rate_limits:                      # defaults for every instance
   # off: true                     # no rate limiting
 ```
 
-The values shown are the defaults. In dev mode (`instances: { dev: true }`) rate limiting is off unless the file has a
+CORS preflights (`OPTIONS` with `Origin` and `Access-Control-Request-Method`) don't count toward the hourly limits; they
+still take a concurrency slot. The values shown are the defaults. In dev mode (`instances: { dev: true }`) rate limiting is off unless the file has a
 `rate_limits` section. A trusted limit is never lower than the normal one.
 
 Each instance can set its own limits and trusted IPs in its `extensions.firewall` settings; missing fields keep the

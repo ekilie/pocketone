@@ -181,3 +181,55 @@ func TestTrustedClientNamesEndUser(t *testing.T) {
 		t.Fatalf("untrusted client naming another user must share its own bucket: %d", code)
 	}
 }
+
+// CORS preflights don't count toward the hourly limits (as on the Node firewall), even once the IP is over its limit;
+// a bare OPTIONS does count, and a preflight still takes a concurrency slot.
+func TestPreflightsSkipHourlyLimits(t *testing.T) {
+	fw, _ := NewFirewall(Config{})
+	rl := RateLimits{IPHourly: 2, IPConcurrent: 1}
+	inst := multisite.Instance{ID: "p", Extensions: map[string]any{"firewall": InstanceConfig{RateLimits: &rl}}}
+	admit := func(method string, hdr map[string]string) (int, func()) {
+		w := httptest.NewRecorder()
+		r := fwRequest("192.0.2.7:1", "/api/collections/x/records", hdr)
+		r.Method = method
+		rel, ok := fw.Admit(w, r, inst)
+		if !ok {
+			return w.Code, nil
+		}
+		return 200, rel
+	}
+	preflight := map[string]string{"Origin": "https://app.test", "Access-Control-Request-Method": "GET"}
+
+	for i := 0; i < 5; i++ {
+		if code, rel := admit(http.MethodOptions, preflight); code != 200 {
+			t.Fatalf("preflight %d: %d", i, code)
+		} else {
+			rel()
+		}
+	}
+	for i := 0; i < 2; i++ {
+		if code, rel := admit(http.MethodGet, nil); code != 200 {
+			t.Fatalf("GET %d after preflights: %d (preflights were counted)", i, code)
+		} else {
+			rel()
+		}
+	}
+	if code, _ := admit(http.MethodGet, nil); code != http.StatusTooManyRequests {
+		t.Fatalf("third GET with ip_hourly 2: %d", code)
+	}
+	if code, rel := admit(http.MethodOptions, preflight); code != 200 {
+		t.Fatalf("preflight over the hourly limit: %d", code)
+	} else {
+		rel()
+	}
+	if code, _ := admit(http.MethodOptions, nil); code != http.StatusTooManyRequests {
+		t.Fatalf("bare OPTIONS over the hourly limit: %d", code)
+	}
+
+	// concurrency still applies to preflights
+	_, hold := admit(http.MethodOptions, preflight)
+	if code, _ := admit(http.MethodOptions, preflight); code != http.StatusTooManyRequests {
+		t.Fatalf("second concurrent preflight with ip_concurrent 1: %d", code)
+	}
+	hold()
+}

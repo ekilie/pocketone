@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Changed
+
+- CORS preflights (`OPTIONS` with `Origin` and `Access-Control-Request-Method`) no longer count toward the hourly rate limits, as on PocketHost's old Node firewall. A browser app calling an instance cross-origin sends one before most API calls, so it was getting about half its hourly budget, and a rate-limited preflight shows up in the browser as a network error. Preflights still take a concurrency slot, and a bare `OPTIONS` still counts.
+
 ## 0.0.1 (2026-11-24)
 
 ### Fixed

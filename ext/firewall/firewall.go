@@ -277,6 +277,12 @@ func (f *Firewall) endUserIP(r *http.Request, client netip.Addr) netip.Addr {
 	return client
 }
 
+// IsPreflight reports whether r is a CORS preflight: OPTIONS with an Origin and an Access-Control-Request-Method.
+// A bare OPTIONS is an ordinary request.
+func IsPreflight(r *http.Request) bool {
+	return r.Method == http.MethodOptions && r.Header.Get("Origin") != "" && r.Header.Get("Access-Control-Request-Method") != ""
+}
+
 // rateCheck consumes the request's weight from the instance's buckets. When a limit is exceeded it writes the 429 and
 // returns ok=false; otherwise it returns a release function for the concurrency slots (call when the response ends).
 func (f *Firewall) rateCheck(w http.ResponseWriter, r *http.Request, instID string, rl RateLimits, trustedIPs []string) (release func(), ok bool) {
@@ -336,11 +342,17 @@ func (f *Firewall) rateCheck(w http.ResponseWriter, r *http.Request, instID stri
 		return "IP " + client.String()
 	}
 
+	// a CORS preflight is the browser asking permission, not an API call: it doesn't count toward the hourly limits
+	// (the Node firewall answered preflights before its rate limiter), but it still takes a concurrency slot
+	preflight := IsPreflight(r)
+
 	f.mu.Lock()
 	f.sweepLocked(now)
 	ipH := f.bucketLocked(ipKey, now)
-	ipH.used += weight
-	if ipH.used > int64(set.IPHourly)*microPerRequest {
+	if !preflight {
+		ipH.used += weight
+	}
+	if !preflight && ipH.used > int64(set.IPHourly)*microPerRequest {
 		setHourly("Ip", set.IPHourly, ipH)
 		f.mu.Unlock()
 		expose()
@@ -350,8 +362,10 @@ func (f *Firewall) rateCheck(w http.ResponseWriter, r *http.Request, instID stri
 		return nil, false
 	}
 	instH := f.bucketLocked("i|"+instKey, now)
-	instH.used += weight
-	if instH.used > int64(set.InstanceHourly)*microPerRequest {
+	if !preflight {
+		instH.used += weight
+	}
+	if !preflight && instH.used > int64(set.InstanceHourly)*microPerRequest {
 		setHourly("Ip", set.IPHourly, ipH)
 		setHourly("Instance", set.InstanceHourly, instH)
 		f.mu.Unlock()
