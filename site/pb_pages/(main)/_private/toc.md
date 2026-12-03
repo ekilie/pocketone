@@ -34,6 +34,13 @@
 
 - [Bulk mail](/docs/features/bulk-mail)
 
+# Billing
+
+- [Billing](/docs/extensions/billing)
+- [Stripe](/docs/extensions/stripe)
+- [Paddle](/docs/extensions/paddle)
+- [Creem](/docs/extensions/creem)
+
 # AI
 
 - [AI in your app](/docs/extensions/llm)
