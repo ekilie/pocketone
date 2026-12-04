@@ -16147,7 +16147,7 @@ Source: https://pocketone.dev/docs/extensions/bulkmail
 
 # Bulk Mail
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [Bulk mail](https://pocketone.dev/docs/features/bulk-mail). This page is the technical reference.
 
@@ -17506,7 +17506,7 @@ Source: https://pocketone.dev/docs/extensions/jsvm
 
 # JSVM
 
-Version 0.1.4 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.2.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 PocketOne's JS engine for `pb_hooks` and `pb_migrations`. It runs the same JS API as PocketBase (`$app`, `onX`,
 `routerAdd`, `cronAdd`, `$http`, `$security`, ...) on QuickJS, with one VM per app:
@@ -17977,7 +17977,7 @@ Source: https://pocketone.dev/docs/extensions/llm/extension
 
 # LLM
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
 
 LLM gives your app cloud models to call, one kind at a time: text, pictures, speech, transcription, music, video and
 embeddings. You add providers in Settings → LLM, each with your own key, and every call names its model as
@@ -21453,7 +21453,7 @@ Source: https://pocketone.dev/docs/extensions/wasm/extension
 
 # WASM
 
-Version 0.0.3 · Owners: [@octavonu](https://github.com/octavonu)
+Version 0.0.4 · Owners: [@octavonu](https://github.com/octavonu)
 
 **Bring your own WASM (BYOW).** Call code written in Go, Rust, Zig or anything else that builds for WASI from
 your page code, when you need a library from another language or more speed than JS gives you. A module is a small program
@@ -22369,7 +22369,7 @@ Source: https://pocketone.dev/docs/extensions/firewall
 
 # Firewall
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 Peer allow-lists, trusted proxies and client IPs, and per-IP and per-instance rate limits for a
 [Multisite](https://pocketone.dev/docs/extensions/multisite), with or without [Edge](https://pocketone.dev/docs/extensions/edge). Every request is checked before an instance

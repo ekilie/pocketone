@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.2 (2026-12-03)
+
 ### Added
 
 - **Links URL** setting (Settings → Mail → Bulk mail, `linksUrl`): the base of unsubscribe links and the feedback URLs,

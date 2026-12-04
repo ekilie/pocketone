@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+## 0.2.0 (2026-12-03)
+
 ### Upgrading
 
 - `AbortController`, `AbortSignal`, `DOMException`, `fn.asyncWith` and `jsvm.ErrAborted` are gone: cancel with Go contexts, as in PocketBase. `await fn.asyncWith({ signal: AbortSignal.timeout(60_000) }, ...args)` becomes `const ctx = new TimeoutContext(60)` and `await fn.async(ctx, ...args)` (then `ctx.cancel()`). An `AbortController` becomes a `CancelContext` (`stop.cancel(reason)`), and `AbortSignal.any` becomes a parent: `new TimeoutContext(60, stop)`. App methods take a context through `$app.withContext(ctx)`. A cancelled call rejects with the context's cause (`context deadline exceeded`, `context canceled: <reason>`) instead of a `DOMException`.

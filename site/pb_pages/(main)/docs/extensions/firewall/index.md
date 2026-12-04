@@ -7,7 +7,7 @@ source: "ext/firewall/README.md"
 
 # Firewall
 
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 Peer allow-lists, trusted proxies and client IPs, and per-IP and per-instance rate limits for a
 [Multisite](/docs/extensions/multisite), with or without [Edge](/docs/extensions/edge). Every request is checked before an instance

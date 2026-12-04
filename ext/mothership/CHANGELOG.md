@@ -16,6 +16,9 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.1 (2026-12-03)
+
 ### Fixed
 
 - The watch server stops its resolves and waits for them when the app terminates, before the database closes; a resolve still running read through the closed app and the process panicked on every stop.
+

@@ -6,5 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.0.1 (2026-12-03)
+
 - New: Paddle is a payments/v1 processor for Billing: Paddle.js checkout on a page Billing serves, the customer
   portal, subscription changes, refunds and signed webhooks, with Paddle as merchant of record.
+
