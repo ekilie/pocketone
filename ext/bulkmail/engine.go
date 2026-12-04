@@ -74,8 +74,15 @@ func (bm *BulkMail) queueAndSend(c *core.Record, limit int) (*core.Record, error
 	if err := bm.queue(c, limit); err != nil {
 		return nil, err
 	}
+	// before the run turns sending: from then on the sender may finish it and save its own copy
+	reason := ""
+	if err := bm.scheduleNextRun(c); err != nil {
+		// the ledger is queued, so this run still goes out; say so on it rather than fail the start
+		bm.app.Logger().Error("bulkmail: schedule the next run", "campaign", c.Id, "error", err)
+		reason = "Couldn't schedule the next run: " + err.Error()
+	}
 	c.Set("status", StatusSending)
-	c.Set("status_reason", "")
+	c.Set("status_reason", reason)
 	if c.GetDateTime("started_at").IsZero() {
 		c.Set("started_at", bm.cfg.Now().UTC())
 	}
@@ -228,6 +235,9 @@ func (bm *BulkMail) validateCampaign(c *core.Record) error {
 		return errors.New("the campaign needs a body")
 	}
 	if _, err := ParseAudience(c.Get("audience")); err != nil {
+		return err
+	}
+	if err := validateRepeat(c); err != nil {
 		return err
 	}
 	for _, f := range []string{"subject", "html", "text"} {

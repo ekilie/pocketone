@@ -259,6 +259,39 @@ func TestCheckoutAndWebhook(t *testing.T) {
 	}
 }
 
+// the app's own Go code may start a checkout with a trial, its own metadata and an off-sale product (moving a customer
+// from another processor); the same input over the wire carries none of it
+func TestCheckoutServerOptions(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	pro, _ := e.app.FindFirstRecordByData(billing.ProductsCollection, "key", "pro")
+	pro.Set("active", false)
+	if err := e.app.Save(pro); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{Product: "pro"}); !errors.Is(err, billingv1.ErrUnknownProduct) {
+		t.Fatalf("off-sale product sold: %v", err)
+	}
+
+	var wire billingv1.CheckoutInput
+	if err := json.Unmarshal([]byte(`{"product":"pro","server":{"trialDays":365,"allowOffSalePurchase":true},"Server":{"TrialDays":365,"AllowOffSalePurchase":true}}`), &wire); err != nil {
+		t.Fatal(err)
+	}
+	if wire.Server.TrialDays != 0 || wire.Server.AllowOffSalePurchase {
+		t.Fatalf("the wire set server options: %+v", wire.Server)
+	}
+
+	_, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{Product: "pro", Quantity: 2, Server: billingv1.CheckoutServer{
+		TrialDays: 20, AllowOffSalePurchase: true, Metadata: map[string]string{"ls_subscription_id": "123", "checkout": "spoofed"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := e.proc.checkouts[0]
+	if in.TrialDays != 20 || in.Quantity != 2 || in.Metadata["ls_subscription_id"] != "123" || in.Metadata["checkout"] != in.Reference {
+		t.Fatalf("processor got %+v", in)
+	}
+}
+
 func TestBadSignatureAndUnknownProcessor(t *testing.T) {
 	e := setup(t)
 	_, err := e.api.Webhook(context.Background(), extkit.Auth{}, extkit.RawIn{

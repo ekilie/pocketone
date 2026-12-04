@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- New: a checkout started from Go can set `Server`: a free trial (`TrialDays`), metadata for the processor's
+  purchase, and `AllowOffSalePurchase` for a product that's off sale, to move a customer from another processor
+  without charging them twice. The wire and `$billing` never carry it.
+
 ## 0.0.1 (2026-12-03)
 
 - New: Billing sells subscriptions and one-time purchases through any payments/v1 processor, with products,

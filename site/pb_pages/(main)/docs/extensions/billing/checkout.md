@@ -60,6 +60,20 @@ res, err := billingv1.Contract.Must(app).Checkout(ctx, auth, billingv1.CheckoutI
 
 `billingv1` is `pocketone.dev/ext/contracts/billing/v1`; `auth` is the buyer's `extkit.Auth`.
 
+Go code can also set `Server`, which a checkout over the wire or from `$billing` never carries, so only the app decides
+it. Use it to move a customer from another processor without charging them twice:
+
+```go
+in := billingv1.CheckoutInput{Product: "pro", Quantity: 2, Server: billingv1.CheckoutServer{
+	TrialDays:            12,                                  // first charge in 12 days, when the old plan would renew
+	Metadata:             map[string]string{"replaces": "sub_old"}, // on the purchase at the processor (Stripe: the subscription)
+	AllowOffSalePurchase: true,                                // the product may be bought while off sale (a retired plan they keep)
+}}
+```
+
+Billing's own metadata keys (`checkout`, `owner`, `owner_collection`) win over the app's. The new item's `data` holds
+the processor's object, metadata included, for the app's `OnItemChanged` handler.
+
 ## What a checkout takes
 
 | Field | What it does |
