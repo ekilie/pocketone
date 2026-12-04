@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+## 0.1.0 (2026-12-03)
+
 ### Upgrading
 
 - `signal` is gone: stop calls early with a Go context through `$llm.withContext(ctx)`. Replace `$llm.text.completeAsync({ ..., signal: AbortSignal.timeout(30_000) })` with `const deadline = new TimeoutContext(30)` and `$llm.withContext(deadline).text.completeAsync({ ... })` (call `deadline.cancel()` when done), and an `AbortController` with a `CancelContext` (`$llm.withContext(stop)`, then `stop.cancel()`). `.context()` returns the context. `withContext` and `$llm.for(ctx)` combine in either order, and a chat opened from the copy uses its context too. A cancelled call rejects with `context deadline exceeded` or `context canceled` instead of a `DOMException` ([Time limits](docs/index.md#time-limits)).

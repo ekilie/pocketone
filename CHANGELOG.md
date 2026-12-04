@@ -43,6 +43,15 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+## v0.0.1-alpha.15 (2026-12-03)
+
+### Highlights
+
+- **Billing (new).** Sell subscriptions and one-time purchases from your app through Stripe, Paddle or Creem: products, checkout (signed in or pay first), webhooks, entitlements, manual grants, a Billing page in the dashboard and `$billing` in page code. Billing and its processors are community extensions, added in a custom build ([Add Billing to your app](https://pocketone.dev/docs/extensions/billing/install)).
+- **Built on PocketBase v0.43.0.** Apps pass Go contexts with `app.WithContext(ctx)`, and an OAuth2 sign-in that finishes from a different IP gets a confirmation page instead of an error. Custom Go builds have a few renames (Upgrading, below).
+- **Go contexts in JS.** `new TimeoutContext(seconds)` and `new CancelContext()` stop work early in `$app.withContext(ctx)`, `fn.async(ctx, ...)`, `$llm.withContext(ctx)` and `$wasm.withContext(ctx)`. They replace `AbortController`, `AbortSignal` and `asyncWith`, which are gone ([JSVM](ext/jsvm/CHANGELOG.md), [LLM](ext/llm/CHANGELOG.md)).
+- **Bulk Mail checks recipients at send time.** A recipient deleted or no longer in the audience since the campaign was queued is skipped, and new **Links URL** and **Unverify accounts on a bounce or complaint** settings ([Bulk Mail](ext/bulkmail/CHANGELOG.md)).
+
 ### Upgrading
 
 - Custom Go builds on PocketOne: PocketBase v0.43.0 passes contexts through `app.WithContext(ctx)`. Rewrite `app.SaveWithContext(ctx, m)` as `app.WithContext(ctx).Save(m)` (likewise `Delete`, `Validate`, the `Aux*` and `*NoValidate` variants), `app.CreateBackup(ctx, name)` / `app.RestoreBackup(ctx, name)` as `app.WithContext(ctx).CreateBackup(name)` / `.RestoreBackup(name)`, and read `e.App.Context()` where a model, record, collection or backup hook used `e.Context`. Field, validator and interceptor methods lose their `ctx` argument. The full list is in [CHANGELOG.pocketbase.md](CHANGELOG.pocketbase.md#v0430).
@@ -50,6 +59,20 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 ### Fixed
 
 - `pocketone --version` and `-v` print the version without reading `pocketone.yaml` or its `.env`, so a config that doesn't load (a `$VAR` that isn't set, an unknown section) no longer stops them. This also fixes builds on `binary.Main`, such as `pockethost --version`.
+
+### Extensions
+
+- [Billing](ext/billing/CHANGELOG.md#001-2026-12-03) 0.0.1 (new)
+- [Bulk Mail](ext/bulkmail/CHANGELOG.md#002-2026-12-03) 0.0.1 → 0.0.2
+- [Creem](ext/creem/CHANGELOG.md#001-2026-12-03) 0.0.1 (new)
+- [Firewall](ext/firewall/CHANGELOG.md#002-2026-12-03) 0.0.1 → 0.0.2
+- [JSVM](ext/jsvm/CHANGELOG.md#020-2026-12-03) 0.1.4 → 0.2.0 (has upgrade steps)
+- [LLM](ext/llm/CHANGELOG.md#010-2026-12-03) 0.0.1 → 0.1.0 (has upgrade steps)
+- [Mothership](ext/mothership/CHANGELOG.md#001-2026-12-03) 0.0.1
+- [Paddle](ext/paddle/CHANGELOG.md#001-2026-12-03) 0.0.1 (new)
+- [Settings](ext/settings/CHANGELOG.md#001-2026-12-03) 0.0.1
+- [Stripe](ext/stripe/CHANGELOG.md#001-2026-12-03) 0.0.1 (new)
+- [WASM](ext/wasm/CHANGELOG.md#004-2026-12-03) 0.0.3 → 0.0.4
 
 ### PocketBase
 
