@@ -148,7 +148,7 @@ func (x api) Checkout(ctx context.Context, a extkit.Auth, in billingv1.CheckoutI
 		return billingv1.CheckoutResult{}, errNoProc
 	}
 	product, ok := b.ProductByKey(in.Product)
-	if !ok || (!product.Active && !in.Server.OffSale) || product.Prices[p.Name()] == "" {
+	if !ok || (!product.Active && !in.Server.AllowOffSalePurchase) || product.Prices[p.Name()] == "" {
 		return billingv1.CheckoutResult{}, billingv1.ErrUnknownProduct
 	}
 

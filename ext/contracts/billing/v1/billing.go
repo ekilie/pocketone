@@ -142,9 +142,9 @@ type CheckoutInput struct {
 // CheckoutServer is a checkout's server-only options, such as moving a customer from another processor without
 // charging them twice.
 type CheckoutServer struct {
-	TrialDays int               // the first charge comes this many days after checkout; 0: charged at checkout
-	Metadata  map[string]string // copied onto the purchase at the processor (Stripe: the subscription's metadata); billing's own keys win
-	OffSale   bool              // the product may be off sale (active false), such as a retired plan a customer keeps
+	TrialDays            int               // the first charge comes this many days after checkout; 0: charged at checkout
+	Metadata             map[string]string // copied onto the purchase at the processor (Stripe: the subscription's metadata); billing's own keys win
+	AllowOffSalePurchase bool              // the product may be bought while off sale (active false), such as a retired plan a customer keeps
 }
 
 // CheckoutResult is where to send the buyer.

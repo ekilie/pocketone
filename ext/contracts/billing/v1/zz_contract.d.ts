@@ -156,9 +156,9 @@ declare namespace contracts.billing.v1 {
      */
     metadata: Record<string, string>;
     /**
-     * the product may be off sale (active false), such as a retired plan a customer keeps
+     * the product may be bought while off sale (active false), such as a retired plan a customer keeps
      */
-    offSale: boolean;
+    allowOffSalePurchase: boolean;
   }
 }
 

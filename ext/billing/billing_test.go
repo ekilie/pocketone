@@ -274,15 +274,15 @@ func TestCheckoutServerOptions(t *testing.T) {
 	}
 
 	var wire billingv1.CheckoutInput
-	if err := json.Unmarshal([]byte(`{"product":"pro","server":{"trialDays":365,"offSale":true},"Server":{"TrialDays":365,"OffSale":true}}`), &wire); err != nil {
+	if err := json.Unmarshal([]byte(`{"product":"pro","server":{"trialDays":365,"allowOffSalePurchase":true},"Server":{"TrialDays":365,"AllowOffSalePurchase":true}}`), &wire); err != nil {
 		t.Fatal(err)
 	}
-	if wire.Server.TrialDays != 0 || wire.Server.OffSale {
+	if wire.Server.TrialDays != 0 || wire.Server.AllowOffSalePurchase {
 		t.Fatalf("the wire set server options: %+v", wire.Server)
 	}
 
 	_, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{Product: "pro", Quantity: 2, Server: billingv1.CheckoutServer{
-		TrialDays: 20, OffSale: true, Metadata: map[string]string{"ls_subscription_id": "123", "checkout": "spoofed"}}})
+		TrialDays: 20, AllowOffSalePurchase: true, Metadata: map[string]string{"ls_subscription_id": "123", "checkout": "spoofed"}}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -63,9 +63,9 @@ it. Use it to move a customer from another processor without charging them twice
 
 ```go
 in := billingv1.CheckoutInput{Product: "pro", Quantity: 2, Server: billingv1.CheckoutServer{
-	TrialDays: 12,                                        // first charge in 12 days, when the old plan would renew
-	Metadata:  map[string]string{"replaces": "sub_old"}, // on the purchase at the processor (Stripe: the subscription)
-	OffSale:   true,                                      // the product may be off sale (a retired plan they keep)
+	TrialDays:            12,                                  // first charge in 12 days, when the old plan would renew
+	Metadata:             map[string]string{"replaces": "sub_old"}, // on the purchase at the processor (Stripe: the subscription)
+	AllowOffSalePurchase: true,                                // the product may be bought while off sale (a retired plan they keep)
 }}
 ```
 
