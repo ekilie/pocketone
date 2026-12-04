@@ -140,7 +140,8 @@ declare namespace contracts.billing.v1 {
 
 /**
  * Checkout starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the
- * app allows it: the purchase finds or creates the owner by the checkout email, and Claim lets the browser claim it.
+ * app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim
+ * lets the browser claim it.
  *
  * Runs on every checkout call to billing/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.

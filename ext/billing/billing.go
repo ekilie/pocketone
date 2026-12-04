@@ -391,17 +391,16 @@ func (b *Billing) ownerFor(checkout *core.Record, pu purchase) (coll, owner stri
 	if !errors.Is(err, errNoRows) {
 		return "", "", nil, err
 	}
-	if !s.CreateOwners {
+	// no owner has this email: the app makes one, or the purchase waits for one
+	oe := &billingv1.OwnerEvent{App: b.app, Collection: col, Email: email, Checkout: checkout.Id}
+	if err := billingv1.OnOwnerNeeded(b.app).Trigger(oe); err != nil {
+		return "", "", nil, fmt.Errorf("billing: an owner for %s: %w", checkout.Id, err)
+	}
+	if oe.Owner == "" {
 		return "", "", nil, nil
 	}
-	rec = core.NewRecord(col)
-	rec.SetEmail(email)
-	rec.SetRandomPassword()
-	if err := b.app.Save(rec); err != nil {
-		return "", "", nil, fmt.Errorf("billing: create the owner for %s: %w", checkout.Id, err)
-	}
 	guest.Created = true
-	return col.Id, rec.Id, guest, nil
+	return col.Id, oe.Owner, guest, nil
 }
 
 // --- webhooks ----------------------------------------------------------------------------------------------------

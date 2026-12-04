@@ -9861,7 +9861,6 @@ Open the dashboard and go to **Billing → Settings**.
 | Checkout processor | Which installed processor takes new checkouts. Leave it empty when only one is installed. |
 | Owner collection | The auth collection whose records buy (`users`). |
 | Signed-out checkout (pay first) | Visitors can buy before they have an account. See [Pay first](https://pocketone.dev/docs/extensions/billing/checkout#pay-first). |
-| Create an account for a new buyer | With pay first, a buyer with no account gets one. |
 | Success URL, Cancel URL | Where the processor sends buyers back. Both default to the Application URL. |
 | Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
 | API URL | The base of webhook and checkout-page URLs when the Application URL doesn't reach this app's API. |
@@ -9997,8 +9996,26 @@ module.exports = {
 ```
 
 When the payment comes in, Billing gives the purchase to the user whose email matches the checkout email (ignoring
-case). With **Create an account for a new buyer** on, a buyer with no account gets a new user record, with no
-password. Your app welcomes them, for example with a sign-in link, from the `OnGuestPurchase` hook:
+case). A buyer with no account gets one only if your app makes it: what a new account needs is up to the app, so
+Billing asks through the `OnOwnerNeeded` hook. The handler runs inside the purchase's transaction; save the record with
+`e.App` and set `e.Owner`. Without a handler, or with no `Owner` set, the purchase waits until a user with that email
+exists.
+
+```go
+billingv1.OnOwnerNeeded(app).BindFunc(func(e *billingv1.OwnerEvent) error {
+	user := core.NewRecord(e.Collection)
+	user.SetEmail(e.Email)
+	user.SetRandomPassword()
+	if err := e.App.Save(user); err != nil {
+		return err // the processor sends the webhook again
+	}
+	e.Owner = user.Id
+	return e.Next()
+})
+```
+
+Once the purchase is saved, welcome the buyer, for example with a sign-in link, from the `OnGuestPurchase` hook
+(`e.Created` is true when your handler made the account):
 
 ```go
 billingv1.OnGuestPurchase(app).BindFunc(func(e *billingv1.GuestEvent) error {
@@ -10417,8 +10434,8 @@ collections, edited with PocketBase's records API or the dashboard's Billing pag
 | Check, Processors | `POST check`, `GET processors` | superusers (`billing:read`) |
 
 A signed-out checkout returns `claim`; keep it in the browser. When the purchase completes, the provider finds the
-owner by the checkout email (or creates one, when the app allows it) and raises `OnGuestPurchase`, where the app sends
-its own claim email.
+owner by the checkout email; when none has it, it raises `OnOwnerNeeded`, where the app may make the account (inside
+the purchase's transaction). Then it raises `OnGuestPurchase`, where the app sends its own claim email.
 
 React to purchases in Go:
 
@@ -10442,7 +10459,8 @@ Implement `billingv1.Billing`, provide it with `billingv1.Contract.ProvideDefaul
   repeats, never matter; first-time work (a new purchase's handlers) is keyed by the order or checkout, not the event id;
 - lets an owner act only on their own items, and a superuser on anyone's;
 - raises `OnItemChanged` after each item is saved, with the owner's entitlements before and after, and
-  `OnGuestPurchase` once a signed-out purchase's owner is known.
+  `OnGuestPurchase` once a signed-out purchase's owner is known; when no owner has a signed-out purchase's email, it
+  raises `OnOwnerNeeded` in the purchase's transaction and takes the owner the handler sets, never making one itself.
 
 ## Extensions
 
@@ -24421,8 +24439,7 @@ Open **Billing → Settings** in the dashboard. Each processor's own settings se
 |---|---|
 | Checkout processor | Which installed processor takes new checkouts. Leave it empty when only one is installed. |
 | Owner collection | The auth collection whose records buy (`users`). |
-| Signed-out checkout (pay first) | Visitors can buy before they have an account. The purchase goes to the owner with the checkout email, matched without regard to case. |
-| Create an account for a new buyer | With pay first, a buyer with no account gets one; the checkout returns a claim token for your app's welcome email. |
+| Signed-out checkout (pay first) | Visitors can buy before they have an account. The purchase goes to the owner with the checkout email, matched without regard to case, or to the account your app makes for a new buyer in `OnOwnerNeeded`; the checkout returns a claim token for your app's welcome email. |
 | Success URL, Cancel URL | Where the processor sends buyers back. Both default to the Application URL. |
 | Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
 | API URL | The base of webhook and checkout-page URLs when the Application URL doesn't reach this app's API. |
@@ -26007,7 +26024,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 },
 	extkit.Op[Billing]{
 		Name:   "checkout",
-		Desc:   "Starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the app allows it: the purchase finds or creates the owner by the checkout email, and Claim lets the browser claim it.",
+		Desc:   "Starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim lets the browser claim it.",
 		Method: "POST",
 		Path:   "checkout",
 		Scope:  "public",
@@ -26335,6 +26352,14 @@ func OnItems(owner any, fn func(e *extkit.CallEvent, in *OwnerRef) error)
 
 OnItems binds fn to items calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
 
+### OnOwnerNeeded
+
+```go
+func OnOwnerNeeded(app core.App) *hook.Hook[*OwnerEvent]
+```
+
+OnOwnerNeeded is the hook a signed-out purchase goes through when no owner has its email: the app's chance to make one (OwnerEvent).
+
 ### OnPay
 
 ```go
@@ -26440,7 +26465,8 @@ Ack is a webhook receipt.
 ```go
 type Billing interface {
 	// Checkout starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the
-	// app allows it: the purchase finds or creates the owner by the checkout email, and Claim lets the browser claim it.
+	// app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim
+	// lets the browser claim it.
 	//
 	//op: POST checkout scope=public
 	Checkout(ctx context.Context, a extkit.Auth, in CheckoutInput) (CheckoutResult, error)
@@ -26745,7 +26771,7 @@ type GuestEvent struct {
 	Item     Item
 	Checkout string // the checkout's id (its record in the provider's checkouts), whose claim the browser holds
 	Email    string // the checkout email
-	Created  bool   // the owner was created for this purchase
+	Created  bool   // the owner was created for this purchase (by an OnOwnerNeeded handler)
 }
 ```
 
@@ -26834,6 +26860,21 @@ type Link struct {
 ```
 
 Link is a URL.
+
+### OwnerEvent
+
+```go
+type OwnerEvent struct {
+	hook.Event
+	App        core.App         // the purchase's transaction
+	Collection *core.Collection // the owner collection (Settings' ownerCollection)
+	Email      string           // the checkout email
+	Checkout   string           // the checkout's id
+	Owner      string           // set by the handler: the new owner's id
+}
+```
+
+OwnerEvent is raised inside the purchase's transaction when a signed-out purchase's email matches no owner. The app decides what a new buyer's account is: a handler that makes one creates it with App (the transaction, so it commits with the purchase) and sets Owner to its id. With no Owner the purchase waits for an owner with that email. An error fails the webhook, so the processor sends it again.
 
 ### OwnerRef
 

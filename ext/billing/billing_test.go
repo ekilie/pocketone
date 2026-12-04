@@ -286,7 +286,8 @@ func TestUnknownPriceIgnored(t *testing.T) {
 	}
 }
 
-// pay first: a signed-out checkout returns a claim; the purchase finds the owner by email or creates one
+// pay first: a signed-out checkout returns a claim; the purchase finds the owner by email, or waits for one until the
+// app's OnOwnerNeeded makes it
 func TestPayFirst(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
@@ -294,7 +295,7 @@ func TestPayFirst(t *testing.T) {
 		t.Fatalf("signed out with pay first off: %v", err)
 	}
 	s, _ := e.b.Settings()
-	s.PayFirst, s.CreateOwners = true, true
+	s.PayFirst = true
 	if err := e.b.SaveSettings(s); err != nil {
 		t.Fatal(err)
 	}
@@ -321,16 +322,41 @@ func TestPayFirst(t *testing.T) {
 		t.Fatalf("guest event: %+v", guests)
 	}
 
-	// a new email creates the owner
+	// a new email with no OnOwnerNeeded handler: nothing is created and the purchase waits
 	res, _ = e.api.Checkout(ctx, extkit.Auth{}, billingv1.CheckoutInput{Product: "pro"})
 	e.proc.subs["s9"] = paymentsv1.Subscription{ID: "s9", Customer: "cus_n", Email: "new@example.com", Price: "sub_pro", Quantity: 1,
 		Status: paymentsv1.Active, Reference: strings.TrimPrefix(res.URL, "https://pay.example/")}
-	if _, err := e.webhook(t, "fake", paymentsv1.Event{ID: "n", Kind: paymentsv1.CheckoutCompleted, About: paymentsv1.Ref{Kind: "subscription", ID: "s9"}}); err != nil {
+	newEvent := paymentsv1.Event{ID: "n", Kind: paymentsv1.CheckoutCompleted, About: paymentsv1.Ref{Kind: "subscription", ID: "s9"}}
+	if _, err := e.webhook(t, "fake", newEvent); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.app.FindAuthRecordByEmail("users", "new@example.com"); err == nil || len(guests) != 1 {
+		t.Fatalf("owner created without a handler: %v %+v", err, guests)
+	}
+
+	// the app's handler makes the account, in the purchase's transaction
+	var asked *billingv1.OwnerEvent
+	billingv1.OnOwnerNeeded(e.app).BindFunc(func(o *billingv1.OwnerEvent) error {
+		asked = o
+		u := core.NewRecord(o.Collection)
+		u.SetEmail(o.Email)
+		u.SetRandomPassword()
+		u.Set("name", "made by the app")
+		if err := o.App.Save(u); err != nil {
+			return err
+		}
+		o.Owner = u.Id
+		return o.Next()
+	})
+	if _, err := e.webhook(t, "fake", newEvent); err != nil {
 		t.Fatal(err)
 	}
 	nu, err := e.app.FindAuthRecordByEmail("users", "new@example.com")
-	if err != nil || len(guests) != 2 || !guests[1].Created || guests[1].Item.Owner != nu.Id {
-		t.Fatalf("new owner: %v %+v", err, guests)
+	if err != nil || nu.GetString("name") != "made by the app" || asked.Checkout == "" || asked.Email != "new@example.com" {
+		t.Fatalf("handler's owner: %v %+v", err, asked)
+	}
+	if len(guests) != 2 || !guests[1].Created || guests[1].Item.Owner != nu.Id {
+		t.Fatalf("guest event after the handler: %+v", guests)
 	}
 }
 

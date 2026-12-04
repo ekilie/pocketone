@@ -82,8 +82,26 @@ module.exports = {
 ```
 
 When the payment comes in, Billing gives the purchase to the user whose email matches the checkout email (ignoring
-case). With **Create an account for a new buyer** on, a buyer with no account gets a new user record, with no
-password. Your app welcomes them, for example with a sign-in link, from the `OnGuestPurchase` hook:
+case). A buyer with no account gets one only if your app makes it: what a new account needs is up to the app, so
+Billing asks through the `OnOwnerNeeded` hook. The handler runs inside the purchase's transaction; save the record with
+`e.App` and set `e.Owner`. Without a handler, or with no `Owner` set, the purchase waits until a user with that email
+exists.
+
+```go
+billingv1.OnOwnerNeeded(app).BindFunc(func(e *billingv1.OwnerEvent) error {
+	user := core.NewRecord(e.Collection)
+	user.SetEmail(e.Email)
+	user.SetRandomPassword()
+	if err := e.App.Save(user); err != nil {
+		return err // the processor sends the webhook again
+	}
+	e.Owner = user.Id
+	return e.Next()
+})
+```
+
+Once the purchase is saved, welcome the buyer, for example with a sign-in link, from the `OnGuestPurchase` hook
+(`e.Created` is true when your handler made the account):
 
 ```go
 billingv1.OnGuestPurchase(app).BindFunc(func(e *billingv1.GuestEvent) error {

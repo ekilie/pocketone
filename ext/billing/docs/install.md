@@ -72,7 +72,6 @@ Open the dashboard and go to **Billing → Settings**.
 | Checkout processor | Which installed processor takes new checkouts. Leave it empty when only one is installed. |
 | Owner collection | The auth collection whose records buy (`users`). |
 | Signed-out checkout (pay first) | Visitors can buy before they have an account. See [Pay first](checkout.md#pay-first). |
-| Create an account for a new buyer | With pay first, a buyer with no account gets one. |
 | Success URL, Cancel URL | Where the processor sends buyers back. Both default to the Application URL. |
 | Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
 | API URL | The base of webhook and checkout-page URLs when the Application URL doesn't reach this app's API. |

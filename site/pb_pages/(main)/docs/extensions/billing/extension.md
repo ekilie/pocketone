@@ -36,8 +36,7 @@ Open **Billing → Settings** in the dashboard. Each processor's own settings se
 |---|---|
 | Checkout processor | Which installed processor takes new checkouts. Leave it empty when only one is installed. |
 | Owner collection | The auth collection whose records buy (`users`). |
-| Signed-out checkout (pay first) | Visitors can buy before they have an account. The purchase goes to the owner with the checkout email, matched without regard to case. |
-| Create an account for a new buyer | With pay first, a buyer with no account gets one; the checkout returns a claim token for your app's welcome email. |
+| Signed-out checkout (pay first) | Visitors can buy before they have an account. The purchase goes to the owner with the checkout email, matched without regard to case, or to the account your app makes for a new buyer in `OnOwnerNeeded`; the checkout returns a claim token for your app's welcome email. |
 | Success URL, Cancel URL | Where the processor sends buyers back. Both default to the Application URL. |
 | Proration | How quantity and plan changes are charged when the caller doesn't say: now, at the next period, or not at all. |
 | API URL | The base of webhook and checkout-page URLs when the Application URL doesn't reach this app's API. |

@@ -28,8 +28,8 @@ collections, edited with PocketBase's records API or the dashboard's Billing pag
 | Check, Processors | `POST check`, `GET processors` | superusers (`billing:read`) |
 
 A signed-out checkout returns `claim`; keep it in the browser. When the purchase completes, the provider finds the
-owner by the checkout email (or creates one, when the app allows it) and raises `OnGuestPurchase`, where the app sends
-its own claim email.
+owner by the checkout email; when none has it, it raises `OnOwnerNeeded`, where the app may make the account (inside
+the purchase's transaction). Then it raises `OnGuestPurchase`, where the app sends its own claim email.
 
 React to purchases in Go:
 
@@ -53,7 +53,8 @@ Implement `billingv1.Billing`, provide it with `billingv1.Contract.ProvideDefaul
   repeats, never matter; first-time work (a new purchase's handlers) is keyed by the order or checkout, not the event id;
 - lets an owner act only on their own items, and a superuser on anyone's;
 - raises `OnItemChanged` after each item is saved, with the owner's entitlements before and after, and
-  `OnGuestPurchase` once a signed-out purchase's owner is known.
+  `OnGuestPurchase` once a signed-out purchase's owner is known; when no owner has a signed-out purchase's email, it
+  raises `OnOwnerNeeded` in the purchase's transaction and takes the owner the handler sets, never making one itself.
 
 ## Extensions
 

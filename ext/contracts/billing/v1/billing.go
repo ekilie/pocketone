@@ -30,7 +30,8 @@ import (
 //contract:js hooks
 type Billing interface {
 	// Checkout starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the
-	// app allows it: the purchase finds or creates the owner by the checkout email, and Claim lets the browser claim it.
+	// app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim
+	// lets the browser claim it.
 	//
 	//op: POST checkout scope=public
 	Checkout(ctx context.Context, a extkit.Auth, in CheckoutInput) (CheckoutResult, error)
@@ -339,6 +340,19 @@ type ItemEvent struct {
 	EventKind          string         // payments/v1 event kind, for a webhook
 }
 
+// OwnerEvent is raised inside the purchase's transaction when a signed-out purchase's email matches no owner. The app
+// decides what a new buyer's account is: a handler that makes one creates it with App (the transaction, so it commits
+// with the purchase) and sets Owner to its id. With no Owner the purchase waits for an owner with that email. An error
+// fails the webhook, so the processor sends it again.
+type OwnerEvent struct {
+	hook.Event
+	App        core.App         // the purchase's transaction
+	Collection *core.Collection // the owner collection (Settings' ownerCollection)
+	Email      string           // the checkout email
+	Checkout   string           // the checkout's id
+	Owner      string           // set by the handler: the new owner's id
+}
+
 // GuestEvent is raised when a signed-out purchase found or created its owner, so the app can send its claim email.
 type GuestEvent struct {
 	hook.Event
@@ -346,17 +360,24 @@ type GuestEvent struct {
 	Item     Item
 	Checkout string // the checkout's id (its record in the provider's checkouts), whose claim the browser holds
 	Email    string // the checkout email
-	Created  bool   // the owner was created for this purchase
+	Created  bool   // the owner was created for this purchase (by an OnOwnerNeeded handler)
 }
 
 const (
 	itemHookKey  = "billing/v1.items"
 	guestHookKey = "billing/v1.guests"
+	ownerHookKey = "billing/v1.owners"
 )
 
 // OnItemChanged is the hook every item change goes through, after it's saved.
 func OnItemChanged(app core.App) *hook.Hook[*ItemEvent] {
 	return app.Store().GetOrSet(itemHookKey, func() any { return &hook.Hook[*ItemEvent]{} }).(*hook.Hook[*ItemEvent])
+}
+
+// OnOwnerNeeded is the hook a signed-out purchase goes through when no owner has its email: the app's chance to make
+// one (OwnerEvent).
+func OnOwnerNeeded(app core.App) *hook.Hook[*OwnerEvent] {
+	return app.Store().GetOrSet(ownerHookKey, func() any { return &hook.Hook[*OwnerEvent]{} }).(*hook.Hook[*OwnerEvent])
 }
 
 // OnGuestPurchase is the hook a signed-out purchase goes through once its owner is known.
