@@ -50,7 +50,7 @@ weren't mailed before get it.
 
 ## Repeat it
 
-To mail the same campaign every week (a reminder, a digest), set **Repeat every (days)** to `7`, and optionally
+To mail the same campaign every week (a reminder, a digest), set **Repeat** to **Every week**, and optionally
 **Repeat until (UTC)**. When a run starts, the next one is scheduled as a new campaign with the same content, audience
 and settings, a week after this run's scheduled time. Each run looks up its audience again when it starts, so whoever
 matches then gets it, including people the last run already mailed, and people who stopped matching (say, they did what

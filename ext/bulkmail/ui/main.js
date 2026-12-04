@@ -183,6 +183,17 @@
     // ---------------------------------------------------------------------------------------------------------
     // campaign editor and progress
 
+    // the Repeat choices; a period set some other way (the API) is listed too, so it shows as it is
+    function repeatOptions(current) {
+        const presets = [[0, "Don't repeat"], [1, "Every day"], [3, "Every 3 days"], [7, "Every week"],
+            [14, "Every 2 weeks"], [21, "Every 3 weeks"], [30, "Every 30 days"]];
+        if (current > 0 && !presets.some(([d]) => d === current)) {
+            presets.push([current, `Every ${current} days`]);
+            presets.sort((a, b) => a[0] - b[0]);
+        }
+        return presets.map(([d, label]) => ({ value: String(d), label }));
+    }
+
     app.routes.superuserOnly("#/bulkmail/campaigns/{id}", (route) => {
         const id = route.params.id;
         app.store.title = "Campaign";
@@ -534,27 +545,31 @@
                             type: "button", className: "btn sm secondary", disabled: () => !editable(),
                             onclick: () => data.vars.push({ name: "", type: "text", value: "" }),
                         }, t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New var"))),
-                        t.div({ className: "col-lg-4" }, field("Test address", text("test_to", { placeholder: "you@example.com" }))),
                         t.div({ className: "col-lg-4" }, field("Schedule (UTC)", t.input({
                             type: "datetime-local", disabled: () => !editable(),
                             value: () => (data.c.scheduled_at || "").replace(" ", "T").slice(0, 16),
                             onchange: (e) => (data.c.scheduled_at = e.target.value ? e.target.value.replace("T", " ") + ":00.000Z" : ""),
                         }), "Empty sends right away.")),
+                        t.div({ className: "col-lg-4" }, field("Repeat", app.components.select({
+                            required: true,
+                            disabled: () => !editable(),
+                            options: repeatOptions(data.c.repeat_days || 0),
+                            value: () => String(data.c.repeat_days || 0),
+                            onchange: (sel) => (data.c.repeat_days = parseInt(sel?.[0]?.value, 10) || 0),
+                        }), "Each run is scheduled as a new campaign when the one before starts, and checks its audience again.")),
+                        () => data.c.repeat_days
+                            ? t.div({ className: "col-lg-4" }, field("Repeat until (UTC)", t.input({
+                                type: "datetime-local", disabled: () => !editable(),
+                                value: () => (data.c.repeat_until || "").replace(" ", "T").slice(0, 16),
+                                onchange: (e) => (data.c.repeat_until = e.target.value ? e.target.value.replace("T", " ") + ":00.000Z" : ""),
+                            }), "Empty repeats until you cancel the next run."))
+                            : t.div({ className: "col-lg-4" }),
+                        t.div({ className: "col-lg-4" }, field("Test address", text("test_to", { placeholder: "you@example.com" }))),
                         t.div({ className: "col-lg-4" }, field("Max per second", t.input({
                             type: "number", min: 0, step: "any", disabled: () => !editable(),
                             value: () => data.c.rate_per_sec || "",
                             oninput: (e) => (data.c.rate_per_sec = parseFloat(e.target.value) || 0),
                         }), "Can only lower the app's limit.")),
-                        t.div({ className: "col-lg-4" }, field("Repeat every (days)", t.input({
-                            type: "number", min: 0, step: 1, disabled: () => !editable(),
-                            value: () => data.c.repeat_days || "",
-                            oninput: (e) => (data.c.repeat_days = parseInt(e.target.value, 10) || 0),
-                        }), "Empty sends once. When a run starts, the next is scheduled as a new campaign; its audience is checked again then.")),
-                        t.div({ className: "col-lg-4" }, field("Repeat until (UTC)", t.input({
-                            type: "datetime-local", disabled: () => !editable() || !data.c.repeat_days,
-                            value: () => (data.c.repeat_until || "").replace(" ", "T").slice(0, 16),
-                            onchange: (e) => (data.c.repeat_until = e.target.value ? e.target.value.replace("T", " ") + ":00.000Z" : ""),
-                        }), "Empty repeats until a run is canceled.")),
 
                         t.div({ className: "col-lg-12" }, t.hr()),
                         t.div({ className: "col-lg-12 flex gap-sm" },

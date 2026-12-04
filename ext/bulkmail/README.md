@@ -88,7 +88,7 @@ them.
 
    Click **Count recipients** to see how many match, how many are suppressed, and a few sample addresses.
 4. Optional: **Vars (JSON)** for values used in the message, a **Schedule (UTC)**, **Max per second** to send
-   slower than the app's limit, and **Repeat every (days)** with **Repeat until (UTC)** to send it again on a
+   slower than the app's limit, and **Repeat** (every day, 3 days, week, 2 weeks, 3 weeks or 30 days) with **Repeat until (UTC)** to send it again on a
    schedule (see [Repeat](#repeat)).
 5. Click **Save changes**. **Preview** shows the message for one recipient; **Send test** mails it to the
    **Test address**.
@@ -127,7 +127,8 @@ Click **Send** (or **Schedule** when a time is set) and confirm. The campaign pa
 
 ### Repeat
 
-A campaign with **Repeat every (days)** set (`repeat_days`) sends again every that many days:
+A campaign with a **Repeat** choice (`repeat_days`: 1, 3, 7, 14, 21 or 30 in the dashboard; any whole number of days
+over the API) sends again every that many days:
 
 - When a run starts, the next run is created: a new campaign with the same content, audience, vars and settings,
   status `scheduled`, `repeat_days` after this run's scheduled time (or after it started, when it wasn't scheduled). A
