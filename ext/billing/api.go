@@ -148,7 +148,7 @@ func (x api) Checkout(ctx context.Context, a extkit.Auth, in billingv1.CheckoutI
 		return billingv1.CheckoutResult{}, errNoProc
 	}
 	product, ok := b.ProductByKey(in.Product)
-	if !ok || !product.Active || product.Prices[p.Name()] == "" {
+	if !ok || (!product.Active && !in.Server.OffSale) || product.Prices[p.Name()] == "" {
 		return billingv1.CheckoutResult{}, billingv1.ErrUnknownProduct
 	}
 
@@ -185,13 +185,18 @@ func (x api) Checkout(ctx context.Context, a extkit.Auth, in billingv1.CheckoutI
 
 	base := strings.TrimRight(b.app.Settings().Meta.AppURL, "/")
 	success, cancel := firstOf(in.SuccessURL, s.SuccessURL, base), firstOf(in.CancelURL, s.CancelURL, base)
-	meta := map[string]string{"checkout": co.Id}
+	meta := map[string]string{}
+	for k, v := range in.Server.Metadata {
+		meta[k] = v
+	}
+	meta["checkout"] = co.Id
 	if owner != "" {
 		meta["owner"], meta["owner_collection"] = owner, coll
 	}
 	out, err := p.Checkout(ctx, paymentsv1.CheckoutInput{
 		Price: product.Prices[p.Name()], Quantity: max(in.Quantity, 1), Reference: co.Id, Email: email, Customer: customer,
 		Metadata: meta, SuccessURL: success, CancelURL: cancel, Discount: in.Discount, Recurring: product.Recurring,
+		TrialDays: in.Server.TrialDays,
 	})
 	if err != nil {
 		return billingv1.CheckoutResult{}, asError(err)

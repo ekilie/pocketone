@@ -30,6 +30,11 @@ declare namespace contracts.billing.v1 {
      * default: billing's setting
      */
     cancelURL: string;
+    /**
+     * Server is what only the app's own Go code may set (it's trusted to decide trials and off-sale products); a
+     * checkout over the wire or from $billing never carries it.
+     */
+    server: CheckoutServer;
   }
 
   /**
@@ -135,6 +140,25 @@ declare namespace contracts.billing.v1 {
    */
   interface ProductRef {
     product: string;
+  }
+
+  /**
+   * CheckoutServer is a checkout's server-only options, such as moving a customer from another processor without
+   * charging them twice.
+   */
+  interface CheckoutServer {
+    /**
+     * the first charge comes this many days after checkout; 0: charged at checkout
+     */
+    trialDays: number;
+    /**
+     * copied onto the purchase at the processor (Stripe: the subscription's metadata); billing's own keys win
+     */
+    metadata: Record<string, string>;
+    /**
+     * the product may be off sale (active false), such as a retired plan a customer keeps
+     */
+    offSale: boolean;
   }
 }
 
