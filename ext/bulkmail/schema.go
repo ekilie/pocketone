@@ -92,6 +92,10 @@ func campaignsCollection() *core.Collection {
 		&core.TextField{Id: "bmc_test_to", Name: "test_to", Max: 1000},
 		&core.DateField{Id: "bmc_started_at", Name: "started_at"},
 		&core.DateField{Id: "bmc_finished_at", Name: "finished_at"},
+		&core.NumberField{Id: "bmc_repeat_days", Name: "repeat_days", OnlyInt: true, Min: types.Pointer(0.0),
+			Help: "Send again every this many days (0: once). Each run is a new campaign, scheduled when this one starts."},
+		&core.DateField{Id: "bmc_repeat_until", Name: "repeat_until", Help: "No run is scheduled after this time."},
+		&core.TextField{Id: "bmc_repeat_next", Name: "repeat_next", Max: 100, Help: "The id of the next run, once scheduled."},
 	)
 	c.Fields.Add(timestamps("bmc")...)
 	c.AddIndex("idx_bulkmail_campaigns_status", false, "status", "")
@@ -136,8 +140,9 @@ func suppressionsCollection() *core.Collection {
 }
 
 // EnsureSchema creates the bulk mail collections that don't exist yet. A collection that already exists (created by
-// an earlier run, or by the legacy mothership's JS migration) must have the expected id and every expected field
-// with the expected id and type; fields the extension doesn't know are left alone. It's safe to call on every start.
+// an earlier run, or by the legacy mothership's JS migration) must have the expected id, and each expected field it
+// has must have the expected id, name and type; fields a newer version added are added to it, and fields the
+// extension doesn't know are left alone. It's safe to call on every start.
 func EnsureSchema(app core.App) error {
 	for _, want := range Collections() {
 		have, err := app.FindCollectionByNameOrId(want.Id)
@@ -150,22 +155,31 @@ func EnsureSchema(app core.App) error {
 			}
 			continue
 		}
-		if err := checkCollection(have, want); err != nil {
+		added, err := checkCollection(have, want)
+		if err != nil {
 			return err
+		}
+		if added {
+			if err := app.Save(have); err != nil {
+				return fmt.Errorf("bulkmail: add fields to %s: %w", want.Name, err)
+			}
 		}
 	}
 	return nil
 }
 
-func checkCollection(have, want *core.Collection) error {
+// checkCollection checks have against want and adds to have the fields it lacks (reporting whether it added any).
+func checkCollection(have, want *core.Collection) (bool, error) {
 	if have.Name != want.Name {
-		return fmt.Errorf("bulkmail: collection %q is named %q, expected %q", want.Id, have.Name, want.Name)
+		return false, fmt.Errorf("bulkmail: collection %q is named %q, expected %q", want.Id, have.Name, want.Name)
 	}
 	var errs []error
+	added := false
 	for _, wf := range want.Fields {
 		hf := have.Fields.GetById(wf.GetId())
 		if hf == nil {
-			errs = append(errs, fmt.Errorf("missing field %q (%s)", wf.GetName(), wf.GetId()))
+			have.Fields.Add(wf) // a field a newer version added
+			added = true
 			continue
 		}
 		if hf.Type() != wf.Type() || hf.GetName() != wf.GetName() {
@@ -174,7 +188,7 @@ func checkCollection(have, want *core.Collection) error {
 		}
 	}
 	if len(errs) > 0 {
-		return fmt.Errorf("bulkmail: %s doesn't match the bulk mail schema: %w", want.Name, errors.Join(errs...))
+		return false, fmt.Errorf("bulkmail: %s doesn't match the bulk mail schema: %w", want.Name, errors.Join(errs...))
 	}
-	return nil
+	return added, nil
 }

@@ -87,8 +87,9 @@ them.
    - **SQL**: a read-only `SELECT` that returns an `email` column. Every other column is available to the message.
 
    Click **Count recipients** to see how many match, how many are suppressed, and a few sample addresses.
-4. Optional: **Vars (JSON)** for values used in the message, a **Schedule (UTC)**, and **Max per second** to send
-   slower than the app's limit.
+4. Optional: **Vars (JSON)** for values used in the message, a **Schedule (UTC)**, **Max per second** to send
+   slower than the app's limit, and **Repeat every (days)** with **Repeat until (UTC)** to send it again on a
+   schedule (see [Repeat](#repeat)).
 5. Click **Save changes**. **Preview** shows the message for one recipient; **Send test** mails it to the
    **Test address**.
 
@@ -123,6 +124,20 @@ Click **Send** (or **Schedule** when a time is set) and confirm. The campaign pa
 - A permanent error (SMTP 5xx) fails that recipient. Other errors are retried, up to three attempts.
 - A campaign pauses itself when more than 5% of its sends fail after the first 100, or when spam complaints pass
   0.3% of its sends (at least 3). The reason shows next to its status.
+
+### Repeat
+
+A campaign with **Repeat every (days)** set (`repeat_days`) sends again every that many days:
+
+- When a run starts, the next run is created: a new campaign with the same content, audience, vars and settings,
+  status `scheduled`, `repeat_days` after this run's scheduled time (or after it started, when it wasn't scheduled). A
+  run that starts late keeps the series' time of day. `repeat_next` holds the next run's id; the campaign page links
+  it as **Next run**.
+- No run is scheduled after **Repeat until** (`repeat_until`). Empty: until you stop it.
+- Each run has its own ledger and resolves its audience when it starts, so everyone who matches then is mailed,
+  including addresses an earlier run already mailed. Use the audience to drop the people who are done (a filter or
+  SQL that leaves out whoever already acted).
+- Cancel or delete the scheduled run to end the series. Editing the scheduled run changes it and every run after.
 
 ### Suppressions
 
@@ -280,11 +295,12 @@ func main() {
 
 | Collection | What |
 |---|---|
-| `_bulkmail_campaigns` | Content, audience, vars, status, counters, schedule. |
+| `_bulkmail_campaigns` | Content, audience, vars, status, counters, schedule, repeat. |
 | `_bulkmail_sends` | The ledger: campaign, email, status (`queued`, `sent`, `skipped`, `failed`), reason, attempts. |
 | `_bulkmail_suppressions` | Addresses that never receive campaign mail, with the reason. |
 
-All are superuser-only system collections with fixed collection and field ids ([`schema.go`](schema.go)).
+All are superuser-only system collections with fixed collection and field ids ([`schema.go`](schema.go)). Fields a
+newer version adds are added to existing collections when the app starts.
 `LegacyJSMigration()` emits a PocketBase JS migration that creates the same collections, for apps that move onto this
 schema before they run this extension.
 

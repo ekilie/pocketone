@@ -223,7 +223,7 @@
                 unsubscribe = await app.pb.collection(C).subscribe(id, (e) => {
                     if (e.action === "update") {
                         Object.assign(data.c, {
-                            status: e.record.status, status_reason: e.record.status_reason,
+                            status: e.record.status, status_reason: e.record.status_reason, repeat_next: e.record.repeat_next,
                             queued: e.record.queued, sent: e.record.sent, skipped: e.record.skipped, failed: e.record.failed,
                         });
                     }
@@ -330,6 +330,7 @@
                     name: data.c.name, subject: data.c.subject, html: data.c.html, text: data.c.text,
                     test_to: data.c.test_to, rate_per_sec: data.c.rate_per_sec || 0,
                     scheduled_at: data.c.scheduled_at || "",
+                    repeat_days: data.c.repeat_days || 0, repeat_until: data.c.repeat_days ? data.c.repeat_until || "" : "",
                     audience: a, vars,
                 }));
                 return true;
@@ -426,6 +427,9 @@
                             () => statusLabel(data.c),
                             () => progress(data.c),
                             () => data.c.status_reason ? t.span({ className: "txt-hint" }, "· " + data.c.status_reason) : null,
+                            () => data.c.repeat_next
+                                ? t.a({ className: "txt-hint", href: "#/bulkmail/campaigns/" + data.c.repeat_next }, "· Next run")
+                                : null,
                         ),
 
                         // content
@@ -541,6 +545,16 @@
                             value: () => data.c.rate_per_sec || "",
                             oninput: (e) => (data.c.rate_per_sec = parseFloat(e.target.value) || 0),
                         }), "Can only lower the app's limit.")),
+                        t.div({ className: "col-lg-4" }, field("Repeat every (days)", t.input({
+                            type: "number", min: 0, step: 1, disabled: () => !editable(),
+                            value: () => data.c.repeat_days || "",
+                            oninput: (e) => (data.c.repeat_days = parseInt(e.target.value, 10) || 0),
+                        }), "Empty sends once. When a run starts, the next is scheduled as a new campaign; its audience is checked again then.")),
+                        t.div({ className: "col-lg-4" }, field("Repeat until (UTC)", t.input({
+                            type: "datetime-local", disabled: () => !editable() || !data.c.repeat_days,
+                            value: () => (data.c.repeat_until || "").replace(" ", "T").slice(0, 16),
+                            onchange: (e) => (data.c.repeat_until = e.target.value ? e.target.value.replace("T", " ") + ":00.000Z" : ""),
+                        }), "Empty repeats until a run is canceled.")),
 
                         t.div({ className: "col-lg-12" }, t.hr()),
                         t.div({ className: "col-lg-12 flex gap-sm" },

@@ -48,6 +48,14 @@ Every other column it returns can be used in the message as `{{record.column}}`.
 Each address gets a campaign at most once. Click **Send** on a finished campaign and only users who match now but
 weren't mailed before get it.
 
+## Repeat it
+
+To mail the same campaign every week (a reminder, a digest), set **Repeat every (days)** to `7`, and optionally
+**Repeat until (UTC)**. When a run starts, the next one is scheduled as a new campaign with the same content, audience
+and settings, a week after this run's scheduled time. Each run looks up its audience again when it starts, so whoever
+matches then gets it, including people the last run already mailed, and people who stopped matching (say, they did what
+the reminder asked) don't. **Next run** on the campaign page opens it. To stop the series, cancel the scheduled run.
+
 ## From your terminal
 
 Write the campaign in the dashboard first. Then sign in to your app once

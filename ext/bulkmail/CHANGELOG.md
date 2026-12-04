@@ -6,6 +6,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- **Repeat every (days)** and **Repeat until (UTC)** on a campaign (`repeat_days`, `repeat_until`): when a run starts,
+  the next is scheduled as a new campaign with the same content and audience, so a reminder can go out every week
+  until a date. Each run looks up its audience again. Existing campaigns collections get the new fields on start.
+
 ## 0.0.2 (2026-12-03)
 
 ### Added
