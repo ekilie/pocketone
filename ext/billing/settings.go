@@ -23,8 +23,6 @@ type Settings struct {
 	OwnerCollection string `json:"ownerCollection"`
 	// PayFirst lets signed-out visitors check out; the purchase is tied to an owner by its checkout email.
 	PayFirst bool `json:"payFirst"`
-	// CreateOwners creates an owner for a pay-first purchase whose email has none (else it waits for one).
-	CreateOwners bool `json:"createOwners"`
 	// SuccessURL and CancelURL are where the processor sends buyers back (default: the Application URL).
 	SuccessURL string `json:"successUrl"`
 	CancelURL  string `json:"cancelUrl"`
@@ -124,9 +122,7 @@ func (s settingsSection) Info() settingsv1.Info {
 			{Key: "ownerCollection", Label: "Owner collection", Type: settingsv1.FieldText, Placeholder: "users",
 				Help: "The auth collection whose records buy."},
 			{Key: "payFirst", Label: "Signed-out checkout (pay first)", Type: settingsv1.FieldBool,
-				Help: "Visitors can buy before they have an account; the purchase goes to the owner with the checkout email."},
-			{Key: "createOwners", Label: "Create an account for a new buyer", Type: settingsv1.FieldBool,
-				Help: "With pay first: no owner with that email creates one (your app sends the claim email)."},
+				Help: "Visitors can buy before they have an account; the purchase goes to the owner with the checkout email, or to the account your app makes for a new buyer (OnOwnerNeeded)."},
 			{Key: "successUrl", Label: "Success URL", Type: settingsv1.FieldURL, Placeholder: "The Application URL"},
 			{Key: "cancelUrl", Label: "Cancel URL", Type: settingsv1.FieldURL, Placeholder: "The Application URL"},
 			{Key: "proration", Label: "Proration", Type: settingsv1.FieldSelect, Options: []settingsv1.Option{

@@ -32,7 +32,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 },
 	extkit.Op[Billing]{
 		Name:   "checkout",
-		Desc:   "Starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the app allows it: the purchase finds or creates the owner by the checkout email, and Claim lets the browser claim it.",
+		Desc:   "Starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim lets the browser claim it.",
 		Method: "POST",
 		Path:   "checkout",
 		Scope:  "public",
