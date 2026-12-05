@@ -72,10 +72,10 @@ page with no JS of your own. Test `ParseWebhook` against webhooks recorded from 
 
 | Extension | |
 |---|---|
-| [creem](https://pocketone.dev/docs/extensions/creem/extension) | provides |
-| [paddle](https://pocketone.dev/docs/extensions/paddle/extension) | provides |
-| [stripe](https://pocketone.dev/docs/extensions/stripe/extension) | provides |
-| [billing](https://pocketone.dev/docs/extensions/billing/extension) | works with |
+| [creem](https://pocketone.dev/docs/extensions/creem) | provides |
+| [paddle](https://pocketone.dev/docs/extensions/paddle) | provides |
+| [stripe](https://pocketone.dev/docs/extensions/stripe) | provides |
+| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 
 <!-- /contracts:index -->
 

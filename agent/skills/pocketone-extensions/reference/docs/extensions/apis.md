@@ -6,7 +6,7 @@ Every contract API a PocketOne app with its [standard extensions](https://pocket
 - **Auth:** an `Authorization` header with a superuser's auth token or an [API token](https://pocketone.dev/docs/extensions/api-tokens). Each operation needs its token scope; a superuser's own auth token passes every scope.
 - **Discovery:** `GET /api/_c/remote/v1` says who you are and lists every contract the app offers ([remote/v1](https://pocketone.dev/docs/contracts/remote/v1)).
 - **Input:** a JSON body for `POST`, query parameters for `GET`. **Answers** are JSON; streams are server-sent events.
-- **Same as the CLI and MCP:** every operation here is also a `pocketone` command and an MCP tool, behind the same checks ([how](https://pocketone.dev/docs/features/remote)).
+- **Same as the CLI and MCP:** every operation here is also a `pocketone` command and an MCP tool, behind the same checks ([how](https://pocketone.dev/docs/remote)).
 
 ## api-tokens.verify/v1
 
@@ -58,7 +58,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 ## kv/v1
 
-[Contract page](https://pocketone.dev/docs/contracts/kv/v1). Answered by [Key-Value Store](https://pocketone.dev/docs/extensions/kv/extension) in the standard set.
+[Contract page](https://pocketone.dev/docs/contracts/kv/v1). Answered by [Key-Value Store](https://pocketone.dev/docs/extensions/kv) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -69,7 +69,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 ## llm.align/v1
 
-[Contract page](https://pocketone.dev/docs/contracts/llm.align/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm/extension) in the standard set.
+[Contract page](https://pocketone.dev/docs/contracts/llm.align/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -94,7 +94,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 ## llm.embed/v1
 
-[Contract page](https://pocketone.dev/docs/contracts/llm.embed/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm/extension) in the standard set.
+[Contract page](https://pocketone.dev/docs/contracts/llm.embed/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -103,7 +103,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 ## llm.image/v1
 
-[Contract page](https://pocketone.dev/docs/contracts/llm.image/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm/extension) in the standard set.
+[Contract page](https://pocketone.dev/docs/contracts/llm.image/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -112,7 +112,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 ## llm.ledger/v1
 
-[Contract page](https://pocketone.dev/docs/contracts/llm.ledger/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm/extension) in the standard set.
+[Contract page](https://pocketone.dev/docs/contracts/llm.ledger/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -123,7 +123,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 ## llm.music/v1
 
-[Contract page](https://pocketone.dev/docs/contracts/llm.music/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm/extension) in the standard set.
+[Contract page](https://pocketone.dev/docs/contracts/llm.music/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -162,7 +162,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 ## llm.speech/v1
 
-[Contract page](https://pocketone.dev/docs/contracts/llm.speech/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm/extension) in the standard set.
+[Contract page](https://pocketone.dev/docs/contracts/llm.speech/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -172,7 +172,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 ## llm.text/v1
 
-[Contract page](https://pocketone.dev/docs/contracts/llm.text/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm/extension) in the standard set.
+[Contract page](https://pocketone.dev/docs/contracts/llm.text/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -183,7 +183,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 ## llm.transcribe/v1
 
-[Contract page](https://pocketone.dev/docs/contracts/llm.transcribe/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm/extension) in the standard set.
+[Contract page](https://pocketone.dev/docs/contracts/llm.transcribe/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -192,7 +192,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 ## llm.video/v1
 
-[Contract page](https://pocketone.dev/docs/contracts/llm.video/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm/extension) in the standard set.
+[Contract page](https://pocketone.dev/docs/contracts/llm.video/v1). Answered by [LLM](https://pocketone.dev/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|

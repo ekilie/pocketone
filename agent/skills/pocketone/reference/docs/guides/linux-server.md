@@ -91,7 +91,7 @@ sudo chown -R pocketone:pocketone /var/lib/pocketone
 sudo systemctl restart pocketone
 ```
 
-Or push it from your machine with `pocketone deploy` ([Deploy and live sync](https://pocketone.dev/docs/features/deploy)).
+Or push it from your machine with `pocketone deploy` ([Deploy and live sync](https://pocketone.dev/docs/deploy)).
 
 ## A service without a package
 

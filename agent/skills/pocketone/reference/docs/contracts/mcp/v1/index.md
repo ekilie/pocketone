@@ -12,8 +12,8 @@ What every provider serves the same way, the contract owns:
   ...), with an input schema from the operation's types and called through the contract, so the same superuser
   check, scopes and hooks apply as over HTTP; and tools extensions add with `AddTool`.
 
-A provider brings the protocol, sign-in and any tools of its own ([MCP](https://pocketone.dev/docs/extensions/mcp) adds `pb_*` tools over
-the REST API). Replace it and the contract tools stay.
+A provider brings the protocol, sign-in and any tools of its own ([MCP](https://pocketone.dev/docs/extensions/mcp) adds built-in tools,
+named `pb_…`, over the REST API). Replace it and the contract tools stay.
 
 A service ([mcp.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/mcp/v1/mcp.go)).
 
@@ -32,6 +32,10 @@ mcpv1.AddTool(app, mcpv1.Tool{
 mcpv1.AddInstructions(app, "Use notes_summarize_week for weekly reviews.")
 ```
 
+`Roles` lists who sees a tool in `tools/list` (empty: everyone). Every auth collection is a role of the same name:
+`Roles: []string{"users"}` is a tool for app users, `{"_superusers"}` the same as `SuperuserOnly`. It's listing only;
+`Call` still decides.
+
 `mcpv1.Tools(app)` lists what every provider serves.
 
 ## Provide
@@ -44,7 +48,9 @@ mcpv1.Contract.ProvideDefault(app, myServer{})
 mcpv1.Bind(app)
 ```
 
-Serve `mcpv1.Tools(app)` in `tools/list` and `tools/call`, calling each tool as the signed-in caller.
+Serve `mcpv1.Tools(app)` in `tools/list` and `tools/call`, calling each tool as the signed-in caller. List a tool with
+`SuperuserOnly` or `Roles` only to callers whose auth collection is one of its roles (`_superusers` for
+`SuperuserOnly`).
 
 `/mcp` skips PocketBase's `pbRejectUnknownToken`, so the provider rejects a bad token itself: a request with an
 `Authorization` header and no signed-in caller (`e.Auth` is nil) gets 401 with a `WWW-Authenticate: Bearer
@@ -57,7 +63,7 @@ error="invalid_token"` challenge, never a guest's answer.
 | Extension | |
 |---|---|
 | [mcp](https://pocketone.dev/docs/extensions/mcp) | provides (default) |
-| [wasm](https://pocketone.dev/docs/extensions/wasm/extension) | works with |
+| [wasm](https://pocketone.dev/docs/extensions/wasm) | works with |
 
 <!-- /contracts:index -->
 

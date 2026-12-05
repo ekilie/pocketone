@@ -41,7 +41,7 @@ Settings → Extensions. A section without fields brings its own UI.
 
 ## Commands and APIs
 
-Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/features/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
+Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
 
 ### list
 
@@ -108,14 +108,14 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | Extension | |
 |---|---|
 | [settings](https://pocketone.dev/docs/extensions/settings) | provides (default) |
-| [billing](https://pocketone.dev/docs/extensions/billing/extension) | works with |
+| [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
-| [creem](https://pocketone.dev/docs/extensions/creem/extension) | works with |
-| [llm](https://pocketone.dev/docs/extensions/llm/extension) | works with |
+| [creem](https://pocketone.dev/docs/extensions/creem) | works with |
+| [llm](https://pocketone.dev/docs/extensions/llm) | works with |
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | works with |
-| [paddle](https://pocketone.dev/docs/extensions/paddle/extension) | works with |
+| [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |
 | [pitr](https://pocketone.dev/docs/extensions/pitr) | works with |
-| [stripe](https://pocketone.dev/docs/extensions/stripe/extension) | works with |
+| [stripe](https://pocketone.dev/docs/extensions/stripe) | works with |
 | [vacuum](https://pocketone.dev/docs/extensions/vacuum) | works with |
 
 <!-- /contracts:index -->

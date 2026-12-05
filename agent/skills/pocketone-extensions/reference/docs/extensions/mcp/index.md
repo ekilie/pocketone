@@ -3,7 +3,7 @@
 
 Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
-> Walkthrough for app owners: [MCP for AI agents](https://pocketone.dev/docs/features/mcp). This page is the technical reference.
+> Walkthrough for app owners: [MCP for AI agents](https://pocketone.dev/docs/mcp). This page is the technical reference.
 
 A [Model Context Protocol](https://modelcontextprotocol.io) endpoint at `/mcp`, so an agent (Claude Code, a Claude
 connector, any Streamable HTTP client) can work with your app. No sidecar process.
@@ -11,8 +11,8 @@ connector, any Streamable HTTP client) can work with your app. No sidecar proces
 - **Every tool is one REST call, run as the caller.** A tool call becomes a request to your app's own API, made
   in-process as whoever signed in. API rules, request hooks, middleware and rate limits apply because it *is* the REST
   request. MCP makes no permission decisions of its own.
-- **The whole stock API is built in** as `pb_*` tools (records, files, auth, collections, settings, logs, crons, SQL,
-  backups). An app that only uses the stock API needs nothing else.
+- **The whole stock API is built in** as tools whose names start with `pb_` (records, files, auth, collections,
+  settings, logs, crons, SQL, backups). An app that only uses the stock API needs nothing else.
 - **Your own endpoints get tools the same way:** write the REST endpoint, then the tool wrapper (`$mcp.addEndpoint`
   in `pb_hooks`, or `AddEndpoint` from Go).
 - **Every contract the app provides is there too.** Its operations are tools (`restore_points`,
@@ -105,8 +105,9 @@ to scopes, connect it through the consent page instead (see [Scopes](#scopes)).
 ### Who a tool call runs as
 
 Whoever signed in. A superuser gets what the API gives superusers; an app user gets what your collection rules give
-them. Superuser-only tools are left out of other callers' tool list (that's presentation; the endpoint still
-decides).
+them. Each caller's tool list shows only the tools for their kind of account: superuser tools aren't listed for app
+users, and a tool for app users (`roles: ["users"]`) isn't listed for superusers. That's presentation; the endpoint
+still decides. See [Roles](#roles).
 
 ### See and revoke connected agents
 
@@ -172,8 +173,8 @@ $mcp.instructions('blog_publish_post also emails subscribers.')
 - `$mcp.tools()` lists the registered tool names.
 
 Agents are told to prefer the app's own tools: when an app has any, the instructions sent on connect say to use them
-when one fits and fall back to `pb_*`, and the tool list shows them first. Put work that spans collections in a
-custom endpoint (one transaction, the app's checks), not in a chain of `pb_*` calls. A wrapper can sit over a stock
+when one fits and fall back to the built-in tools, and the tool list shows them first. Put work that spans
+collections in a custom endpoint (one transaction, the app's checks), not in a chain of built-in tool calls. A wrapper can sit over a stock
 endpoint too, to give it the app's meaning (for example `notes_add_note` over `POST /api/collections/notes/records`).
 
 ### In the logs
@@ -199,7 +200,7 @@ What it adds to `pb_hooks` and page code: [MCP JavaScript API](https://pocketone
 | [OAuth](https://pocketone.dev/docs/extensions/api-tokens/oauth) (in Tokens) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
 | [Tokens](https://pocketone.dev/docs/extensions/api-tokens) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings → API tokens. |
 | Your token scopes | On a full-access connection a tool call holds every scope you registered (except ones its collection can't hold): `$apiTokens.requireScope` guards pass, and `@request.headers.x_token_scope_<name>` is `"1"` in collection rules. On a connection limited to scopes it holds only those, and requests they don't cover are refused (see [Scopes](#scopes)). |
-| [Pages](https://pocketone.dev/docs/extensions/pages/extension) | A `pb_pages` endpoint (a `.ts` file with no template) is a REST endpoint like any other; declare its tool with `$mcp.addEndpoint`. |
+| [Pages](https://pocketone.dev/docs/extensions/pages) | A `pb_pages` endpoint (a `.ts` file with no template) is a REST endpoint like any other; declare its tool with `$mcp.addEndpoint`. |
 | [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect) | `pb_download_file` follows its one redirect to storage. |
 | JS hooks | `$mcp` in `pb_hooks` (above). |
 
@@ -252,8 +253,29 @@ The default mapping:
 `Request` sees the caller (`c.Auth()`) but can't change who the request runs as: an `Authorization` header it sets is
 dropped. Build paths with `c.Path(template)` or `mcp.PathValue`, never by joining raw strings. `c.Do` makes another
 request as the same caller (e.g. a file token before a download). `Response` may return any JSON-able value, a
-string, or an `mcp.Content` list (images, text, embedded files). `SuperuserOnly: true` hides a tool from other
-callers' tool list.
+string, or an `mcp.Content` list (images, text, embedded files).
+
+### Roles
+
+`Roles` (`roles` in JS) lists who sees a tool in `tools/list`; empty means everyone. **Every auth collection is a role
+of the same name**: `{"users"}` is a tool for your app's users, `{"_superusers"}` one for superusers, and
+`{"users", "_superusers"}` both. Superusers and app users are separate records, so a "my instances" tool means
+nothing to a superuser and an admin tool nothing to a user: mark each with its role and each caller sees only their
+own set. `SuperuserOnly: true` (`superuserOnly`) is the same as `Roles: {"_superusers"}`; the built-in admin groups
+use it.
+
+```js
+$mcp.addEndpoint({ name: 'shop_list_my_orders', description: 'Your orders.', method: 'GET',
+  path: '/api/shop/orders/mine', roles: ['users'] })
+$mcp.addEndpoint({ name: 'shop_admin_refund', description: 'Refund an order.', method: 'POST',
+  path: '/api/shop/orders/{id}/refund', roles: ['_superusers'] })
+```
+
+Roles only decide what's listed. A call to a tool that isn't listed for you still goes to its endpoint, which
+decides, so the endpoint checks who's calling as it would without MCP (a superuser passes most collection rules: a
+users-only route should check `e.auth.collection().name`). On a connection limited to scopes, the scope filter
+applies on top. When roles hide a tool from the caller, the instructions say which kind of account they're signed in
+with. Contract tools added with `mcpv1.AddTool` take `Roles` too.
 
 ### Tools from an extension
 
@@ -294,7 +316,7 @@ overrides the authorization server listed in the metadata.
 
 ## Example
 
-[`example/main.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/mcp/example/main.go) runs one app with an MCP endpoint at `/mcp`: the built-in `pb_*` tools, a tool over a Go route and one over a JS route.
+[`example/main.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/mcp/example/main.go) runs one app with an MCP endpoint at `/mcp`: the built-in tools, a tool over a Go route and one over a JS route.
 
 ```bash
 cd example
@@ -387,9 +409,9 @@ func main() {
 | `Instructions` | generated | first paragraph of the instructions sent on connect |
 | `PublicURL` | the request's host | origin used for the OAuth resource URL; set it when a proxy rewrites the host |
 | `Auth` | `OAuth{}` with Tokens' OAuth server on, else `PocketBaseTokenAuth{}` | the `Authenticator` |
-| `BuiltinGroups` | all | which `pb_*` groups (`mcp.BuiltinGroups`) |
-| `ReadOnlyBuiltins` | `false` | keep only the read-only `pb_*` tools |
-| `NoBuiltins` | `false` | drop every `pb_*` tool |
+| `BuiltinGroups` | all | which groups of built-in tools (`mcp.BuiltinGroups`) |
+| `ReadOnlyBuiltins` | `false` | keep only the read-only built-in tools |
+| `NoBuiltins` | `false` | drop every built-in tool |
 | `MaxResponse` | 1 MB | cap on a JSON result |
 | `MaxFile` | 10 MB | cap on one file uploaded or downloaded through a tool |
 | `AllowedOrigins` | none | extra browser origins allowed besides the app's own |

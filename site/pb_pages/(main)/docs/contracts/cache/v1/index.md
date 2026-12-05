@@ -129,7 +129,7 @@ say in your README which ones you honour.
 |---|---|
 | [cache](/docs/extensions/cache) | provides (default) |
 | [mothership](/docs/extensions/mothership) | requires |
-| [pages](/docs/extensions/pages/extension) | works with |
+| [pages](/docs/extensions/pages) | works with |
 
 <!-- /contracts:index -->
 

@@ -3,7 +3,8 @@
 # Contracts
 
 - [← PocketOne docs](/docs)
-- [Contracts](/docs/contracts)
+- [Contract catalogue](/docs/contracts)
+- [Adding a contract](/docs/contracts/adding)
 
 # By name
 

@@ -53,7 +53,7 @@ provider binds its own routes, `extkit.RouteBinder`).
 
 ## Commands and APIs
 
-Its own HTTP API under `/api/_c/api-tokens/v1/`, described above. It has no generated commands or MCP tools. [Remote CLI](/docs/features/remote) explains how PocketOne apps are managed from afar.
+Its own HTTP API under `/api/_c/api-tokens/v1/`, described above. It has no generated commands or MCP tools. [Remote CLI](/docs/remote) explains how PocketOne apps are managed from afar.
 
 ## Extensions
 

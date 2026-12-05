@@ -70,7 +70,7 @@ them.
 
 | Extension | |
 |---|---|
-| [desktop](/docs/extensions/desktop/extension) | provides |
+| [desktop](/docs/extensions/desktop) | provides |
 
 <!-- /contracts:index -->
 

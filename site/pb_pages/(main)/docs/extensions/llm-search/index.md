@@ -9,7 +9,7 @@ source: "ext/llm-search/README.md"
 
 Version 0.1.0 · Owners: [@benallfree](https://github.com/benallfree)
 
-LLM Search is retrieval-augmented generation (RAG) for PocketOne apps, part of [AI in your app](/docs/extensions/llm/extension). It
+LLM Search is retrieval-augmented generation (RAG) for PocketOne apps, part of [AI in your app](/docs/extensions/llm). It
 keeps **buckets**, knowledge bases of your content, and runs the pipeline: **ingestion** (sources become documents,
 documents become chunks that remember their section, lines and record), **embeddings** with the app's one embedding
 model (picked for you from Settings → LLM), and **hybrid search** (semantic search by vector similarity and keyword
@@ -192,9 +192,9 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | With | What happens |
 |---|---|
-| [LLM](/docs/extensions/llm/extension) | Embeds chunks and queries (llm.embed/v1), and adds passages to text calls with `enrich`. Search's own HTTP and MCP API is the [llm.search/v1](/docs/contracts/llm.search/v1) contract. |
+| [LLM](/docs/extensions/llm) | Embeds chunks and queries (llm.embed/v1), and adds passages to text calls with `enrich`. Search's own HTTP and MCP API is the [llm.search/v1](/docs/contracts/llm.search/v1) contract. |
 | [LLM Chat](/docs/extensions/llm-chat) | `enrich` on a chat or a send. |
-| [Key-Value Store](/docs/extensions/kv/extension) | Keeps the app's embedding model. |
+| [Key-Value Store](/docs/extensions/kv) | Keeps the app's embedding model. |
 | [Sandbox](/docs/extensions/sandbox) | On a Pocker host, its egress guard covers page and repository fetches. |
 | [Multisite](/docs/extensions/multisite) | Each instance keeps its own buckets and model in its own database. |
 

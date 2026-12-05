@@ -3,11 +3,15 @@
 # Extensions
 
 - [← PocketOne docs](/docs)
-- [Overview](/docs/extensions)
+- [What extensions are](/docs/extensions)
 - [All extensions](/docs/extensions/all)
 - [Extension APIs](/docs/extensions/apis)
-- [Contracts](/docs/contracts)
+
+# Build an extension
+
+- [How contracts work](/docs/how-pocketone-fits-together)
 - [Writing an extension](/docs/writing-an-extension)
+- [Contracts](/docs/contracts)
 
 # Standard extensions
 
@@ -19,14 +23,14 @@
 - [Cache](/docs/extensions/cache)
 - [Config](/docs/extensions/config)
 - [Deploy](/docs/extensions/deploy)
-- [Desktop](/docs/extensions/desktop/extension)
+- [Desktop](/docs/extensions/desktop)
 - [JSVM](/docs/extensions/jsvm)
-- [Key-Value Store](/docs/extensions/kv/extension)
-- [LLM](/docs/extensions/llm/extension)
+- [Key-Value Store](/docs/extensions/kv)
+- [LLM](/docs/extensions/llm)
 - [LLM Chat](/docs/extensions/llm-chat)
 - [LLM Search](/docs/extensions/llm-search)
 - [MCP](/docs/extensions/mcp)
-- [Pages](/docs/extensions/pages/extension)
+- [Pages](/docs/extensions/pages)
 - [Pages: Pages specification](/docs/extensions/pages/spec)
 - [PITR](/docs/extensions/pitr)
 - [Remotes](/docs/extensions/remotes)
@@ -37,7 +41,7 @@
 - [UI Cache](/docs/extensions/uicache)
 - [Upgrade](/docs/extensions/upgrade)
 - [Vacuum](/docs/extensions/vacuum)
-- [WASM](/docs/extensions/wasm/extension)
+- [WASM](/docs/extensions/wasm)
 
 # Run many instances
 
@@ -59,13 +63,13 @@
 
 # Sell it as a service
 
-- [Billing](/docs/extensions/billing/extension)
-- [Creem](/docs/extensions/creem/extension)
+- [Billing](/docs/extensions/billing)
+- [Creem](/docs/extensions/creem)
 - [Lemon Squeezy Adapter](/docs/extensions/tenant-billing-ls)
 - [Multitenant](/docs/extensions/tenants)
 - [Multitenant Billing](/docs/extensions/tenant-billing)
-- [Paddle](/docs/extensions/paddle/extension)
-- [Stripe](/docs/extensions/stripe/extension)
+- [Paddle](/docs/extensions/paddle)
+- [Stripe](/docs/extensions/stripe)
 
 # For extension authors
 

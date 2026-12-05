@@ -2,12 +2,12 @@
 
 # Stripe
 
-- [← PocketOne docs](/docs)
-- [Home](/docs/extensions/stripe)
+- [← Billing](/docs/billing)
+- [Home](/docs/billing/stripe)
 
 # Billing
 
-- [Add Billing to your app](/docs/extensions/billing/install)
-- [SKUs and prices](/docs/extensions/billing/skus)
-- [Selling: checkout](/docs/extensions/billing/checkout)
-- [Payment processors](/docs/extensions/billing/processors)
+- [Add Billing to your app](/docs/billing/install)
+- [SKUs and prices](/docs/billing/skus)
+- [Selling: checkout](/docs/billing/checkout)
+- [Payment processors](/docs/billing/processors)

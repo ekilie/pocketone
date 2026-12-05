@@ -3,7 +3,7 @@
 
 Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
-> Walkthrough for app owners: [Bulk mail](https://pocketone.dev/docs/features/bulk-mail). This page is the technical reference.
+> Walkthrough for app owners: [Bulk mail](https://pocketone.dev/docs/bulk-mail). This page is the technical reference.
 
 Campaigns to your app's own users, from the dashboard. You pick who gets the mail with a collection, a view or SQL,
 write the message, and Bulk Mail sends it at a steady pace through your app's mail settings. It adds one-click
@@ -65,7 +65,7 @@ Unsubscribe links and the feedback URLs are built from **Settings → Applicatio
 the address people reach your app on. When that address is a site that doesn't reach this app's API (a separate
 frontend, say), set **Links URL** in the Bulk mail section to the address that does.
 
-The settings are stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv/extension) under the private name `_bulkmail/settings`
+The settings are stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) under the private name `_bulkmail/settings`
 (only Go code reaches it), so they go along with its backups. Secrets are
 never shown again after saving.
 

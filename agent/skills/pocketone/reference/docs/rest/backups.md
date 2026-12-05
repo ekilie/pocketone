@@ -2,7 +2,7 @@
 # Backups API
 
 A backup is a zip of the app's `pb_data`, kept in `pb_data/backups` or in S3 (**Settings → Backups**). All endpoints are
-for **superusers**. PocketOne also records every change for [point-in-time restore](https://pocketone.dev/docs/features/restore), which
+for **superusers**. PocketOne also records every change for [point-in-time restore](https://pocketone.dev/docs/restore), which
 these full backups sit beside.
 
 ## List backups
@@ -42,5 +42,5 @@ is gone, so make a backup first.
 
 ## Next
 
-- [Backups and restore](https://pocketone.dev/docs/features/restore): point-in-time restore, and undoing a restore.
+- [Backups and restore](https://pocketone.dev/docs/restore): point-in-time restore, and undoing a restore.
 - [Settings API](https://pocketone.dev/docs/rest/settings): the backup schedule and S3.

@@ -142,30 +142,19 @@ shared, err := extkit.HostCacheDir(app, p.Name()) // one folder for every app of
 
 ## Working together: contracts
 
-> Start with [How PocketOne fits together](https://pocketone.dev/docs/how-pocketone-fits-together) for the idea: every API an extension offers is a named,
-> versioned contract, any extension can provide one, and everything else (the dashboard, the CLI, agents, `pb_hooks`,
-> other extensions) calls the contract, never the extension. This section is how to do it in code.
+> [How contracts work](https://pocketone.dev/docs/how-pocketone-fits-together) is the idea: every API an extension offers is a named, versioned contract, any
+> extension can provide one, and everything else calls the contract, never the extension. This section is how to do
+> it in code.
 
-In short, when you design an extension:
+When you design an extension:
 
 1. **Find the contracts you need** in the [catalogue](https://pocketone.dev/docs/contracts). Use them; don't reach into another
    extension.
 2. **Decide what you offer.** Anything a client calls is a contract. If one already promises it, provide that one
-   (your extension then stands in for the current provider). If not, write the contract first, named for what it
-   does, not for your extension.
+   (your extension then stands in for the current provider). If not, design the contract first:
+   [Adding a contract](https://pocketone.dev/docs/contracts/adding).
 3. **Declare it** in `Contracts()` and **provide it** in `Register`. The startup lines, whoami and the catalogue show
    it from then on.
-
-Extensions never depend on each other by name. They depend on **contracts**: versioned Go interfaces in
-[`ext/contracts`](https://pocketone.dev/docs/contracts), such as `deploy/v1` or `mail.fallback/v1`. Every API an extension
-offers is a contract too, served at `/api/_c/<id>/`: extensions have no routes of their own.
-
-Every contract, standard or community, lives in `ext/contracts/<id path>/vN/` with a README like an extension's
-(owners and a one-line summary in its front matter; `## Use`, `## Provide`, `## Extensions`, `## License`). Its
-Extensions section is generated from every extension's `Contracts()`: who provides it, requires it and works with
-it (`go run ./.github/extensions contracts`; CI fails when it's stale or when an extension names a contract that
-doesn't exist). Whoever first creates a contract owns it, so an extension author who adds one owns both. Design the
-contract first, then the extension that provides it.
 
 An extension declares what it implements, requires and works with:
 
@@ -198,23 +187,8 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 - **Wrappers** decorate whatever provides a contract (`Contract.Wrap`), in registration order.
 - **Wire contracts** have an HTTP API at `/api/_c/<id>/<op>`, action hooks in Go (`deployv1.OnUpload`) and JS
   (`onDeployUpload`), an MCP tool per operation and a client. Every caller passes the same scope check and hooks.
-- **From pb_hooks:** an app's JS declares and provides its contracts in `onContracts`, which runs once after
-  `pb_hooks` load and before the seal (so before bootstrap):
-
-  ```js
-  onContracts((e) => {
-    e.provide("mail.fallback/v1", { send(m) { /* ... */ } }) // a contract open to JS
-    e.require("restore/v1")   // the start fails (dev mode: warns) when nothing provides it
-    e.worksWith("api-tokens/v1")  // shown in the startup lines
-    e.next()
-  })
-  ```
-
-  The startup lines show it (`pb_hooks: provides mail.fallback/v1; requires restore/v1`). Methods run on pooled
-  runtimes like any hook handler, so they can't use the file's local variables. A Go extension that *requires* a
-  contract only JS provides is resolved before the JS runs: name `pb_hooks` under `providers:` for it in
-  `pocketone.yaml`. `types.d.ts` types both sides from the contract's Go interface: `e.provide` checks the object
-  against the contract (`contracts.Providers`), and each action hook's `e.input` has its operation's input type.
+- **From pb_hooks:** an app's own JS can provide and require contracts too (`onContracts`), so your extension may
+  find its contract provided by JS: [From JavaScript](https://pocketone.dev/docs/extensions#from-javascript).
 - **CLI:** every operation of a wire contract is a `pocketone remote ...` command with no code (`remote restore to
   --at -2h`), flags from its input. Provide [cli.commands/v1](../ext/contracts/cli/commands/v1/README.md) to replace
   one with your own, or to add one (`remote rehash`).
@@ -468,48 +442,64 @@ ext/<name>/
 
   Write the first three for someone running one PocketOne app, not for a Go developer. Anything else (how it works,
   limits) goes in sections after these, and extra guides can sit next to the README as other `.md` files.
-- **Your README is your extension's reference; end-user docs go in `docs/`.** The README is your extension's page in
-  the Extensions reference. Tutorials, guides and recipes, written for someone learning to use it, go in an optional
-  `docs/` folder of [Pages](https://pocketone.dev/docs/extensions/pages) pages beside it, which pocketone.dev serves under your
-  extension's URL: `docs/ctx/req.md` is `/docs/extensions/<name>/ctx/req`. [`ext/pages/docs`](../ext/pages/docs)
-  (Pages' docs) and [`ext/wasm/docs`](../ext/wasm/docs) are the examples.
-  - `docs/index.md` is required: the docs' landing page, at `/docs/extensions/<name>`. Its front matter names the main
-    nav section that links it, one of the `# Section` headings of the main docs nav: the subject your extension is about
-    (`Database`, `Users and sign-in`, `Hooks and routes`, `Websites`, `Email`, `AI`, `Go`, `Deploy and run`), and the
-    link's text is its `title`:
+- **Your README is your extension's reference; end-user docs go in `docs/`.** The README is your extension's
+  technical reference, its page in the Extensions reference (`/docs/extensions/<name>`). Walkthroughs, tutorials,
+  guides and recipes, written for someone learning to use it, go in an optional `docs/` folder of [Pages](https://pocketone.dev/docs/pages)
+  pages beside it. pocketone.dev stands alone: sync copies your `docs/` folder into the site's own docs, at the place
+  its `index.md` names, so your pages are /docs pages like the rest. Never write a page about your extension in
+  `site/`. [`ext/pages/docs`](../ext/pages/docs) (Pages' docs), [`ext/wasm/docs`](../ext/wasm/docs) and
+  [`ext/bulkmail/docs`](../ext/bulkmail/docs) (a single walkthrough) are the examples. It's the same `docs/` folder
+  every page on pocketone.dev that comes from the repo uses, the starter kits and example apps included
+  ([site/README.md](../site/README.md)).
+  - `docs/index.md` is required: the docs' landing page. Its front matter says where the folder goes and where the main
+    docs nav links it:
 
     ```yaml
     ---
-    title: WASM
-    section: Hooks and routes
-    description: Bring your own WASM ...
+    title: Bulk mail
+    description: Send a newsletter or announcement to your app's own users ...
+    path: /docs/bulk-mail
+    section: Email
+    nav: Bulk mail
     ---
     ```
 
-  - Any other page can be listed in the main nav too, the same way. A guide that gets something done across features
-    (start to finish, not just with your extension) goes under `How-to guides`, with `nav:` as the link's text when the
-    page's title doesn't say the outcome; guides about your extension alone stay in your own nav:
+    - `path:` is where the whole folder goes: `index.md` is `/docs/bulk-mail`, and `docs/guides/x.md` is
+      `/docs/bulk-mail/guides/x`. Name it for what the reader does (`/docs/restore`, not `/docs/pitr`), in lowercase
+      words and dashes. It can't take a page the site already has, another extension's pages, or the parts of `/docs`
+      the site keeps for itself (`/docs/extensions`, `/docs/contracts`, `/docs/reference`, `/docs/rest`,
+      `/docs/features`, `/docs/guides`). It may sit inside another extension's path when it belongs there
+      (`/docs/billing/stripe`). Changing it moves every page; old URLs aren't redirected.
+    - `section:` is the nav heading that links it. At the top, one of the `# Section` headings of the main docs nav:
+      the subject your extension is about (`Database`, `Users and sign-in`, `Server code`, `Websites`, `Email`,
+      `Billing`, `AI`, `Deploy and run`). Inside another extension's path, a heading of that extension's nav (Stripe's
+      `section: Processors` is in Billing's nav, which needs a `# Processors` heading). A heading that isn't there fails
+      the build.
+    - `nav:` is the link's text, when it isn't the `title`.
+  - Every page shows one sidebar, and that sidebar lists it. So when your docs have a nav of their own, the main nav
+    links only your landing page: a link to a page partway down your nav fails the build. In docs without a nav, any
+    other page can be listed in the main nav too, the same way (`section:`, `nav:`). A guide that gets something done
+    across features, not just with your extension, belongs in the site's own How-to guides (`/docs/guides`), not in
+    your docs.
 
-    ```yaml
-    ---
-    title: 'Speedrun: Google OAuth2'
-    section: How-to guides
-    nav: "Let users sign in with Google"
-    ---
-    ```
-
-    Your README moves to `/docs/extensions/<name>/extension`, where the Extensions reference links it.
-  - `docs/_private/toc.md` is its nav: `# Section` headings and `- [Title](page.md)` links. Your docs pages show it as
-    their sidebar, in place of the main docs nav, under a link back and a link to `index.md`. The README and the guides
-    beside it aren't in it: they're in the Extensions reference.
+  - `docs/_private/toc.md` is optional: your own nav, with `# Section` headings and `- [Title](page.md)` links. It
+    becomes a group in the docs sidebar, folded under your landing page's link and opened with the arrow beside it
+    (or by opening one of your pages); the headings are small labels and the links small ones under them.
+    Without one (a single walkthrough), your pages show the main nav; a nav that links no pages fails the build. Docs
+    inside your path are linked in it, under their `section:`, so you need one if any are. The README and the guides beside it aren't in it: they're in the
+    Extensions reference.
+  - Your README links its walkthrough relatively too: `> Walkthrough for app owners: [Bulk mail](docs/index.md). This
+    page is the technical reference.`
   - Pages are templates: EJS runs in `.md` files as in any PocketOne app, so a code sample writes `<%%` for a
     literal `<%`. Partials go in `docs/_private/`; the site's own (`browser`, for one) are found too.
-  - Link the way GitHub does, relative to the file (`ctx/req.md`, `../routing.md`, `../README.md`, `shot.png` beside
-    the page); the site turns them into site URLs, and a link to a file that doesn't exist fails the build.
+  - Link the way GitHub does, relative to the file (`ctx/req.md`, `../routing.md`, `../README.md`, another extension's
+    `../../pitr/docs/index.md`, `shot.png` beside the page); the site turns them into site URLs, so they follow a
+    changed `path:`, and a link to a file that doesn't exist fails the build. Link the site's own pages by URL
+    (`/docs/hooks`).
   - Content only: no `+` files (layouts, `+config.js`, middleware, API routes).
   - `blog/*.md` files are posts on the pocketone.dev blog at `/blog/<file name>`, with the same front matter as the
     blog's own (title, description, date, author, tags) and links relative to the file.
-- **Examples are TypeScript page code and Go.** Show server code as [Pages](https://pocketone.dev/docs/extensions/pages) page code in
+- **Examples are TypeScript page code and Go.** Show server code as [Pages](https://pocketone.dev/docs/pages) page code in
   TypeScript (endpoints and page code in `.ts` files, modules in `_private/`, and an `.ets` template when the example needs a page), and the
   same thing in Go when an app's Go code can do it. Not `pb_hooks`, and not JavaScript: pages give routes a file
   structure people can read, and TypeScript carries the types.

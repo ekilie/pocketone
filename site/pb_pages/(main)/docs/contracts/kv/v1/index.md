@@ -74,7 +74,7 @@ helpers read and write it directly.
 
 ## Commands and APIs
 
-Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](/docs/features/remote), or the full [CLI](/docs/reference/cli), [Extension APIs](/docs/extensions/apis) and [MCP](/docs/reference/mcp) references.
+Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](/docs/remote), or the full [CLI](/docs/reference/cli), [Extension APIs](/docs/extensions/apis) and [MCP](/docs/reference/mcp) references.
 
 ### list
 
@@ -143,15 +143,15 @@ Removes a value. Deleting a name with no value is not an error.
 
 | Extension | |
 |---|---|
-| [kv](/docs/extensions/kv/extension) | provides (default) |
+| [kv](/docs/extensions/kv) | provides (default) |
 | [api-tokens](/docs/extensions/api-tokens) | works with |
-| [billing](/docs/extensions/billing/extension) | works with |
+| [billing](/docs/extensions/billing) | works with |
 | [bulkmail](/docs/extensions/bulkmail) | works with |
-| [creem](/docs/extensions/creem/extension) | works with |
-| [llm](/docs/extensions/llm/extension) | works with |
+| [creem](/docs/extensions/creem) | works with |
+| [llm](/docs/extensions/llm) | works with |
 | [llm-search](/docs/extensions/llm-search) | works with |
-| [paddle](/docs/extensions/paddle/extension) | works with |
-| [stripe](/docs/extensions/stripe/extension) | works with |
+| [paddle](/docs/extensions/paddle) | works with |
+| [stripe](/docs/extensions/stripe) | works with |
 
 <!-- /contracts:index -->
 

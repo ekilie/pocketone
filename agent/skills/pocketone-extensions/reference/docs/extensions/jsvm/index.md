@@ -251,7 +251,7 @@ the other arguments and the engine fills in the context, which is cancelled when
 In PocketBase's JS API, a context comes with the object you call: `$app.withContext(ctx)` returns a copy of `$app`
 whose every call uses `ctx`, and `$app.context()` returns it. An extension API that page code can set a time limit on
 or cancel follows the same convention, with `withContext(ctx)` and `context()`, so page code writes
-`$mine.withContext(deadline).completeAsync(...)`. [`$llm`](https://pocketone.dev/docs/extensions/llm/extension) and [`$wasm`](https://pocketone.dev/docs/extensions/wasm/extension) work
+`$mine.withContext(deadline).completeAsync(...)`. [`$llm`](https://pocketone.dev/docs/extensions/llm) and [`$wasm`](https://pocketone.dev/docs/extensions/wasm) work
 this way:
 
 ```js

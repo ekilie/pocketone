@@ -9,7 +9,7 @@ source: "ext/deploy/README.md"
 
 Version 0.2.1 · Owners: [@benallfree](https://github.com/benallfree)
 
-> Walkthrough for app owners: [Deploy and live sync](https://pocketone.dev/docs/features/deploy). This page is the technical reference.
+> Walkthrough for app owners: [Deploy and live sync](/docs/deploy). This page is the technical reference.
 
 Send your project's code to a running app from your own machine: `pb_hooks`, `pb_migrations`, `pb_pages`,
 `pb_public`, packages and the production `node_modules` tree. Only changed files are uploaded and the app swaps them

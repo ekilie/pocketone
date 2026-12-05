@@ -32,55 +32,55 @@ limits. [QuickJS hooks](https://pocketone.dev/docs/quickjs)
 
 PocketBase serves static files and single-page apps from `pb_public`, and hooks can render HTML with `$template`.
 PocketOne adds server-rendered pages: a `.tsx`, `.jsx`, `.ejs` or `.md` file in `pb_pages` becomes a route, with
-`await` everywhere and no build step. [Pages](https://pocketone.dev/docs/features/sites)
+`await` everywhere and no build step. [Pages](https://pocketone.dev/docs/pages/sites)
 
 ### Many apps on one server
 
 A PocketBase app is one process, and you host several by running a process, container or VM for each. PocketOne can
 run hundreds of apps as isolates inside one process; each starts on its first request in tens of milliseconds, uses
-about 3 MB and is sandboxed from the others. [PocketBase isolates](https://pocketone.dev/docs/features/isolates)
+about 3 MB and is sandboxed from the others. [PocketBase isolates](https://pocketone.dev/docs/isolates)
 
 ### Backups and restore
 
 PocketBase makes backups on a schedule, to local disk or S3, and restores a whole backup. PocketOne also records every
 change, so you can restore to any second in the last 72 hours, and undo the restore. [Point-in-time
-restore](https://pocketone.dev/docs/features/restore)
+restore](https://pocketone.dev/docs/restore)
 
 ### Deploying
 
 A PocketBase app is a folder you copy to the server; hooks reload when they change, and migrations run on the next
 start. PocketOne adds `pocketone deploy`, which uploads only what changed, and `pocketone dev`, which keeps a local
-folder and the running app in step both ways and streams the logs. [Deploy and live sync](https://pocketone.dev/docs/features/deploy)
+folder and the running app in step both ways and streams the logs. [Deploy and live sync](https://pocketone.dev/docs/deploy)
 
 ### Admin from anywhere
 
 PocketBase's CLI runs on the machine that holds `pb_data`, and the dashboard and REST API work from anywhere. PocketOne
 adds a remote CLI: sign in once, then run admin commands against any app from your terminal, a script or an agent.
-[Remote CLI](https://pocketone.dev/docs/features/remote)
+[Remote CLI](https://pocketone.dev/docs/remote)
 
 ### Tokens
 
 A PocketBase auth token acts as its account, and changing the account's token key signs out all of its tokens at once.
 PocketOne adds named, scoped API tokens that you revoke one by one, and makes your app an OAuth server that apps and
-agents sign in through. [API tokens and OAuth](https://pocketone.dev/docs/features/tokens)
+agents sign in through. [API tokens and OAuth](https://pocketone.dev/docs/tokens)
 
 ### AI agents
 
 PocketBase offers a REST API and realtime subscriptions, with official JavaScript and Dart SDKs. PocketOne also serves
 MCP at `/mcp` on every app, with OAuth sign-in, so Claude and other agents work with your app as you, using your own
-tools from `pb_hooks` too. [MCP for AI agents](https://pocketone.dev/docs/features/mcp)
+tools from `pb_hooks` too. [MCP for AI agents](https://pocketone.dev/docs/mcp)
 
 ### Mail
 
 PocketBase sends account mail (verification, password reset, email change, one-time codes), and your hooks can send any
 message through its mailer. PocketOne adds campaigns from the dashboard, with unsubscribes, suppression and pacing
-handled. [Bulk mail](https://pocketone.dev/docs/features/bulk-mail)
+handled. [Bulk mail](https://pocketone.dev/docs/bulk-mail)
 
 ### Desktop apps
 
 A PocketBase app is a server: you host it, and people reach it from a browser. PocketOne can also build the same app
 folder into a native desktop app for macOS, Windows and Linux, with your hooks, migrations and public files inside one
-executable and each user's data on their own machine. It's a preview. [Desktop apps](https://pocketone.dev/docs/extensions/desktop)
+executable and each user's data on their own machine. It's a preview. [Desktop apps](https://pocketone.dev/docs/desktop)
 
 ### Configuration
 

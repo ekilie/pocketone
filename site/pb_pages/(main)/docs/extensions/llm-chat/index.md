@@ -27,7 +27,7 @@ c, err := chats.New(ctx, extkit.Internal, chatv1.NewInput{Meta: json.RawMessage(
 res, err := chats.Send(ctx, extkit.Internal, chatv1.SendInput{ID: c.ID, Model: "vultr/glm-5.2", System: preamble, Text: "How do I export my notes?"})
 ```
 
-It needs the [LLM](/docs/extensions/llm/extension) extension (llm.text/v1), which answers. Chats aren't tied to users: your app
+It needs the [LLM](/docs/extensions/llm) extension (llm.text/v1), which answers. Chats aren't tied to users: your app
 keeps the id (on its own records, or in its frontend) and may put anything in a chat's `meta` to find it again.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
@@ -117,7 +117,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | With | What happens |
 |---|---|
-| [LLM](/docs/extensions/llm/extension) | Required: it answers (llm.text/v1). Its HTTP and MCP API is the [llm.chat/v1](/docs/contracts/llm.chat/v1) contract. |
+| [LLM](/docs/extensions/llm) | Required: it answers (llm.text/v1). Its HTTP and MCP API is the [llm.chat/v1](/docs/contracts/llm.chat/v1) contract. |
 | [Multisite](/docs/extensions/multisite) | Each instance keeps its own chats in its own database, answered by its own providers. |
 
 ## Example

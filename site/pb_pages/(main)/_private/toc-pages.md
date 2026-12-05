@@ -3,91 +3,88 @@
 # Pages
 
 - [← PocketOne docs](/docs)
-- [Home](/docs/extensions/pages)
+- [Home](/docs/pages)
 
 # Introduction
 
-- [Overview of Pages](/docs/extensions/pages/overview)
-- [Moving from PocketPages 0.x](/docs/extensions/pages/moving-from-0x)
-- [Coding agents](/docs/extensions/pages/agents)
+- [Overview of Pages](/docs/pages/overview)
+- [Sites in TSX, TypeScript or EJS](/docs/pages/sites)
+- [Moving from PocketPages 0.x](/docs/pages/moving-from-0x)
+- [Coding agents](/docs/pages/agents)
 
 # Getting Started
 
-- [Installation](/docs/extensions/pages/installation)
-- [Starter Kits](/docs/extensions/pages/starter-kits)
+- [Installation](/docs/pages/installation)
+- [Starter Kits](/docs/pages/starter-kits)
 
 # Basics
 
-- [Creating a Page](/docs/extensions/pages/creating-a-page)
-- [Directory Structure](/docs/extensions/pages/directory-structure)
-- [File types](/docs/extensions/pages/file-types)
-- [Routing](/docs/extensions/pages/routing)
-- [Accessing Parameters](/docs/extensions/pages/parameters)
-- [Loading Data](/docs/extensions/pages/loading-data)
-- [API Routes and JSON](/docs/extensions/pages/api-routes)
+- [Creating a Page](/docs/pages/creating-a-page)
+- [Directory Structure](/docs/pages/directory-structure)
+- [File types](/docs/pages/file-types)
+- [Routing](/docs/pages/routing)
+- [Accessing Parameters](/docs/pages/parameters)
+- [Loading Data](/docs/pages/loading-data)
+- [API Routes and JSON](/docs/pages/api-routes)
 
 # Templating
 
-- [ETS templates](/docs/extensions/pages/ets)
-- [Markdown](/docs/extensions/pages/markdown)
-- [Partials](/docs/extensions/pages/partials)
-- [Layouts and Slots](/docs/extensions/pages/layouts)
-- [Components with TSX](/docs/extensions/pages/jsx)
+- [ETS templates](/docs/pages/ets)
+- [Markdown](/docs/pages/markdown)
+- [Partials](/docs/pages/partials)
+- [Layouts and Slots](/docs/pages/layouts)
+- [Components with TSX](/docs/pages/jsx)
 
 # Security and Content
 
-- [Private files](/docs/extensions/pages/private-files)
-- [Middleware](/docs/extensions/pages/middleware)
-- [Asset Management](/docs/extensions/pages/asset-management)
-- [Static content](/docs/extensions/pages/static-content)
-- [Managing Secrets](/docs/extensions/pages/secrets)
+- [Private files](/docs/pages/private-files)
+- [Middleware](/docs/pages/middleware)
+- [Asset Management](/docs/pages/asset-management)
+- [Static content](/docs/pages/static-content)
+- [Managing Secrets](/docs/pages/secrets)
 
 # Configuration
 
-- [+config.ts](/docs/extensions/pages/config)
-- [Caching](/docs/extensions/pages/caching)
-- [Errors](/docs/extensions/pages/errors)
-- [Debugging](/docs/extensions/pages/debugging)
-- [Going Live](/docs/extensions/pages/deploying)
+- [+config.ts](/docs/pages/config)
+- [Caching](/docs/pages/caching)
+- [Errors](/docs/pages/errors)
+- [Debugging](/docs/pages/debugging)
+- [Going Live](/docs/pages/deploying)
 
 # Plugins
 
-- [Overview](/docs/extensions/pages/plugins)
-- [Authentication](/docs/extensions/pages/plugins/auth)
-- [Datastar](/docs/extensions/pages/plugins/datastar)
-- [Realtime](/docs/extensions/pages/plugins/realtime)
-- [Authoring](/docs/extensions/pages/plugins/authoring)
+- [Overview](/docs/pages/plugins)
+- [Authentication](/docs/pages/plugins/auth)
+- [Datastar](/docs/pages/plugins/datastar)
+- [Realtime](/docs/pages/plugins/realtime)
+- [Authoring](/docs/pages/plugins/authoring)
 
 # ctx Reference
 
-- [Overview](/docs/extensions/pages/ctx)
-- [req](/docs/extensions/pages/ctx/req)
-- [res](/docs/extensions/pages/ctx/res)
-- [data, params, route](/docs/extensions/pages/ctx/data)
-- [flash](/docs/extensions/pages/ctx/flash)
-- [auth](/docs/extensions/pages/ctx/auth)
-- [app](/docs/extensions/pages/ctx/app)
-- [pb (JS SDK)](/docs/extensions/pages/ctx/pb)
-- [env](/docs/extensions/pages/ctx/env)
-- [log](/docs/extensions/pages/ctx/log)
-- [meta](/docs/extensions/pages/ctx/meta)
-- [asset](/docs/extensions/pages/ctx/asset)
-- [resolve](/docs/extensions/pages/ctx/resolve)
-- [store](/docs/extensions/pages/ctx/store)
+- [Overview](/docs/pages/ctx)
+- [req](/docs/pages/ctx/req)
+- [res](/docs/pages/ctx/res)
+- [data, params, route](/docs/pages/ctx/data)
+- [flash](/docs/pages/ctx/flash)
+- [auth](/docs/pages/ctx/auth)
+- [app](/docs/pages/ctx/app)
+- [pb (JS SDK)](/docs/pages/ctx/pb)
+- [env](/docs/pages/ctx/env)
+- [log](/docs/pages/ctx/log)
+- [meta](/docs/pages/ctx/meta)
+- [asset](/docs/pages/ctx/asset)
+- [resolve](/docs/pages/ctx/resolve)
+- [store](/docs/pages/ctx/store)
 
 # Going Further
 
-- [JavaScript Runtime](/docs/extensions/pages/jsvm)
-- [TypeScript](/docs/extensions/pages/typescript)
-- [Plugin Authoring](/docs/extensions/pages/plugins/authoring)
+- [JavaScript Runtime](/docs/pages/jsvm)
+- [TypeScript](/docs/pages/typescript)
+- [Plugin Authoring](/docs/pages/plugins/authoring)
 
 # Guides
 
-- [Authentication](/docs/extensions/pages/authentication)
-- [HTMX Integration](/docs/extensions/pages/htmx)
-- [Realtime Events](/docs/extensions/pages/realtime)
-- [Custom Domains on Fly+Cloudflare](/docs/extensions/pages/speedruns/custom-domain-fly-cloudflare)
-- [Google OAuth2](/docs/extensions/pages/speedruns/google-oauth2)
-- [One-Time Passwords](/docs/extensions/pages/authentication#one-time-passwords)
-- [Outgoing Email with Amazon SES](/docs/extensions/pages/speedruns/ses)
-- [Setting up a new email domain in Google Suite](/docs/extensions/pages/speedruns/gs-gmail)
+- [Authentication](/docs/pages/authentication)
+- [HTMX Integration](/docs/pages/htmx)
+- [Realtime Events](/docs/pages/realtime)
+- [One-Time Passwords](/docs/pages/authentication#one-time-passwords)

@@ -6,7 +6,7 @@ description: "Every command of the pocketone binary: PocketBase's own, the stand
 
 # CLI reference
 
-Every command of the `pocketone` binary with its [standard extensions](/docs/extensions/standard): PocketBase's own, the ones extensions add, and a `pocketone remote …` command for every operation of every contract, generated from it ([how](/docs/features/remote)). `pocketone <command> --help` says the same.
+Every command of the `pocketone` binary with its [standard extensions](/docs/extensions/standard): PocketBase's own, the ones extensions add, and a `pocketone remote …` command for every operation of every contract, generated from it ([how](/docs/remote)). `pocketone <command> --help` says the same.
 
 ## Global flags
 
@@ -113,7 +113,7 @@ From [Deploy](/docs/extensions/deploy).
 
 Commands under desktop
 
-From [Desktop](/docs/extensions/desktop/extension).
+From [Desktop](/docs/extensions/desktop).
 
 ### pocketone desktop build
 
@@ -147,7 +147,7 @@ nothing else and works offline once the image is here). --local builds with your
 | `--source` | string | – | a PocketOne checkout: `--local` builds against it; a development pocketone builds its image from it (default $P1\_SOURCE, else the checkout this folder is in) |
 | `--target` | stringSlice | – | platforms to build, as os/arch (darwin/arm64,windows/amd64,...) |
 
-From [Desktop](/docs/extensions/desktop/extension).
+From [Desktop](/docs/extensions/desktop).
 
 ### pocketone desktop image
 
@@ -166,7 +166,7 @@ publishes it as ghcr.io/pocketonehq/pocketone-build:v&lt;version&gt;; a developm
 | `--source` | string | – | the PocketOne checkout (default $P1\_SOURCE, else the one this folder is in) |
 | `--tag` | string | `pocketone-build:dev` | the image's tag |
 
-From [Desktop](/docs/extensions/desktop/extension).
+From [Desktop](/docs/extensions/desktop).
 
 ### pocketone desktop prepare
 
@@ -181,7 +181,7 @@ pocketone desktop prepare <dir>
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--source` | string | – | the PocketOne source tree |
 
-From [Desktop](/docs/extensions/desktop/extension).
+From [Desktop](/docs/extensions/desktop).
 
 ## pocketone dev
 
@@ -434,7 +434,7 @@ From [API Tokens](/docs/extensions/api-tokens).
 
 Pages: create an app from a starter kit
 
-From [Pages](/docs/extensions/pages/extension).
+From [Pages](/docs/extensions/pages).
 
 ### pocketone pages create
 
@@ -448,7 +448,7 @@ pocketone pages create <name>
 |---|---|---|---|
 | `--starter` | string | – | starter kit (default minimal; list them with: pages starters) |
 
-From [Pages](/docs/extensions/pages/extension).
+From [Pages](/docs/extensions/pages).
 
 ### pocketone pages starters
 
@@ -458,7 +458,7 @@ List the starter kits
 pocketone pages starters
 ```
 
-From [Pages](/docs/extensions/pages/extension).
+From [Pages](/docs/extensions/pages).
 
 ## pocketone pitr
 

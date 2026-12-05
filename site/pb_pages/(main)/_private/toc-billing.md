@@ -3,16 +3,23 @@
 # Billing
 
 - [← PocketOne docs](/docs)
-- [Home](/docs/extensions/billing)
+- [Home](/docs/billing)
 
 # Get started
 
-- [Add Billing to your app](/docs/extensions/billing/install)
-- [SKUs and prices](/docs/extensions/billing/skus)
+- [Add Billing to your app](/docs/billing/install)
+- [SKUs and prices](/docs/billing/skus)
 
 # Guides
 
-- [Selling: checkout](/docs/extensions/billing/checkout)
-- [Gating features with entitlements](/docs/extensions/billing/entitlements)
-- [Managing customers](/docs/extensions/billing/customers)
-- [Payment processors](/docs/extensions/billing/processors)
+- [Selling: checkout](/docs/billing/checkout)
+- [Gating features with entitlements](/docs/billing/entitlements)
+- [Managing customers](/docs/billing/customers)
+- [Payment processors](/docs/billing/processors)
+
+# Processors
+
+- [Creem](/docs/billing/creem)
+- [Paddle](/docs/billing/paddle)
+- [Stripe](/docs/billing/stripe)
+

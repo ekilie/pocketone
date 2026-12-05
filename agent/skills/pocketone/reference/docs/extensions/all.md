@@ -16,14 +16,14 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [Cache](https://pocketone.dev/docs/extensions/cache) | Cache buckets for every app in the process from one shared store: bytes or Go values, a budget per bucket, LRU/MRU/FIFO/LIFO eviction, TTLs, a cold disk tier that keeps identical values once. |
 | [Config](https://pocketone.dev/docs/extensions/config) | The pocketone.yaml config file, with secrets in a .env beside it. |
 | [Deploy](https://pocketone.dev/docs/extensions/deploy) | pocketone deploy, dev, pull and logs, and the deploy API. |
-| [Desktop](https://pocketone.dev/docs/extensions/desktop/extension) | Build your PocketOne app into a native desktop app for macOS, Windows and Linux, one executable each, from any machine. |
+| [Desktop](https://pocketone.dev/docs/extensions/desktop) | Build your PocketOne app into a native desktop app for macOS, Windows and Linux, one executable each, from any machine. |
 | [JSVM](https://pocketone.dev/docs/extensions/jsvm) | PocketOne's JS engine: one QuickJS VM per app, real globals, async handlers, hard limits. |
-| [Key-Value Store](https://pocketone.dev/docs/extensions/kv/extension) | Named JSON values for an app's settings and state, with no collection or migration. On by default. |
-| [LLM](https://pocketone.dev/docs/extensions/llm/extension) | Cloud models for your app: text, pictures, speech, transcription, alignment, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API. |
+| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Named JSON values for an app's settings and state, with no collection or migration. On by default. |
+| [LLM](https://pocketone.dev/docs/extensions/llm) | Cloud models for your app: text, pictures, speech, transcription, alignment, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API. |
 | [LLM Chat](https://pocketone.dev/docs/extensions/llm-chat) | Stored conversations with a language model: $llm.chat.open(id).sendAsync(text), with history and summaries. |
 | [LLM Search](https://pocketone.dev/docs/extensions/llm-search) | RAG and hybrid search: knowledge bases (buckets) of files, folders, zips, web pages, Git repositories and collections; $llm.search, and enrich to ground $llm calls in them. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | An MCP endpoint at /mcp so agents can manage your app and call its tools. |
-| [Pages](https://pocketone.dev/docs/extensions/pages/extension) | Server-rendered pages from a pb_pages folder. |
+| [Pages](https://pocketone.dev/docs/extensions/pages) | Server-rendered pages from a pb_pages folder. |
 | [PITR](https://pocketone.dev/docs/extensions/pitr) | Point-in-time restore of your database with Litestream. On by default. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | Named remotes and saved logins for the pocketone command. |
 | [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | A default bucket for uploads and backups when an instance has no S3 of its own. |
@@ -33,7 +33,7 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [UI Cache](https://pocketone.dev/docs/extensions/uicache) | Dashboard cache headers that let updates through browsers and CDNs. On by default. |
 | [Upgrade](https://pocketone.dev/docs/extensions/upgrade) | pocketone upgrade to the latest release, keeping the old executable. |
 | [Vacuum](https://pocketone.dev/docs/extensions/vacuum) | Compact your app's SQLite databases on a schedule, so space freed by deleted records goes back to the disk. |
-| [WASM](https://pocketone.dev/docs/extensions/wasm/extension) | Bring your own WASM: Go, Rust or Zig modules called from page code, each a closed box. |
+| [WASM](https://pocketone.dev/docs/extensions/wasm) | Bring your own WASM: Go, Rust or Zig modules called from page code, each a closed box. |
 
 ## Run many instances
 
@@ -66,13 +66,13 @@ Accounts, quotas and billing, for running PocketBase as a service.
 
 | Extension | What it does |
 |---|---|
-| [Billing](https://pocketone.dev/docs/extensions/billing/extension) | Sell subscriptions and one-time purchases through any payment processor: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard. |
-| [Creem](https://pocketone.dev/docs/extensions/creem/extension) | Sell through Creem with Billing, with Creem as merchant of record. |
+| [Billing](https://pocketone.dev/docs/extensions/billing) | Sell subscriptions and one-time purchases through any payment processor: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard. |
+| [Creem](https://pocketone.dev/docs/extensions/creem) | Sell through Creem with Billing, with Creem as merchant of record. |
 | [Lemon Squeezy Adapter](https://pocketone.dev/docs/extensions/tenant-billing-ls) | Planned. Lemon Squeezy as the billing provider. |
 | [Multitenant](https://pocketone.dev/docs/extensions/tenants) | Planned. Accounts that own instances: quotas, owner logins, tokens and an API. |
 | [Multitenant Billing](https://pocketone.dev/docs/extensions/tenant-billing) | Planned. Plans, quotas and the billing provider hook for Multitenant. |
-| [Paddle](https://pocketone.dev/docs/extensions/paddle/extension) | Sell through Paddle Billing with Billing. Paddle is the merchant of record: it collects and files sales tax and VAT and handles disputes. |
-| [Stripe](https://pocketone.dev/docs/extensions/stripe/extension) | Sell through Stripe Checkout with Billing, with Stripe Managed Payments (Stripe as merchant of record) on by default. |
+| [Paddle](https://pocketone.dev/docs/extensions/paddle) | Sell through Paddle Billing with Billing. Paddle is the merchant of record: it collects and files sales tax and VAT and handles disputes. |
+| [Stripe](https://pocketone.dev/docs/extensions/stripe) | Sell through Stripe Checkout with Billing, with Stripe Managed Payments (Stripe as merchant of record) on by default. |
 
 ## For extension authors
 

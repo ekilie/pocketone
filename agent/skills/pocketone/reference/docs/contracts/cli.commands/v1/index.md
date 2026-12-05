@@ -64,7 +64,7 @@ them.
 
 | Extension | |
 |---|---|
-| [desktop](https://pocketone.dev/docs/extensions/desktop/extension) | provides |
+| [desktop](https://pocketone.dev/docs/extensions/desktop) | provides |
 
 <!-- /contracts:index -->
 

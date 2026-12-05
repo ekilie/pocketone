@@ -123,7 +123,7 @@ say in your README which ones you honour.
 |---|---|
 | [cache](https://pocketone.dev/docs/extensions/cache) | provides (default) |
 | [mothership](https://pocketone.dev/docs/extensions/mothership) | requires |
-| [pages](https://pocketone.dev/docs/extensions/pages/extension) | works with |
+| [pages](https://pocketone.dev/docs/extensions/pages) | works with |
 
 <!-- /contracts:index -->
 

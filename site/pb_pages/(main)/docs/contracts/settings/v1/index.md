@@ -47,7 +47,7 @@ Settings → Extensions. A section without fields brings its own UI.
 
 ## Commands and APIs
 
-Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](/docs/features/remote), or the full [CLI](/docs/reference/cli), [Extension APIs](/docs/extensions/apis) and [MCP](/docs/reference/mcp) references.
+Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](/docs/remote), or the full [CLI](/docs/reference/cli), [Extension APIs](/docs/extensions/apis) and [MCP](/docs/reference/mcp) references.
 
 ### list
 
@@ -114,14 +114,14 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | Extension | |
 |---|---|
 | [settings](/docs/extensions/settings) | provides (default) |
-| [billing](/docs/extensions/billing/extension) | works with |
+| [billing](/docs/extensions/billing) | works with |
 | [bulkmail](/docs/extensions/bulkmail) | works with |
-| [creem](/docs/extensions/creem/extension) | works with |
-| [llm](/docs/extensions/llm/extension) | works with |
+| [creem](/docs/extensions/creem) | works with |
+| [llm](/docs/extensions/llm) | works with |
 | [mailrelay](/docs/extensions/mailrelay) | works with |
-| [paddle](/docs/extensions/paddle/extension) | works with |
+| [paddle](/docs/extensions/paddle) | works with |
 | [pitr](/docs/extensions/pitr) | works with |
-| [stripe](/docs/extensions/stripe/extension) | works with |
+| [stripe](/docs/extensions/stripe) | works with |
 | [vacuum](/docs/extensions/vacuum) | works with |
 
 <!-- /contracts:index -->

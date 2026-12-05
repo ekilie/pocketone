@@ -106,7 +106,7 @@ routerAdd("GET", "/post/{slug}", async (e) => {
   `await`s (they hold SQLite's write lock).
 - Use `.async` for anything slow (`$http.send`, `sleep`, slow queries). Without it, other requests still run while a
   call waits, but they nest on one stack and wait on each other: under load, a plain `sleep(100)` served 19 requests a
-  second where `await sleep.async(100)` served 481 ([benchmark](https://pocketone.dev/docs/quickjs#how-it-performs)).
+  second where `await sleep.async(100)` served 481 ([benchmark](/docs/quickjs#how-it-performs)).
 - `process.env` and a small `Buffer` (`from`, `toString` with utf8, base64, hex) are there.
 
 ### Cancelling Go calls
@@ -257,7 +257,7 @@ the other arguments and the engine fills in the context, which is cancelled when
 In PocketBase's JS API, a context comes with the object you call: `$app.withContext(ctx)` returns a copy of `$app`
 whose every call uses `ctx`, and `$app.context()` returns it. An extension API that page code can set a time limit on
 or cancel follows the same convention, with `withContext(ctx)` and `context()`, so page code writes
-`$mine.withContext(deadline).completeAsync(...)`. [`$llm`](/docs/extensions/llm/extension) and [`$wasm`](/docs/extensions/wasm/extension) work
+`$mine.withContext(deadline).completeAsync(...)`. [`$llm`](/docs/extensions/llm) and [`$wasm`](/docs/extensions/wasm) work
 this way:
 
 ```js

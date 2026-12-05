@@ -6,7 +6,7 @@ description: "Every MCP tool a PocketOne app's contracts add at /mcp, with its t
 
 # MCP reference
 
-A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's whole API as `pb_*` tools, the tools your `pb_hooks` add, and one tool per operation of every contract the app provides, listed here for the [standard set](/docs/extensions/standard). Each contract tool calls the contract, so it passes the same token scope check and hooks as the REST API and the CLI ([how](/docs/features/remote)). Uploads and downloads have no tool.
+A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's whole API as `pb_*` tools, the tools your `pb_hooks` add, and one tool per operation of every contract the app provides, listed here for the [standard set](/docs/extensions/standard). Each contract tool calls the contract, so it passes the same token scope check and hooks as the REST API and the CLI ([how](/docs/remote)). Uploads and downloads have no tool.
 
 ## api-tokens.verify/v1
 
@@ -50,7 +50,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 ## kv/v1
 
-[Contract page](/docs/contracts/kv/v1). Answered by [Key-Value Store](/docs/extensions/kv/extension) in the standard set.
+[Contract page](/docs/contracts/kv/v1). Answered by [Key-Value Store](/docs/extensions/kv) in the standard set.
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
@@ -61,7 +61,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 ## llm.align/v1
 
-[Contract page](/docs/contracts/llm.align/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.align/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
@@ -86,7 +86,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 ## llm.embed/v1
 
-[Contract page](/docs/contracts/llm.embed/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.embed/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
@@ -95,7 +95,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 ## llm.image/v1
 
-[Contract page](/docs/contracts/llm.image/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.image/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
@@ -104,7 +104,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 ## llm.ledger/v1
 
-[Contract page](/docs/contracts/llm.ledger/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.ledger/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
@@ -115,7 +115,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 ## llm.music/v1
 
-[Contract page](/docs/contracts/llm.music/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.music/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
@@ -153,7 +153,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 ## llm.speech/v1
 
-[Contract page](/docs/contracts/llm.speech/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.speech/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
@@ -163,7 +163,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 ## llm.text/v1
 
-[Contract page](/docs/contracts/llm.text/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.text/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
@@ -174,7 +174,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 ## llm.transcribe/v1
 
-[Contract page](/docs/contracts/llm.transcribe/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.transcribe/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
@@ -183,7 +183,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 ## llm.video/v1
 
-[Contract page](/docs/contracts/llm.video/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.video/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|

@@ -20,58 +20,55 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Records](https://pocketone.dev/docs/records): Find, create, change and delete records from your own code - filters with parameters, sorting and paging, reading typed values, expanding relations, transactions and raw SQL.
 - [API rules and filters](https://pocketone.dev/docs/api-rules): Decide who can list, view, create, update and delete each collection's records with API rules, written in the same filter language clients use to search - with the request, auth and other collections in reach.
 - [Migrations](https://pocketone.dev/docs/migrations): Migrations carry your collection changes and seed data with your code - automigrate writes them when you change collections in the dashboard, deploys apply them, and you can write your own in TypeScript or Go.
-- [Key-Value Store](https://pocketone.dev/docs/extensions/kv): $kv keeps your app's settings and small pieces of state as named JSON values: no collection, no migration, and they ride along in backups.
+- [Key-Value Store](https://pocketone.dev/docs/kv): $kv keeps your app's settings and small pieces of state as named JSON values: no collection, no migration, and they ride along in backups.
 
 ## Users and sign-in
 
 - [Authentication](https://pocketone.dev/docs/authentication): Sign users in with a password, a one-time code or an OAuth2 provider, add multi-factor auth, verify emails and reset passwords, and use the signed-in user in your rules and code.
-- [API tokens and OAuth](https://pocketone.dev/docs/features/tokens): Give a script, a CI job or a service its own long-lived token, limited to what it needs, and revoke it whenever you like. Apps and tools can also sign in to get one.
+- [API tokens and OAuth](https://pocketone.dev/docs/tokens): Give a script, a CI job or a service its own long-lived token, limited to what it needs, and revoke it whenever you like. Apps and tools can also sign in to get one.
 
-## Hooks and routes
+## Server code
 
 - [Hooks](https://pocketone.dev/docs/hooks): Run your own code when something happens in your app - before or after a record is saved, on an API request, when mail is sent, when the app starts. The hook model, written in TypeScript or Go.
 - [Custom routes](https://pocketone.dev/docs/routes): Add your own API endpoints to your app - path parameters, request bodies, JSON and HTML answers, auth requirements, middleware and errors - in TypeScript or Go.
 - [QuickJS: the JS engine](https://pocketone.dev/docs/quickjs): PocketOne runs pb_hooks on QuickJS, a drop-in replacement for PocketBase's JS engine that adds imports, TypeScript, async handlers, shared globals and hard memory and time limits.
-- [WASM](https://pocketone.dev/docs/extensions/wasm): Bring your own WASM: call code written in Go, Rust, C or Zig from your page code, for libraries JavaScript doesn't have and work JavaScript does too slowly.
+- [WASM modules](https://pocketone.dev/docs/wasm): Bring your own WASM: call code written in Go, Rust, C or Zig from your page code, for libraries JavaScript doesn't have and work JavaScript does too slowly.
 
 ## Websites
 
-- [Pages](https://pocketone.dev/docs/extensions/pages): No-build, server-rendered multi-page apps for PocketOne. Pages is built into the pocketone binary as the pages extension.
+- [Pages](https://pocketone.dev/docs/pages): No-build, server-rendered multi-page apps for PocketOne. Pages is built into the pocketone binary as the pages extension.
 
 ## Email
 
-- [Bulk mail](https://pocketone.dev/docs/features/bulk-mail): Send a newsletter or announcement to your app's own users, from the dashboard, your terminal or an agent.
+- [Bulk mail](https://pocketone.dev/docs/bulk-mail): Send a newsletter or announcement to your app's own users, from the dashboard, your terminal or an agent.
 
 ## Billing
 
-- [Billing](https://pocketone.dev/docs/extensions/billing): Sell subscriptions and one-time purchases from your PocketOne app through Stripe, Paddle or Creem: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard.
-- [Stripe](https://pocketone.dev/docs/extensions/stripe): Sell through Stripe with Billing: Stripe Checkout, the Customer Portal, subscription changes, refunds and signed webhooks, with Managed Payments as merchant of record.
-- [Paddle](https://pocketone.dev/docs/extensions/paddle): Sell through Paddle Billing with Billing: Paddle.js checkout, the customer portal, subscription changes, refunds and signed webhooks, with Paddle as merchant of record.
-- [Creem](https://pocketone.dev/docs/extensions/creem): Sell through Creem with Billing: Creem's hosted checkout, the customer portal, subscription changes, refunds and signed webhooks, with Creem as merchant of record.
+- [Billing](https://pocketone.dev/docs/billing): Sell subscriptions and one-time purchases from your PocketOne app through Stripe, Paddle or Creem: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard.
 
 ## AI
 
-- [AI in your app](https://pocketone.dev/docs/extensions/llm): $llm gives your pages and Go code cloud models: text, pictures, speech, transcription, music, video and embeddings, from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API, on your own keys.
-- [MCP for AI agents](https://pocketone.dev/docs/features/mcp): Connect Claude or another MCP client to your app, sign in once, and let it work with your data and settings with exactly your rights.
+- [AI in your app](https://pocketone.dev/docs/ai): $llm gives your pages and Go code cloud models: text, pictures, speech, transcription, music, video and embeddings, from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API, on your own keys.
+- [MCP for AI agents](https://pocketone.dev/docs/mcp): Connect Claude or another MCP client to your app, sign in once, and let it work with your data and settings with exactly your rights.
 
 ## Deploy and run
 
 - [Configuration](https://pocketone.dev/docs/pocketone-yaml): Put your app's settings in one file instead of a line of flags, keep secrets in a .env beside it, and set any extension's options.
-- [Deploy and live sync](https://pocketone.dev/docs/features/deploy): Send your app's hooks, migrations, pages and public files to a running PocketOne app with one command, and keep a folder in step while you work.
-- [Remote CLI](https://pocketone.dev/docs/features/remote): Manage any PocketOne app from your terminal, a script or an agent. Every extension API is a command, a REST endpoint and an MCP tool at once.
+- [Deploy and live sync](https://pocketone.dev/docs/deploy): Send your app's hooks, migrations, pages and public files to a running PocketOne app with one command, and keep a folder in step while you work.
+- [Remote CLI](https://pocketone.dev/docs/remote): Manage any PocketOne app from your terminal, a script or an agent. Every extension API is a command, a REST endpoint and an MCP tool at once.
 - [Run on a Linux server](https://pocketone.dev/docs/guides/linux-server): Install PocketOne on a Linux server as a .deb, .rpm or .apk package, run it as a systemd service with its own HTTPS or behind a proxy, deploy your app, upgrade and uninstall.
-- [Backups and restore](https://pocketone.dev/docs/features/restore): Put your app's data back as it was at any moment in the last few days, from the dashboard, your terminal or an agent.
-- [Many apps on one server](https://pocketone.dev/docs/features/isolates): Run hundreds of PocketBase apps as isolates inside one pocketone process, routed by hostname. Each starts on its first request in tens of milliseconds, costs a few MB, and is sandboxed from the others.
-- [Desktop apps](https://pocketone.dev/docs/extensions/desktop): Turn your PocketOne app into a native desktop app for macOS, Windows and Linux: the same folder you serve, one executable per platform, built from any machine with Docker.
+- [Desktop apps](https://pocketone.dev/docs/desktop): Turn your PocketOne app into a native desktop app for macOS, Windows and Linux: the same folder you serve, one executable per platform, built from any machine with Docker.
+- [Many apps on one server](https://pocketone.dev/docs/isolates): Run hundreds of PocketBase apps as isolates inside one pocketone process, routed by hostname. Each starts on its first request in tens of milliseconds, costs a few MB, and is sandboxed from the others.
+- [Backups and restore](https://pocketone.dev/docs/restore): Put your app's data back as it was at any moment in the last few days, from the dashboard, your terminal or an agent.
 
 ## How-to guides
 
 - [Starter kits](https://pocketone.dev/docs/starters): The Pages starter kits - from a one-page site to sign-in, realtime, a docs site and an ask-your-docs app - and how to start an app from one.
 - [Example apps](https://pocketone.dev/docs/examples): Complete PocketOne apps to start from - the Pages starter kits - what each does and how it's built.
-- [Update pages live with htmx](https://pocketone.dev/docs/extensions/pages/htmx): Use HTMX with Pages: route organization, HTML fragments without layouts, shared partials, forms, and realtime updates.
-- [Use a custom domain](https://pocketone.dev/docs/extensions/pages/speedruns/custom-domain-fly-cloudflare): Step-by-step process to configure DNS records, SSL certificates, and domain verification between Fly.io and Cloudflare. Includes specific settings for A/AAAA records, CNAME verification, and SSL/TLS encryption modes.
-- [Let users sign in with Google](https://pocketone.dev/docs/extensions/pages/speedruns/google-oauth2): Set up Google OAuth2 sign-in for a PocketOne app with the auth plugin.
-- [Send email through Amazon SES](https://pocketone.dev/docs/extensions/pages/speedruns/ses): Step-by-step configuration of AWS Simple Email Service (SES) with Google Suite, including DNS records, DKIM setup, SMTP credentials, and PocketBase integration for production email delivery.
+- [Use a custom domain](https://pocketone.dev/docs/guides/custom-domain-fly-cloudflare): Step-by-step process to configure DNS records, SSL certificates, and domain verification between Fly.io and Cloudflare. Includes specific settings for A/AAAA records, CNAME verification, and SSL/TLS encryption modes.
+- [Let users sign in with Google](https://pocketone.dev/docs/guides/google-oauth2): Set up Google OAuth2 sign-in for a PocketOne app with the auth plugin.
+- [Send email through Amazon SES](https://pocketone.dev/docs/guides/ses): Step-by-step configuration of AWS Simple Email Service (SES) with Google Suite, including DNS records, DKIM setup, SMTP credentials, and PocketBase integration for production email delivery.
+- [Set up a mail domain in Google Workspace](https://pocketone.dev/docs/guides/gs-gmail): Complete walkthrough for configuring email domains in Google Suite, including domain verification, Gmail activation, catch-all email setup, MX record configuration, and sender account integration.
 
 ## Reference
 
@@ -84,22 +81,30 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## Extensions
 
-- [Overview](https://pocketone.dev/docs/extensions): What a PocketOne extension is and how extensions work: kinds, settings, contracts, extension APIs and JavaScript.
+- [Extensions](https://pocketone.dev/docs/extensions): What a PocketOne extension is and how extensions work: kinds, settings, contracts, extension APIs and JavaScript.
 - [Contracts](https://pocketone.dev/docs/contracts): Every contract in PocketOne: what it promises and which extensions provide, require and work with it.
-- [How PocketOne fits together](https://pocketone.dev/docs/how-pocketone-fits-together): How PocketOne extensions work together: every extension API is a named, versioned contract that any extension can provide.
-- [Writing an extension](https://pocketone.dev/docs/writing-an-extension): How to write a PocketOne extension.
 
 ## Billing: Get started
 
-- [Add Billing to your app](https://pocketone.dev/docs/extensions/billing/install): Build a pocketone binary with Billing and a payment processor: one main.go, then the dashboard's Billing settings.
-- [SKUs and prices](https://pocketone.dev/docs/extensions/billing/skus): List what you sell in Billing: a SKU for each thing in each configuration, what one unit grants, and the price each processor sells it at.
+- [Add Billing to your app](https://pocketone.dev/docs/billing/install): Build a pocketone binary with Billing and a payment processor: one main.go, then the dashboard's Billing settings.
+- [SKUs and prices](https://pocketone.dev/docs/billing/skus): List what you sell in Billing: a SKU for each thing in each configuration, what one unit grants, and the price each processor sells it at.
 
 ## Billing: Guides
 
-- [Selling: checkout](https://pocketone.dev/docs/extensions/billing/checkout): Start a checkout from page code, the browser or Go; send buyers back to your app; let visitors pay before they have an account.
-- [Gating features with entitlements](https://pocketone.dev/docs/extensions/billing/entitlements): Read what a user's purchases grant, gate pages and API rules on it, and provision or tear down when a purchase changes.
-- [Managing customers](https://pocketone.dev/docs/extensions/billing/customers): Let users manage their own subscriptions, and run support from the dashboard: cancel, resume, change quantity, refund, sync and manual grants.
-- [Payment processors](https://pocketone.dev/docs/extensions/billing/processors): Choose between Stripe, Paddle and Creem, run several at once, and move new sales from one to another.
+- [Selling: checkout](https://pocketone.dev/docs/billing/checkout): Start a checkout from page code, the browser or Go; send buyers back to your app; let visitors pay before they have an account.
+- [Gating features with entitlements](https://pocketone.dev/docs/billing/entitlements): Read what a user's purchases grant, gate pages and API rules on it, and provision or tear down when a purchase changes.
+- [Managing customers](https://pocketone.dev/docs/billing/customers): Let users manage their own subscriptions, and run support from the dashboard: cancel, resume, change quantity, refund, sync and manual grants.
+- [Payment processors](https://pocketone.dev/docs/billing/processors): Choose between Stripe, Paddle and Creem, run several at once, and move new sales from one to another.
+
+## Billing: Processors
+
+- [Creem](https://pocketone.dev/docs/billing/creem): Sell through Creem with Billing: Creem's hosted checkout, the customer portal, subscription changes, refunds and signed webhooks, with Creem as merchant of record.
+- [Paddle](https://pocketone.dev/docs/billing/paddle): Sell through Paddle Billing with Billing: Paddle.js checkout, the customer portal, subscription changes, refunds and signed webhooks, with Paddle as merchant of record.
+- [Stripe](https://pocketone.dev/docs/billing/stripe): Sell through Stripe with Billing: Stripe Checkout, the Customer Portal, subscription changes, refunds and signed webhooks, with Managed Payments as merchant of record.
+
+## Contracts
+
+- [Adding a contract](https://pocketone.dev/docs/contracts/adding): How to add a contract to PocketOne: when to, its folder and README, and the Go interface the rest is generated from.
 
 ## Contracts: By name
 
@@ -146,19 +151,24 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [tls/v1](https://pocketone.dev/docs/contracts/tls/v1): The TLS of a multisite host's listener: automatic certificates instead of certificate files.
 - [vacuum/v1](https://pocketone.dev/docs/contracts/vacuum/v1): Compacting an app's databases so freed space goes back to the disk, and when it last happened.
 
-## Desktop: How it works
+## Desktop apps: How it works
 
-- [How the app runs](https://pocketone.dev/docs/extensions/desktop/runtime): What a PocketOne desktop app does on your users' machines: where their data lives, how upgrades migrate it, the window, and what each platform needs.
+- [How the app runs](https://pocketone.dev/docs/desktop/runtime): What a PocketOne desktop app does on your users' machines: where their data lives, how upgrades migrate it, the window, and what each platform needs.
 
-## Desktop: Guides
+## Desktop apps: Guides
 
-- [Building](https://pocketone.dev/docs/extensions/desktop/build): pocketone desktop build: which platforms, the Docker build image, building with your own Go, and what lands in dist/.
-- [Signing and sharing](https://pocketone.dev/docs/extensions/desktop/signing): Sign your PocketOne desktop app so people can install it without warnings: Developer ID signing and notarization on macOS, Authenticode on Windows, checksums and signatures on Linux.
+- [Building](https://pocketone.dev/docs/desktop/build): pocketone desktop build: which platforms, the Docker build image, building with your own Go, and what lands in dist/.
+- [Signing and sharing](https://pocketone.dev/docs/desktop/signing): Sign your PocketOne desktop app so people can install it without warnings: Developer ID signing and notarization on macOS, Authenticode on Windows, checksums and signatures on Linux.
 
 ## Extensions
 
 - [All extensions](https://pocketone.dev/docs/extensions/all): Every extension in PocketOne, grouped by what it's for.
 - [Extension APIs](https://pocketone.dev/docs/extensions/apis): Every contract API of a PocketOne app with its standard extensions: method, path, token scope and input.
+
+## Extensions: Build an extension
+
+- [How contracts work](https://pocketone.dev/docs/how-pocketone-fits-together): How PocketOne extensions work together: every extension API is a named, versioned contract that any extension can provide.
+- [Writing an extension](https://pocketone.dev/docs/writing-an-extension): How to write a PocketOne extension.
 
 ## Extensions: Standard extensions
 
@@ -170,14 +180,14 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Cache](https://pocketone.dev/docs/extensions/cache): Cache buckets for every app in the process from one shared store: bytes or Go values, a budget per bucket, LRU/MRU/FIFO/LIFO eviction, TTLs, a cold disk tier that keeps identical values once.
 - [Config](https://pocketone.dev/docs/extensions/config): The pocketone.yaml config file, with secrets in a .env beside it.
 - [Deploy](https://pocketone.dev/docs/extensions/deploy): pocketone deploy, dev, pull and logs, and the deploy API.
-- [Desktop](https://pocketone.dev/docs/extensions/desktop/extension): Build your PocketOne app into a native desktop app for macOS, Windows and Linux, one executable each, from any machine.
+- [Desktop](https://pocketone.dev/docs/extensions/desktop): Build your PocketOne app into a native desktop app for macOS, Windows and Linux, one executable each, from any machine.
 - [JSVM](https://pocketone.dev/docs/extensions/jsvm): PocketOne's JS engine: one QuickJS VM per app, real globals, async handlers, hard limits.
-- [Key-Value Store](https://pocketone.dev/docs/extensions/kv/extension): Named JSON values for an app's settings and state, with no collection or migration. On by default.
-- [LLM](https://pocketone.dev/docs/extensions/llm/extension): Cloud models for your app: text, pictures, speech, transcription, alignment, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API.
+- [Key-Value Store](https://pocketone.dev/docs/extensions/kv): Named JSON values for an app's settings and state, with no collection or migration. On by default.
+- [LLM](https://pocketone.dev/docs/extensions/llm): Cloud models for your app: text, pictures, speech, transcription, alignment, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API.
 - [LLM Chat](https://pocketone.dev/docs/extensions/llm-chat): Stored conversations with a language model: $llm.chat.open(id).sendAsync(text), with history and summaries.
 - [LLM Search](https://pocketone.dev/docs/extensions/llm-search): RAG and hybrid search: knowledge bases (buckets) of files, folders, zips, web pages, Git repositories and collections; $llm.search, and enrich to ground $llm calls in them.
 - [MCP](https://pocketone.dev/docs/extensions/mcp): An MCP endpoint at /mcp so agents can manage your app and call its tools.
-- [Pages](https://pocketone.dev/docs/extensions/pages/extension): Server-rendered pages from a pb_pages folder.
+- [Pages](https://pocketone.dev/docs/extensions/pages): Server-rendered pages from a pb_pages folder.
 - [Pages: Pages specification](https://pocketone.dev/docs/extensions/pages/spec): Pages: Pages specification
 - [PITR](https://pocketone.dev/docs/extensions/pitr): Point-in-time restore of your database with Litestream. On by default.
 - [Remotes](https://pocketone.dev/docs/extensions/remotes): Named remotes and saved logins for the pocketone command.
@@ -188,7 +198,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [UI Cache](https://pocketone.dev/docs/extensions/uicache): Dashboard cache headers that let updates through browsers and CDNs. On by default.
 - [Upgrade](https://pocketone.dev/docs/extensions/upgrade): pocketone upgrade to the latest release, keeping the old executable.
 - [Vacuum](https://pocketone.dev/docs/extensions/vacuum): Compact your app's SQLite databases on a schedule, so space freed by deleted records goes back to the disk.
-- [WASM](https://pocketone.dev/docs/extensions/wasm/extension): Bring your own WASM: Go, Rust or Zig modules called from page code, each a closed box.
+- [WASM](https://pocketone.dev/docs/extensions/wasm): Bring your own WASM: Go, Rust or Zig modules called from page code, each a closed box.
 
 ## Extensions: Run many instances
 
@@ -210,13 +220,13 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## Extensions: Sell it as a service
 
-- [Billing](https://pocketone.dev/docs/extensions/billing/extension): Sell subscriptions and one-time purchases through any payment processor: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard.
-- [Creem](https://pocketone.dev/docs/extensions/creem/extension): Sell through Creem with Billing, with Creem as merchant of record.
+- [Billing](https://pocketone.dev/docs/extensions/billing): Sell subscriptions and one-time purchases through any payment processor: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard.
+- [Creem](https://pocketone.dev/docs/extensions/creem): Sell through Creem with Billing, with Creem as merchant of record.
 - [Lemon Squeezy Adapter](https://pocketone.dev/docs/extensions/tenant-billing-ls): Planned. Lemon Squeezy as the billing provider.
 - [Multitenant](https://pocketone.dev/docs/extensions/tenants): Planned. Accounts that own instances: quotas, owner logins, tokens and an API.
 - [Multitenant Billing](https://pocketone.dev/docs/extensions/tenant-billing): Planned. Plans, quotas and the billing provider hook for Multitenant.
-- [Paddle](https://pocketone.dev/docs/extensions/paddle/extension): Sell through Paddle Billing with Billing. Paddle is the merchant of record: it collects and files sales tax and VAT and handles disputes.
-- [Stripe](https://pocketone.dev/docs/extensions/stripe/extension): Sell through Stripe Checkout with Billing, with Stripe Managed Payments (Stripe as merchant of record) on by default.
+- [Paddle](https://pocketone.dev/docs/extensions/paddle): Sell through Paddle Billing with Billing. Paddle is the merchant of record: it collects and files sales tax and VAT and handles disputes.
+- [Stripe](https://pocketone.dev/docs/extensions/stripe): Sell through Stripe Checkout with Billing, with Stripe Managed Payments (Stripe as merchant of record) on by default.
 
 ## Extensions: For extension authors
 
@@ -377,101 +387,106 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [WASM](https://pocketone.dev/docs/reference/javascript/wasm): Every function and type WASM adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [Contract hooks](https://pocketone.dev/docs/reference/javascript/contracts): Every function and type Contract hooks adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 
-## LLM: How it works
+## AI in your app: How it works
 
-- [Search and RAG](https://pocketone.dev/docs/extensions/llm/guides/search): Retrieval-augmented generation (RAG) and hybrid search over your own content: knowledge bases (buckets) filled from files, web pages, Git repositories and collections, and enrich to ground any $llm call in them.
-- [Limits](https://pocketone.dev/docs/extensions/llm/guides/limits): Cap what your app spends on models: limits in Settings → LLM for the whole app, each user, each guest and all guests together, by dollars, tokens or calls, per UTC day or month.
-- [Users and guests](https://pocketone.dev/docs/extensions/llm/guides/users-and-guests): $llm.for(ctx) counts a page's model calls for its signed-in user or its guest, so per-user and per-guest limits apply; how guests are told apart, and how to handle a refused call.
-- [Spend and the ledger](https://pocketone.dev/docs/extensions/llm/guides/spend): Every model call is recorded: $llm.ledger tells you what's left of each limit, what a user or guest has spent, and where the money goes, by model, kind, person or day.
+- [Search and RAG](https://pocketone.dev/docs/ai/guides/search): Retrieval-augmented generation (RAG) and hybrid search over your own content: knowledge bases (buckets) filled from files, web pages, Git repositories and collections, and enrich to ground any $llm call in them.
+- [Limits](https://pocketone.dev/docs/ai/guides/limits): Cap what your app spends on models: limits in Settings → LLM for the whole app, each user, each guest and all guests together, by dollars, tokens or calls, per UTC day or month.
+- [Users and guests](https://pocketone.dev/docs/ai/guides/users-and-guests): $llm.for(ctx) counts a page's model calls for its signed-in user or its guest, so per-user and per-guest limits apply; how guests are told apart, and how to handle a refused call.
+- [Spend and the ledger](https://pocketone.dev/docs/ai/guides/spend): Every model call is recorded: $llm.ledger tells you what's left of each limit, what a user or guest has spent, and where the money goes, by model, kind, person or day.
 
-## LLM: Guides
+## AI in your app: Guides
 
-- [Structured answers](https://pocketone.dev/docs/extensions/llm/guides/structured): Give $llm.text a JSON schema and get back data you can store.
-- [Streaming answers](https://pocketone.dev/docs/extensions/llm/guides/streaming): Show an answer as the model writes it: $llm.text.streamAsync in a page, forwarded to the browser with ctx.res.sse().
-- [Pictures, speech and music](https://pocketone.dev/docs/extensions/llm/guides/media): Generate pictures, narration, music and video with $llm and save them on your records as files.
-- [Conversations](https://pocketone.dev/docs/extensions/llm/guides/conversations): Chats that remember: send the conversation with each call, or let LLM Chat store it, summarize it and send it for you.
-- [Custom limits](https://pocketone.dev/docs/extensions/llm/guides/custom-limits): Your own limits in code: $llm.onCall runs before every model call and can change it or refuse it, $llm.onCallDone runs after with what it cost. Plan tiers, credits, a model per plan and team buckets.
+- [Structured answers](https://pocketone.dev/docs/ai/guides/structured): Give $llm.text a JSON schema and get back data you can store.
+- [Streaming answers](https://pocketone.dev/docs/ai/guides/streaming): Show an answer as the model writes it: $llm.text.streamAsync in a page, forwarded to the browser with ctx.res.sse().
+- [Pictures, speech and music](https://pocketone.dev/docs/ai/guides/media): Generate pictures, narration, music and video with $llm and save them on your records as files.
+- [Conversations](https://pocketone.dev/docs/ai/guides/conversations): Chats that remember: send the conversation with each call, or let LLM Chat store it, summarize it and send it for you.
+- [Custom limits](https://pocketone.dev/docs/ai/guides/custom-limits): Your own limits in code: $llm.onCall runs before every model call and can change it or refuse it, $llm.onCallDone runs after with what it cost. Plan tiers, credits, a model per plan and team buckets.
+
+## MCP for AI agents: Guides
+
+- [Build your own tools](https://pocketone.dev/docs/mcp/custom-tools): Give agents tools made for your app, from a TypeScript hooks file: map arguments, reshape requests and results, and show each kind of account only its own tools.
 
 ## Pages: Introduction
 
-- [Overview of Pages](https://pocketone.dev/docs/extensions/pages/overview): Pages is server-rendered multi-page apps for PocketOne, from a pb_pages folder of ETS templates, TypeScript and Markdown files.
-- [Moving from PocketPages 0.x](https://pocketone.dev/docs/extensions/pages/moving-from-0x): What changed between the PocketPages npm package (0.x) and Pages in PocketOne.
-- [Coding agents](https://pocketone.dev/docs/extensions/pages/agents): Teach Claude Code, Cursor, Codex and other coding agents Pages with the pocketone Agent Skill and llms.txt.
+- [Overview of Pages](https://pocketone.dev/docs/pages/overview): Pages is server-rendered multi-page apps for PocketOne, from a pb_pages folder of ETS templates, TypeScript and Markdown files.
+- [Sites in TSX, TypeScript or EJS](https://pocketone.dev/docs/pages/sites): Server-rendered pages in TSX, JSX, TypeScript, EJS or Markdown, straight from a pb_pages folder next to your data. esbuild is built in, so there's no Node, no npm install and no build step.
+- [Moving from PocketPages 0.x](https://pocketone.dev/docs/pages/moving-from-0x): What changed between the PocketPages npm package (0.x) and Pages in PocketOne.
+- [Coding agents](https://pocketone.dev/docs/pages/agents): Teach Claude Code, Cursor, Codex and other coding agents Pages with the pocketone Agent Skill and llms.txt.
 
 ## Pages: Getting Started
 
-- [Installation](https://pocketone.dev/docs/extensions/pages/installation): Run Pages on PocketOne with the pages extension, using a pb_pages folder.
-- [Starter Kits](https://pocketone.dev/docs/extensions/pages/starter-kits): Start a new PocketOne app from a starter kit with pocketone pages create.
+- [Installation](https://pocketone.dev/docs/pages/installation): Run Pages on PocketOne with the pages extension, using a pb_pages folder.
+- [Starter Kits](https://pocketone.dev/docs/pages/starter-kits): Start a new PocketOne app from a starter kit with pocketone pages create.
 
 ## Pages: Basics
 
-- [Creating a Page](https://pocketone.dev/docs/extensions/pages/creating-a-page): Create .ets and .md files in pb_pages to add pages, with index files and nested folders mapping to URLs.
-- [Directory Structure](https://pocketone.dev/docs/extensions/pages/directory-structure): How a pb_pages folder is organized, and the special +, _, - and . prefixes.
-- [File types](https://pocketone.dev/docs/extensions/pages/file-types): Which file extensions Pages runs, the two template styles (ETS and TSX), and the JavaScript versions that work the same way.
-- [Routing](https://pocketone.dev/docs/extensions/pages/routing): How files in pb_pages map to URLs: pages, page code and endpoints (.ts), [param] segments, groups, static files, and which route wins.
-- [Accessing Parameters](https://pocketone.dev/docs/extensions/pages/parameters): Read route parameters from [param] file and folder names with ctx.params, and query strings with ctx.req.query().
-- [Loading Data](https://pocketone.dev/docs/extensions/pages/loading-data): Load data inline in templates or in the page's own .ts file with load and per-method handlers.
-- [API Routes and JSON](https://pocketone.dev/docs/extensions/pages/api-routes): Serve JSON and other non-HTML responses from a .ts file with no template, and ctx.res.json.
+- [Creating a Page](https://pocketone.dev/docs/pages/creating-a-page): Create .ets and .md files in pb_pages to add pages, with index files and nested folders mapping to URLs.
+- [Directory Structure](https://pocketone.dev/docs/pages/directory-structure): How a pb_pages folder is organized, and the special +, _, - and . prefixes.
+- [File types](https://pocketone.dev/docs/pages/file-types): Which file extensions Pages runs, the two template styles (ETS and TSX), and the JavaScript versions that work the same way.
+- [Routing](https://pocketone.dev/docs/pages/routing): How files in pb_pages map to URLs: pages, page code and endpoints (.ts), [param] segments, groups, static files, and which route wins.
+- [Accessing Parameters](https://pocketone.dev/docs/pages/parameters): Read route parameters from [param] file and folder names with ctx.params, and query strings with ctx.req.query().
+- [Loading Data](https://pocketone.dev/docs/pages/loading-data): Load data inline in templates or in the page's own .ts file with load and per-method handlers.
+- [API Routes and JSON](https://pocketone.dev/docs/pages/api-routes): Serve JSON and other non-HTML responses from a .ts file with no template, and ctx.res.json.
 
 ## Pages: Templating
 
-- [ETS templates](https://pocketone.dev/docs/extensions/pages/ets): An .ets file is HTML with TypeScript in EJS tags. The tags, escaping, what's in scope, and await.
-- [Markdown](https://pocketone.dev/docs/extensions/pages/markdown): .md pages and partials run their tags as plain JavaScript, then Markdown, with YAML front matter passed to meta().
-- [Partials](https://pocketone.dev/docs/extensions/pages/partials): Include reusable templates from _private folders with include(name, locals).
-- [Layouts and Slots](https://pocketone.dev/docs/extensions/pages/layouts): Wrap pages with +layout.ets files, and pass content between pages and layouts with named slots.
-- [Components with TSX](https://pocketone.dev/docs/extensions/pages/jsx): The component style, with pages, layouts and partials as .tsx functions that return markup, rendered to HTML on the server with no build step.
+- [ETS templates](https://pocketone.dev/docs/pages/ets): An .ets file is HTML with TypeScript in EJS tags. The tags, escaping, what's in scope, and await.
+- [Markdown](https://pocketone.dev/docs/pages/markdown): .md pages and partials run their tags as plain JavaScript, then Markdown, with YAML front matter passed to meta().
+- [Partials](https://pocketone.dev/docs/pages/partials): Include reusable templates from _private folders with include(name, locals).
+- [Layouts and Slots](https://pocketone.dev/docs/pages/layouts): Wrap pages with +layout.ets files, and pass content between pages and layouts with named slots.
+- [Components with TSX](https://pocketone.dev/docs/pages/jsx): The component style, with pages, layouts and partials as .tsx functions that return markup, rendered to HTML on the server with no build step.
 
 ## Pages: Security and Content
 
-- [Private files](https://pocketone.dev/docs/extensions/pages/private-files): How _private folders hold partials and TypeScript modules for include() and ctx.resolve(), and which names are never routed.
-- [Middleware](https://pocketone.dev/docs/extensions/pages/middleware): +middleware.ts files run root first for every route below them, with one (ctx, next) signature.
-- [Asset Management](https://pocketone.dev/docs/extensions/pages/asset-management): Static files in pb_pages get content-hashed URLs through asset() for long-term caching.
-- [Static content](https://pocketone.dev/docs/extensions/pages/static-content): Files in pb_pages that aren't pages or framework files are served as-is, with content types and ETags.
-- [Managing Secrets](https://pocketone.dev/docs/extensions/pages/secrets): Read API keys and other secrets from environment variables with ctx.env().
+- [Private files](https://pocketone.dev/docs/pages/private-files): How _private folders hold partials and TypeScript modules for include() and ctx.resolve(), and which names are never routed.
+- [Middleware](https://pocketone.dev/docs/pages/middleware): +middleware.ts files run root first for every route below them, with one (ctx, next) signature.
+- [Asset Management](https://pocketone.dev/docs/pages/asset-management): Static files in pb_pages get content-hashed URLs through asset() for long-term caching.
+- [Static content](https://pocketone.dev/docs/pages/static-content): Files in pb_pages that aren't pages or framework files are served as-is, with content types and ETags.
+- [Managing Secrets](https://pocketone.dev/docs/pages/secrets): Read API keys and other secrets from environment variables with ctx.env().
 
 ## Pages: Configuration
 
-- [+config.ts](https://pocketone.dev/docs/extensions/pages/config): Turn on built-in plugins, add custom plugins, and enable debug output from pb_pages/+config.ts.
-- [Caching](https://pocketone.dev/docs/extensions/pages/caching): How Pages caches templates, static files and fingerprinted assets.
-- [Errors](https://pocketone.dev/docs/extensions/pages/errors): How Pages turns thrown errors into responses, ctx.httpError(), and custom +error and +404 pages.
-- [Debugging](https://pocketone.dev/docs/extensions/pages/debugging): Dev mode, debug in +config.ts, and logging with ctx.log.
-- [Going Live](https://pocketone.dev/docs/extensions/pages/deploying): Deploy a PocketOne app by putting pb_pages next to pb_data on a PocketOne server (pages is built in).
+- [+config.ts](https://pocketone.dev/docs/pages/config): Turn on built-in plugins, add custom plugins, and enable debug output from pb_pages/+config.ts.
+- [Caching](https://pocketone.dev/docs/pages/caching): How Pages caches templates, static files and fingerprinted assets.
+- [Errors](https://pocketone.dev/docs/pages/errors): How Pages turns thrown errors into responses, ctx.httpError(), and custom +error and +404 pages.
+- [Debugging](https://pocketone.dev/docs/pages/debugging): Dev mode, debug in +config.ts, and logging with ctx.log.
+- [Going Live](https://pocketone.dev/docs/pages/deploying): Deploy a PocketOne app by putting pb_pages next to pb_data on a PocketOne server (pages is built in).
 
 ## Pages: Plugins
 
-- [Overview](https://pocketone.dev/docs/extensions/pages/plugins): Built-in plugins (auth, realtime) and custom plugins such as the Datastar add-on, turned on in +config.ts.
-- [Authentication](https://pocketone.dev/docs/extensions/pages/plugins/auth): The built-in auth plugin keeps PocketBase auth in a cookie and adds ctx.session sign-in methods.
-- [Datastar](https://pocketone.dev/docs/extensions/pages/plugins/datastar): The Datastar add-on adds ctx.datastar helpers for Datastar script tags, SSE patches and signals.
-- [Realtime](https://pocketone.dev/docs/extensions/pages/plugins/realtime): The built-in realtime plugin sends PocketBase realtime messages with ctx.realtime.send() and listens to record changes with ctx.realtime.subscribe().
-- [Authoring](https://pocketone.dev/docs/extensions/pages/plugins/authoring): Write a custom plugin for Pages, a factory that returns onRequest, extendContext and transform hooks.
+- [Overview](https://pocketone.dev/docs/pages/plugins): Built-in plugins (auth, realtime) and custom plugins such as the Datastar add-on, turned on in +config.ts.
+- [Authentication](https://pocketone.dev/docs/pages/plugins/auth): The built-in auth plugin keeps PocketBase auth in a cookie and adds ctx.session sign-in methods.
+- [Datastar](https://pocketone.dev/docs/pages/plugins/datastar): The Datastar add-on adds ctx.datastar helpers for Datastar script tags, SSE patches and signals.
+- [Realtime](https://pocketone.dev/docs/pages/plugins/realtime): The built-in realtime plugin sends PocketBase realtime messages with ctx.realtime.send() and listens to record changes with ctx.realtime.subscribe().
+- [Authoring](https://pocketone.dev/docs/pages/plugins/authoring): Write a custom plugin for Pages, a factory that returns onRequest, extendContext and transform hooks.
 
 ## Pages: ctx Reference
 
-- [Overview](https://pocketone.dev/docs/extensions/pages/ctx): Reference for ctx, the one object per request passed to middleware, handlers, templates and plugins.
-- [req](https://pocketone.dev/docs/extensions/pages/ctx/req): The request - method, URL, query parameters, headers, cookies, body, uploaded files and client IP.
-- [res](https://pocketone.dev/docs/extensions/pages/ctx/res): The response - status, headers, cookies, redirects with flash messages, JSON, HTML, text, files and server-sent events.
-- [data, params, route](https://pocketone.dev/docs/extensions/pages/ctx/data): The shared data object, route parameters and the matched route.
-- [flash](https://pocketone.dev/docs/extensions/pages/ctx/flash): One-time messages carried across a redirect in a cookie.
-- [auth](https://pocketone.dev/docs/extensions/pages/ctx/auth): The authenticated record for the request, or null.
-- [app](https://pocketone.dev/docs/extensions/pages/ctx/app): The app - records, collections and settings.
-- [pb (JS SDK)](https://pocketone.dev/docs/extensions/pages/ctx/pb): Query your app with the PocketBase JS SDK from page code, as the signed-in user.
-- [env](https://pocketone.dev/docs/extensions/pages/ctx/env): Read environment variables.
-- [log](https://pocketone.dev/docs/extensions/pages/ctx/log): Write to the app's log with debug, info, warn and error.
-- [meta](https://pocketone.dev/docs/extensions/pages/ctx/meta): A per-request key/value store for page metadata such as title and description.
-- [asset](https://pocketone.dev/docs/extensions/pages/ctx/asset): Content-hashed URLs for static files in pb_pages.
-- [resolve](https://pocketone.dev/docs/extensions/pages/ctx/resolve): Load a module or file from a _private folder.
-- [store](https://pocketone.dev/docs/extensions/pages/ctx/store): The app's in-memory store, shared across requests.
+- [Overview](https://pocketone.dev/docs/pages/ctx): Reference for ctx, the one object per request passed to middleware, handlers, templates and plugins.
+- [req](https://pocketone.dev/docs/pages/ctx/req): The request - method, URL, query parameters, headers, cookies, body, uploaded files and client IP.
+- [res](https://pocketone.dev/docs/pages/ctx/res): The response - status, headers, cookies, redirects with flash messages, JSON, HTML, text, files and server-sent events.
+- [data, params, route](https://pocketone.dev/docs/pages/ctx/data): The shared data object, route parameters and the matched route.
+- [flash](https://pocketone.dev/docs/pages/ctx/flash): One-time messages carried across a redirect in a cookie.
+- [auth](https://pocketone.dev/docs/pages/ctx/auth): The authenticated record for the request, or null.
+- [app](https://pocketone.dev/docs/pages/ctx/app): The app - records, collections and settings.
+- [pb (JS SDK)](https://pocketone.dev/docs/pages/ctx/pb): Query your app with the PocketBase JS SDK from page code, as the signed-in user.
+- [env](https://pocketone.dev/docs/pages/ctx/env): Read environment variables.
+- [log](https://pocketone.dev/docs/pages/ctx/log): Write to the app's log with debug, info, warn and error.
+- [meta](https://pocketone.dev/docs/pages/ctx/meta): A per-request key/value store for page metadata such as title and description.
+- [asset](https://pocketone.dev/docs/pages/ctx/asset): Content-hashed URLs for static files in pb_pages.
+- [resolve](https://pocketone.dev/docs/pages/ctx/resolve): Load a module or file from a _private folder.
+- [store](https://pocketone.dev/docs/pages/ctx/store): The app's in-memory store, shared across requests.
 
 ## Pages: Going Further
 
-- [JavaScript Runtime](https://pocketone.dev/docs/extensions/pages/jsvm): Where page code runs, what it can reach, and using npm packages from pb_pages/node_modules.
-- [TypeScript](https://pocketone.dev/docs/extensions/pages/typescript): Type-check page code against ctx, handlers, middleware, +config, plugins and JSX components, with the types PocketOne writes for your app.
+- [JavaScript Runtime](https://pocketone.dev/docs/pages/jsvm): Where page code runs, what it can reach, and using npm packages from pb_pages/node_modules.
+- [TypeScript](https://pocketone.dev/docs/pages/typescript): Type-check page code against ctx, handlers, middleware, +config, plugins and JSX components, with the types PocketOne writes for your app.
 
 ## Pages: Guides
 
-- [Authentication](https://pocketone.dev/docs/extensions/pages/authentication): Sign users in and out with the auth plugin - passwords, one-time passwords, OAuth2 and anonymous sessions.
-- [Realtime Events](https://pocketone.dev/docs/extensions/pages/realtime): Send realtime messages from pages, stream record changes from a page with ctx.realtime.subscribe(), and receive them in the browser with the PocketBase JS SDK.
-- [Setting up a new email domain in Google Suite](https://pocketone.dev/docs/extensions/pages/speedruns/gs-gmail): Complete walkthrough for configuring email domains in Google Suite, including domain verification, Gmail activation, catch-all email setup, MX record configuration, and sender account integration.
+- [Authentication](https://pocketone.dev/docs/pages/authentication): Sign users in and out with the auth plugin - passwords, one-time passwords, OAuth2 and anonymous sessions.
+- [HTMX Integration](https://pocketone.dev/docs/pages/htmx): Use HTMX with Pages: route organization, HTML fragments without layouts, shared partials, forms, and realtime updates.
+- [Realtime Events](https://pocketone.dev/docs/pages/realtime): Send realtime messages from pages, stream record changes from a page with ctx.realtime.subscribe(), and receive them in the browser with the PocketBase JS SDK.
 
 ## Starter kits: Kits
 
@@ -485,38 +500,37 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [MVP.css](https://pocketone.dev/docs/starters/mvp): One page styled with [MVP.css](https://andybrewer.github.io/mvp/): classless CSS that makes plain semantic HTML look good, for a minimal, responsive, mobile-friendly site with no build step.
 - [TSX](https://pocketone.dev/docs/starters/tsx): Server-rendered components: a `+layout.tsx`, an `index.tsx` page built from a `_private/Feature.tsx` component, and `index.ts` beside it, which loads the page's data.
 
-## WASM: Languages
+## WASM modules: Languages
 
-- [Choosing a language](https://pocketone.dev/docs/extensions/wasm/languages): Which languages build WASM modules for your app, what each one costs per call, and how to pick.
-- [C and C++](https://pocketone.dev/docs/extensions/wasm/languages/c): Build a WASM module for your app from C or C++ with zig cc, which brings its own WASI libc.
-- [Go](https://pocketone.dev/docs/extensions/wasm/languages/go): Build a WASM module for your app with Go's own compiler (GOOS=wasip1), and when its size matters.
-- [TinyGo](https://pocketone.dev/docs/extensions/wasm/languages/tinygo): Build Go code into small, fast WASM modules for your app with TinyGo.
-- [Rust](https://pocketone.dev/docs/extensions/wasm/languages/rust): Build WASM modules for your app from Rust, and use crates from crates.io in them.
-- [Zig](https://pocketone.dev/docs/extensions/wasm/languages/zig): Build small WASM modules for your app with Zig.
-- [AssemblyScript](https://pocketone.dev/docs/extensions/wasm/languages/assemblyscript): Build a WASM module for your app in AssemblyScript, a TypeScript-like language, with the WASI shim.
-- [WebAssembly text (WAT)](https://pocketone.dev/docs/extensions/wasm/languages/wat): Write a WASM module for your app by hand in WebAssembly's own text format, calling WASI directly, with no compiler and no libc.
-- [LLVM IR](https://pocketone.dev/docs/extensions/wasm/languages/llvm): Write a WASM module for your app in LLVM IR, the assembly language compilers hand to LLVM, and let clang build it.
-- [Other languages](https://pocketone.dev/docs/extensions/wasm/languages/others): What another language needs to build a WASM module your app can run, and how the usual candidates fit.
+- [Choosing a language](https://pocketone.dev/docs/wasm/languages): Which languages build WASM modules for your app, what each one costs per call, and how to pick.
+- [C and C++](https://pocketone.dev/docs/wasm/languages/c): Build a WASM module for your app from C or C++ with zig cc, which brings its own WASI libc.
+- [Go](https://pocketone.dev/docs/wasm/languages/go): Build a WASM module for your app with Go's own compiler (GOOS=wasip1), and when its size matters.
+- [TinyGo](https://pocketone.dev/docs/wasm/languages/tinygo): Build Go code into small, fast WASM modules for your app with TinyGo.
+- [Rust](https://pocketone.dev/docs/wasm/languages/rust): Build WASM modules for your app from Rust, and use crates from crates.io in them.
+- [Zig](https://pocketone.dev/docs/wasm/languages/zig): Build small WASM modules for your app with Zig.
+- [AssemblyScript](https://pocketone.dev/docs/wasm/languages/assemblyscript): Build a WASM module for your app in AssemblyScript, a TypeScript-like language, with the WASI shim.
+- [WebAssembly text (WAT)](https://pocketone.dev/docs/wasm/languages/wat): Write a WASM module for your app by hand in WebAssembly's own text format, calling WASI directly, with no compiler and no libc.
+- [LLVM IR](https://pocketone.dev/docs/wasm/languages/llvm): Write a WASM module for your app in LLVM IR, the assembly language compilers hand to LLVM, and let clang build it.
+- [Other languages](https://pocketone.dev/docs/wasm/languages/others): What another language needs to build a WASM module your app can run, and how the usual candidates fit.
 
-## WASM: Guides
+## WASM modules: Guides
 
-- [Keeping state in JS](https://pocketone.dev/docs/extensions/wasm/guides/state): Modules keep nothing between calls. Keep the state in the app (a record, or $app.store()), pass it in with each call, and save what comes back. With a TinyGo example.
+- [Keeping state in JS](https://pocketone.dev/docs/wasm/guides/state): Modules keep nothing between calls. Keep the state in the app (a record, or $app.store()), pass it in with each call, and save what comes back. With a TinyGo example.
 
-## WASM: Recipes
+## WASM modules: Recipes
 
-- [Overview](https://pocketone.dev/docs/extensions/wasm/recipes): WASM modules built on real libraries, each with page code that calls it: Markdown, HTML sanitizing, QR codes, thumbnails, diffs, CSV, EDIFACT and XML orders, and crypto JS lacks.
-- [Markdown to HTML](https://pocketone.dev/docs/extensions/wasm/recipes/markdown): Render Markdown posts to HTML in page code with pulldown-cmark, then clean them with sanitize-html.
-- [Sanitize HTML](https://pocketone.dev/docs/extensions/wasm/recipes/sanitize-html): Clean untrusted HTML from users with ammonia, so it's safe to show on your pages.
-- [Text diffs](https://pocketone.dev/docs/extensions/wasm/recipes/diff): Keep a revision history of a text field as unified diffs, with the similar crate.
-- [Image thumbnails](https://pocketone.dev/docs/extensions/wasm/recipes/thumbnail): Make a PNG thumbnail of an uploaded photo in page code, with the image crate.
-- [QR codes](https://pocketone.dev/docs/extensions/wasm/recipes/qrcode): Draw a QR code as SVG for a ticket, a check-in link or a Wi-Fi login, with the qrcode crate.
-- [CSV import](https://pocketone.dev/docs/extensions/wasm/recipes/csv): Import records from a CSV file, quoted fields and all, with the csv crate.
+- [Overview](https://pocketone.dev/docs/wasm/recipes): WASM modules built on real libraries, each with page code that calls it: Markdown, HTML sanitizing, QR codes, thumbnails, diffs, CSV, EDIFACT and XML orders, and crypto JS lacks.
+- [Markdown to HTML](https://pocketone.dev/docs/wasm/recipes/markdown): Render Markdown posts to HTML in page code with pulldown-cmark, then clean them with sanitize-html.
+- [Sanitize HTML](https://pocketone.dev/docs/wasm/recipes/sanitize-html): Clean untrusted HTML from users with ammonia, so it's safe to show on your pages.
+- [Text diffs](https://pocketone.dev/docs/wasm/recipes/diff): Keep a revision history of a text field as unified diffs, with the similar crate.
+- [Image thumbnails](https://pocketone.dev/docs/wasm/recipes/thumbnail): Make a PNG thumbnail of an uploaded photo in page code, with the image crate.
+- [QR codes](https://pocketone.dev/docs/wasm/recipes/qrcode): Draw a QR code as SVG for a ticket, a check-in link or a Wi-Fi login, with the qrcode crate.
+- [CSV import](https://pocketone.dev/docs/wasm/recipes/csv): Import records from a CSV file, quoted fields and all, with the csv crate.
 
 ## Optional
 
 - [PocketBase compatibility](https://pocketone.dev/docs/compatibility): Live results of PocketBase's own test suite, unmodified, run against PocketOne's core on every core change and daily.
 - [New in PocketOne](https://pocketone.dev/docs/features): Everything PocketOne adds to PocketBase, side by side with what PocketBase gives you. All built into the pocketone binary.
-- [Pages: sites in TSX, TypeScript or EJS](https://pocketone.dev/docs/features/sites): Server-rendered pages in TSX, JSX, TypeScript, EJS or Markdown, straight from a pb_pages folder next to your data. esbuild is built in, so there's no Node, no npm install and no build step.
 - [Advanced installation](https://pocketone.dev/docs/guides/advanced-installation): Install PocketOne off the usual path - the install script's settings, Windows without Scoop, a release zip, or building it from source.
 - [Authentication API](https://pocketone.dev/docs/rest/authentication): Sign in to an auth collection over HTTP with a password, a one-time code or OAuth2, refresh tokens, verify emails, reset passwords, change emails and impersonate users.
 - [Backups API](https://pocketone.dev/docs/rest/backups): Make, list, download, upload, delete and restore backups of the app's pb_data over HTTP - for superusers.

@@ -12,7 +12,7 @@ that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`
 [`pocketone.dev/ext/contracts/llm`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/llm.go).
 
 A wire contract at `/api/_c/llm.music/v1` ([music.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/music/v1/music.go)), one provider. The
-[llm](/docs/extensions/llm/extension) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any
+[llm](/docs/extensions/llm) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any
 OpenAI-compatible API.
 
 ## Use
@@ -51,7 +51,7 @@ full `provider/model` that answered, and `usage` with what the provider reports.
 
 ## Commands and APIs
 
-Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](/docs/features/remote), or the full [CLI](/docs/reference/cli), [Extension APIs](/docs/extensions/apis) and [MCP](/docs/reference/mcp) references.
+Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](/docs/remote), or the full [CLI](/docs/reference/cli), [Extension APIs](/docs/extensions/apis) and [MCP](/docs/reference/mcp) references.
 
 ### create
 
@@ -125,7 +125,7 @@ Lists the music models of every provider in Settings → LLM.
 
 | Extension | |
 |---|---|
-| [llm](/docs/extensions/llm/extension) | provides |
+| [llm](/docs/extensions/llm) | provides |
 
 <!-- /contracts:index -->
 

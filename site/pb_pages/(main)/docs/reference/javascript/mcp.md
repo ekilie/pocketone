@@ -92,6 +92,8 @@ One MCP tool, mapped to one REST endpoint.
 | `path` | `string` | Endpoint path; {name} parts come from the tool's arguments, the rest go to the JSON body. |
 | `inputSchema?` | `{ [key: string]: any }` | JSON Schema of the tool's arguments. |
 | `outputSchema?` | `{ [key: string]: any }` | JSON Schema of the tool's result. |
+| `roles?` | `string[]` | Roles that see the tool in tools/list; other callers don't (default: everyone). Every auth collection is a role of the same name: ["users"] is a tool for users, ["_superusers"] one for superusers. Presentation, not permission: the endpoint still decides. |
+| `superuserOnly?` | `boolean` | Hides the tool from everyone but superusers in tools/list; the same as roles: ["_superusers"]. |
 | `title?` | `string` |  |
 | `readOnlyHint?` | `boolean` |  |
 | `destructiveHint?` | `boolean` |  |

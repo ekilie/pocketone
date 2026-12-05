@@ -38,7 +38,7 @@ curl http://127.0.0.1:8090/api/collections/posts/records \
 
 A request with no token is a guest. What each request may do is decided by the collection's [API
 rules](https://pocketone.dev/docs/api-rules); endpoints marked **superusers** need a token from the `_superusers` collection. An [API
-token](https://pocketone.dev/docs/features/tokens) works the same way for scripts and other apps.
+token](https://pocketone.dev/docs/tokens) works the same way for scripts and other apps.
 
 ## Lists
 

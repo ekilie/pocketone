@@ -5,7 +5,7 @@ Every `llm.*` call that reaches a provider, and every call a limit refuses, is r
 and model, whom it was for, the tokens and seconds it used and what it cost. This contract reads it: how much of each
 limit a user or guest has left, what someone has spent, totals by model, kind, subject or day, and the rows
 themselves. A wire contract at `/api/_c/llm.ledger/v1` ([ledger.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/ledger/v1/ledger.go)), one provider: the
-[llm](https://pocketone.dev/docs/extensions/llm/extension) extension, over its `_llm_calls` collection.
+[llm](https://pocketone.dev/docs/extensions/llm) extension, over its `_llm_calls` collection.
 
 A subject is whom calls were for: `user:<collection>/<id>`, `guest:<id>`, `guest:ip:<address>`, or a name an app's
 `$llm.onCall` handler gave it (`team:acme`). See `llm.WithSubject` in
@@ -54,7 +54,7 @@ non-superuser caller about their own subject only. Sort `remaining` tightest fir
 
 ## Commands and APIs
 
-Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/features/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
+Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
 
 ### remaining
 
@@ -142,7 +142,7 @@ Lists the ledger's rows, newest first.
 
 | Extension | |
 |---|---|
-| [llm](https://pocketone.dev/docs/extensions/llm/extension) | provides |
+| [llm](https://pocketone.dev/docs/extensions/llm) | provides |
 
 <!-- /contracts:index -->
 

@@ -6,7 +6,7 @@ that provider's own id for the model. Shared types (`File`, `Usage`, `ModelInfo`
 [`pocketone.dev/ext/contracts/llm`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/llm.go).
 
 A wire contract at `/api/_c/llm.speech/v1` ([speech.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llm/speech/v1/speech.go)), one provider. The
-[llm](https://pocketone.dev/docs/extensions/llm/extension) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any
+[llm](https://pocketone.dev/docs/extensions/llm) extension provides it, over Vultr, Cloudflare Workers AI, OpenRouter and any
 OpenAI-compatible API.
 
 ## Use
@@ -50,7 +50,7 @@ full `provider/model` that answered, and `usage` with what the provider reports.
 
 ## Commands and APIs
 
-Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/features/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
+Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
 
 ### speak
 
@@ -110,7 +110,7 @@ Lists the speech models of every provider in Settings → LLM.
 
 | Extension | |
 |---|---|
-| [llm](https://pocketone.dev/docs/extensions/llm/extension) | provides |
+| [llm](https://pocketone.dev/docs/extensions/llm) | provides |
 
 <!-- /contracts:index -->
 

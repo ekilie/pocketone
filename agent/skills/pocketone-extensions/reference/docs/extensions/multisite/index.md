@@ -3,7 +3,7 @@
 
 Version 0.1.2 · Owners: [@benallfree](https://github.com/benallfree)
 
-> Walkthrough: [PocketBase isolates](https://pocketone.dev/docs/features/isolates). This page is the technical reference.
+> Walkthrough: [PocketBase isolates](https://pocketone.dev/docs/isolates). This page is the technical reference.
 
 Many PocketOne instances behind one listener, routed by hostname. Each request's hostname picks an instance, the
 request passes the gates (such as the [firewall](https://pocketone.dev/docs/extensions/firewall)), and a runtime serves it:

@@ -11,7 +11,7 @@ Every contract API a PocketOne app with its [standard extensions](/docs/extensio
 - **Auth:** an `Authorization` header with a superuser's auth token or an [API token](/docs/extensions/api-tokens). Each operation needs its token scope; a superuser's own auth token passes every scope.
 - **Discovery:** `GET /api/_c/remote/v1` says who you are and lists every contract the app offers ([remote/v1](/docs/contracts/remote/v1)).
 - **Input:** a JSON body for `POST`, query parameters for `GET`. **Answers** are JSON; streams are server-sent events.
-- **Same as the CLI and MCP:** every operation here is also a `pocketone` command and an MCP tool, behind the same checks ([how](/docs/features/remote)).
+- **Same as the CLI and MCP:** every operation here is also a `pocketone` command and an MCP tool, behind the same checks ([how](/docs/remote)).
 
 ## api-tokens.verify/v1
 
@@ -63,7 +63,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 ## kv/v1
 
-[Contract page](/docs/contracts/kv/v1). Answered by [Key-Value Store](/docs/extensions/kv/extension) in the standard set.
+[Contract page](/docs/contracts/kv/v1). Answered by [Key-Value Store](/docs/extensions/kv) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -74,7 +74,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 ## llm.align/v1
 
-[Contract page](/docs/contracts/llm.align/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.align/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -99,7 +99,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 ## llm.embed/v1
 
-[Contract page](/docs/contracts/llm.embed/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.embed/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -108,7 +108,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 ## llm.image/v1
 
-[Contract page](/docs/contracts/llm.image/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.image/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -117,7 +117,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 ## llm.ledger/v1
 
-[Contract page](/docs/contracts/llm.ledger/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.ledger/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -128,7 +128,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 ## llm.music/v1
 
-[Contract page](/docs/contracts/llm.music/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.music/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -167,7 +167,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 ## llm.speech/v1
 
-[Contract page](/docs/contracts/llm.speech/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.speech/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -177,7 +177,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 ## llm.text/v1
 
-[Contract page](/docs/contracts/llm.text/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.text/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -188,7 +188,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 ## llm.transcribe/v1
 
-[Contract page](/docs/contracts/llm.transcribe/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.transcribe/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
@@ -197,7 +197,7 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 ## llm.video/v1
 
-[Contract page](/docs/contracts/llm.video/v1). Answered by [LLM](/docs/extensions/llm/extension) in the standard set.
+[Contract page](/docs/contracts/llm.video/v1). Answered by [LLM](/docs/extensions/llm) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|

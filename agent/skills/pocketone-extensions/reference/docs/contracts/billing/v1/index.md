@@ -58,7 +58,7 @@ Implement `billingv1.Billing`, provide it with `billingv1.Contract.ProvideDefaul
 
 | Extension | |
 |---|---|
-| [billing](https://pocketone.dev/docs/extensions/billing/extension) | provides (default) |
+| [billing](https://pocketone.dev/docs/extensions/billing) | provides (default) |
 
 <!-- /contracts:index -->
 
