@@ -6,6 +6,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Fixed
+
+- Sections in the `mail` group (Amazon SES) show on Settings → Mail settings, under the mail server form. They didn't
+  show anywhere before.
+
 ## 0.0.1 (2026-12-03)
 
 - New: a section can declare its fields (text, secret, bool, number, select, url, readonly) and a group. The dashboard

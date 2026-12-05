@@ -8,6 +8,9 @@ summary: "Amazon SES bounces and complaints, received through SNS and raised as 
 
 # Amazon SES
 
+> Walkthrough for app owners: [Amazon SES bounces and complaints](docs/index.md). This page is the technical
+> reference.
+
 Receives Amazon SES's bounce and complaint notifications through an SNS HTTPS subscription, checks each delivery's
 signature, and raises them as [mail.feedback/v1](../contracts/mail/feedback/v1/README.md) events. Whatever acts on
 them (Bulk Mail's suppression list, a CRM, your own hooks) never needs to know they came from SES.
@@ -22,7 +25,7 @@ A community extension: it isn't in the `pocketone` binary. Add it to a custom bu
 
 ## Configure
 
-**Settings → Mail → Amazon SES** (settings/v1):
+**Settings → Mail settings → Amazon SES** (settings/v1):
 
 | Setting | |
 |---|---|
@@ -57,7 +60,7 @@ includes them. Identity notifications and configuration-set event publishing (`e
 | Extension | How they fit |
 |---|---|
 | [Bulk Mail](../bulkmail/README.md) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message. |
-| [Settings](../settings/README.md) | The settings are a section on Settings → Mail. |
+| [Settings](../settings/README.md) | The settings are a section on Settings → Mail settings. |
 | [KV](../kv/README.md) | The settings are stored in the key-value store. |
 
 ## Example
@@ -68,7 +71,7 @@ includes them. Identity notifications and configuration-set event publishing (`e
 //
 //	go run ./example serve
 //
-// Then, in the dashboard (admin@example.com / password): Settings → Mail → Amazon SES shows the SNS endpoint to
+// Then, in the dashboard (admin@example.com / password): Settings → Mail settings → Amazon SES shows the SNS endpoint to
 // subscribe (it has to be reachable from AWS: a tunnel, or set API URL). Add Bulk Mail (ext/bulkmail) to turn the
 // events into suppressions.
 //

@@ -56,7 +56,8 @@ type Info struct {
 	ReadOnly    bool   `json:"readOnly"` // shown, not changed here (a host sets them)
 
 	// Group is where the dashboard shows the section: another extension's page that renders its group ("billing"
-	// shows payment processors' sections on the Billing page), or "" for Settings → Extensions.
+	// shows payment processors' sections on the Billing page), "mail" for under the form on Settings → Mail settings, or ""
+	// for Settings → Extensions.
 	Group string `json:"group,omitempty"`
 
 	// Fields describe the section's values as a form, so the dashboard renders it with no JS of the extension's own.

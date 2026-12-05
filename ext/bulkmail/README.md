@@ -45,10 +45,10 @@ defaults:
 In a custom build, set them with `bulkmail.Config{Rate, Daily}`. `Daily: bulkmail.NoBulkMail` forbids sending; the
 screens then say so.
 
-### Settings → Mail
+### Settings → Mail settings
 
-Campaigns send through the app's own mail settings and from its sender, both set on **Settings → Mail**. Below that
-form there's a **Bulk mail** section:
+Campaigns send through the app's own mail settings and from its sender, both set on **Settings → Mail settings**. Below
+that form there's a **Bulk mail** section:
 
 - **Postal address**: shown in every campaign footer. Anti-spam laws require one.
 - **Unsubscribe mailbox**: optional. Adds a `mailto:` alternative to the `List-Unsubscribe` header.

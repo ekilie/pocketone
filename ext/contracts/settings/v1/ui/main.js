@@ -1,7 +1,7 @@
 // Settings forms for the settings/v1 contract (PocketOne ext/contracts/settings/v1), served at
 // /_/extensions/settings/main.js. A section whose Info has Fields needs no JS of its own: this renders it, with Save
-// and Test, on the page of its Group (another extension's page calls window.pocketone.settings.mount(group)) or,
-// with no group, on Settings → Extensions. Plain dashboard components (t, store, app.pb).
+// and Test, on the page of its Group (another extension's page calls window.pocketone.settings.mount(group); the
+// "mail" group is under the form on Settings → Mail settings) or, with no group, on Settings → Extensions. Plain dashboard components (t, store, app.pb).
 (() => {
     const API = "/api/_c/settings/v1";
     const send = (path, body) =>
@@ -135,6 +135,13 @@
 
     window.pocketone = window.pocketone || {};
     window.pocketone.settings = { mount, form };
+
+    // Settings → Mail settings: the "mail" group (mail providers' sections, such as Amazon SES) under the app's own mail form
+    document.addEventListener("mount:mailSettingsForm", (e) => {
+        const mailForm = e.detail;
+        mailForm.parentElement?.querySelector(":scope > .pocketone-settings-mail")?.remove();
+        mailForm.after(t.div({ className: "pocketone-settings-mail" }, mount("mail")));
+    });
 
     // Settings → Extensions: sections with fields and no group, once there are any
     send("").then((l) => {
