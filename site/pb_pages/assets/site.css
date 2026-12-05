@@ -610,7 +610,7 @@
       }
       & .nav-heading {
         margin: 0.75rem 0 0.25rem 0.5rem;
-        color: var(--faint);
+        color: var(--muted);
         font-size: 0.6875rem;
         font-weight: 600;
         line-height: 1rem;
@@ -625,9 +625,9 @@
         padding: 0.3rem 0.5rem;
         border: 0;
         border-radius: var(--radius-sm);
-        color: var(--muted);
-        font-size: 0.8125rem;
-        line-height: 1.15rem;
+        color: var(--color-base-content);
+        font-size: 0.875rem;
+        line-height: 1.25rem;
         &:hover {
           color: var(--color-primary);
           background: color-mix(in oklab, var(--color-primary) 8%, transparent);
