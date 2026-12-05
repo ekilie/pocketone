@@ -1,8 +1,7 @@
 ---
 title: 'Speedrun: Google OAuth2'
 description: Set up Google OAuth2 sign-in for a PocketOne app with the auth plugin.
-section: How-to guides
-nav: "Let users sign in with Google"
+discussion: "pocketone.dev/docs/pages/speedruns/google-oauth2"
 ---
 
 # Google OAuth2 Setup Guide
@@ -15,17 +14,17 @@ This guide walks you through setting up Google OAuth2 sign-in for your PocketOne
 2. Either select an existing project or create a new one
 3. If creating new, provide a project name when prompted
 
-![Creating a new Google Cloud project](2025-02-08-06-54-56.png)
-![Naming the new project](2025-02-08-06-56-00.png)
-![Selecting the project](2025-02-08-06-56-28.png)
+![Creating a new Google Cloud project](/docs/guides/google-oauth2/2025-02-08-06-54-56.png)
+![Naming the new project](/docs/guides/google-oauth2/2025-02-08-06-56-00.png)
+![Selecting the project](/docs/guides/google-oauth2/2025-02-08-06-56-28.png)
 
 ## 2. Configure OAuth Credentials
 
 1. Navigate to "Credentials" in the left sidebar
 2. Click "Create Credentials" and select "OAuth client ID"
 
-![Navigating to credentials](2025-02-08-06-56-56.png)
-![Creating OAuth credentials](2025-02-08-06-57-07.png)
+![Navigating to credentials](/docs/guides/google-oauth2/2025-02-08-06-56-56.png)
+![Creating OAuth credentials](/docs/guides/google-oauth2/2025-02-08-06-57-07.png)
 
 ### Configure Application Type
 
@@ -34,8 +33,8 @@ This guide walks you through setting up Google OAuth2 sign-in for your PocketOne
    - **Authorized JavaScript origins**: Your application domain (e.g., `http://localhost:8090`)
    - **Authorized redirect URIs**: Your auth callback URL (e.g., `http://localhost:8090/auth/oauth/confirm`)
 
-![Selecting web application](2025-02-08-06-57-57.png)
-![Configuring URIs](2025-02-08-07-00-42.png)
+![Selecting web application](/docs/guides/google-oauth2/2025-02-08-06-57-57.png)
+![Configuring URIs](/docs/guides/google-oauth2/2025-02-08-07-00-42.png)
 
 ### Configure Consent Screen (if needed)
 
@@ -44,16 +43,16 @@ If you haven't set up a consent screen before, you'll need to configure it:
 1. Choose External/Internal user type
 2. Fill in the required application information
 
-![Consent screen setup](2025-02-08-06-57-19.png)
-![Consent screen details](2025-02-08-06-57-27.png)
+![Consent screen setup](/docs/guides/google-oauth2/2025-02-08-06-57-19.png)
+![Consent screen details](/docs/guides/google-oauth2/2025-02-08-06-57-27.png)
 
 ### Download Credentials
 
 1. After creating the OAuth client, download the JSON credentials file
 2. Store this file securely - it contains sensitive information
 
-![Downloading credentials](2025-02-08-06-58-27.png)
-![Credentials JSON format](2025-02-08-06-58-37.png)
+![Downloading credentials](/docs/guides/google-oauth2/2025-02-08-06-58-27.png)
+![Credentials JSON format](/docs/guides/google-oauth2/2025-02-08-06-58-37.png)
 
 ## 3. Configure OAuth2 in the dashboard
 
@@ -64,10 +63,10 @@ OAuth2 providers belong to an auth collection, usually `users`:
 3. Under **OAuth2**, turn it on.
 4. Click **Add provider** and pick **Google**.
 
-![OAuth2 settings for the users collection](2025-02-08-06-59-00.png)
-![OAuth2 providers section](2025-02-08-06-59-09.png)
-![Adding new provider](2025-02-08-06-59-17.png)
-![Selecting Google provider](2025-02-08-06-59-24.png)
+![OAuth2 settings for the users collection](/docs/guides/google-oauth2/2025-02-08-06-59-00.png)
+![OAuth2 providers section](/docs/guides/google-oauth2/2025-02-08-06-59-09.png)
+![Adding new provider](/docs/guides/google-oauth2/2025-02-08-06-59-17.png)
+![Selecting Google provider](/docs/guides/google-oauth2/2025-02-08-06-59-24.png)
 
 There's no site URL to set for this. The `auth` plugin builds the redirect URL from the address the request came in
 on: the scheme and host the browser used, plus `/auth/oauth/confirm`. So the redirect URI in Google must match that
@@ -81,8 +80,8 @@ browser asked for, and HTTPS is detected from `X-Forwarded-Proto`.
 2. Configure any additional auth options as needed
 3. Save your changes
 
-![Configuring Google provider](2025-02-08-06-59-32.png)
-![Saving changes](2025-02-08-06-59-59.png)
+![Configuring Google provider](/docs/guides/google-oauth2/2025-02-08-06-59-32.png)
+![Saving changes](/docs/guides/google-oauth2/2025-02-08-06-59-59.png)
 
 ## Customizing the Return URL
 
@@ -208,7 +207,7 @@ module.exports = {
 }
 ```
 
-See [Authentication](../../authentication.md) and the [auth plugin](../../plugins/auth.md).
+See [Authentication](/docs/pages/authentication) and the [auth plugin](/docs/pages/plugins/auth).
 
 ## Troubleshooting
 

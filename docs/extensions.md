@@ -475,22 +475,16 @@ ext/<name>/
       `section: Processors` is in Billing's nav, which needs a `# Processors` heading). A heading that isn't there fails
       the build.
     - `nav:` is the link's text, when it isn't the `title`.
-  - Any other page can be listed in the main nav too, the same way (`section:`, `nav:`). A guide that gets something
-    done across features (start to finish, not just with your extension) goes under `How-to guides`, with `nav:` as the
-    link's text when the page's title doesn't say the outcome; guides about your extension alone stay in your own nav:
-
-    ```yaml
-    ---
-    title: 'Speedrun: Google OAuth2'
-    section: How-to guides
-    nav: "Let users sign in with Google"
-    ---
-    ```
+  - Every page shows one sidebar, and that sidebar lists it. So when your docs have a nav of their own, the main nav
+    links only your landing page: a link to a page partway down your nav fails the build. In docs without a nav, any
+    other page can be listed in the main nav too, the same way (`section:`, `nav:`). A guide that gets something done
+    across features, not just with your extension, belongs in the site's own How-to guides (`/docs/guides`), not in
+    your docs.
 
   - `docs/_private/toc.md` is optional: your own nav, with `# Section` headings and `- [Title](page.md)` links. Your
     docs pages show it as their sidebar, in place of the main docs nav, under a link back and a link to `index.md`.
-    Without one (a single walkthrough), your pages show the main nav. Docs inside your path are linked in it, under
-    their `section:`, so you need one if any are. The README and the guides beside it aren't in it: they're in the
+    Without one (a single walkthrough), your pages show the main nav; a nav that links no pages fails the build. Docs
+    inside your path are linked in it, under their `section:`, so you need one if any are. The README and the guides beside it aren't in it: they're in the
     Extensions reference.
   - Your README links its walkthrough relatively too: `> Walkthrough for app owners: [Bulk mail](docs/index.md). This
     page is the technical reference.`

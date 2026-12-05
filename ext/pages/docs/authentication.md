@@ -171,7 +171,7 @@ module.exports = {
 <mark><%%= data.error %></mark>
 ```
 
-See the [Google OAuth2 speedrun](speedruns/google-oauth2/index.md) for setting up Google.
+See the [Google sign-in guide](/docs/guides/google-oauth2) for setting up Google.
 
 ## Anonymous sign-in
 

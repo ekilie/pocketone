@@ -259,7 +259,7 @@
       if ((path === p || path.startsWith(p + '/')) && p.length > depth) [name, depth] = [n, p.length]
     }
     if (name) return name
-    if (/^\/docs\/extensions(\/|$)/.test(path)) return 'extensions'
+    if (/^\/docs\/(extensions|writing-an-extension|how-pocketone-fits-together)(\/|$)/.test(path)) return 'extensions'
     if (/^\/docs\/contracts(\/|$)/.test(path)) return 'contracts'
     if (/^\/docs\/reference\/javascript(\/|$)/.test(path)) return 'javascript'
     if (/^\/docs\/reference\/go(\/|$)/.test(path)) return 'go'

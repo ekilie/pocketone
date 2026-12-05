@@ -80,8 +80,4 @@
 - [Authentication](../authentication.md)
 - [HTMX Integration](../htmx.md)
 - [Realtime Events](../realtime.md)
-- [Custom Domains on Fly+Cloudflare](../speedruns/custom-domain-fly-cloudflare.md)
-- [Google OAuth2](../speedruns/google-oauth2/index.md)
 - [One-Time Passwords](../authentication.md#one-time-passwords)
-- [Outgoing Email with Amazon SES](../speedruns/ses/index.md)
-- [Setting up a new email domain in Google Suite](../speedruns/gs-gmail/index.md)

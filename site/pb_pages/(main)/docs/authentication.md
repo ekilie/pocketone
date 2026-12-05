@@ -216,4 +216,4 @@ an [API token](/docs/tokens): named, scoped to what it may do, and revoked one b
 - [API rules and filters](/docs/api-rules): `@request.auth` in rules.
 - [API tokens and OAuth](/docs/tokens): access for scripts, apps and agents.
 - [Sign users in on your pages](/docs/pages/authentication): sessions in a Pages site.
-- [Let users sign in with Google](/docs/pages/speedruns/google-oauth2): the provider setup, step by step.
+- [Let users sign in with Google](/docs/guides/google-oauth2): the provider setup, step by step.

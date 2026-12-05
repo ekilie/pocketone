@@ -8,9 +8,12 @@ under `/docs/pages`.
 
 - `pb_pages/` is the app: the root layout, the home page in `(splash)/`, the docs in `(main)/docs/` and the blog in
   `(main)/blog/`.
-- `pb_pages/(main)/_private/toc.md` is the docs navigation, hand-written. Its Extend PocketOne section slides into the
-  Contracts and Extensions navs (`toc-contracts.md`, `toc-extensions.md`, written by `sync/`); `_private/docs-nav.js`
-  picks which nav a page shows.
+- `pb_pages/(main)/_private/toc.md` is the docs navigation, hand-written. Every page shows one sidebar, and that sidebar
+  lists it: the main nav links another nav only at its landing page (Pages, Billing, the API references, Extensions,
+  Contracts), and sync fails on a link partway down one. Its Extensions section slides into the Extensions and
+  Contracts navs (`toc-extensions.md`, `toc-contracts.md`, written by `sync/`; Writing an extension and How contracts
+  work show the Extensions nav); `_private/docs-nav.js` picks which nav a page shows. Guides that cut across features
+  are hand-written in `(main)/docs/guides/`.
 - `pb_pages/(main)/blog/`: every `.md` file there is a post (front matter: title, description, date, author, tags).
 - `pb_pages/assets/site.css` is the whole stylesheet: hand-written, no build step.
 - Code tabs (`pb_pages/assets/docs.js`): consecutive ```` ```ts ````, ```` ```go ```` and ```` ```ets ```` blocks on a page

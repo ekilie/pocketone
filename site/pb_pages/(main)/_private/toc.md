@@ -57,10 +57,10 @@
 
 - [Starter kits](/docs/starters)
 - [Example apps](/docs/examples)
-- [Update pages live with htmx](/docs/pages/htmx)
-- [Use a custom domain](/docs/pages/speedruns/custom-domain-fly-cloudflare)
-- [Let users sign in with Google](/docs/pages/speedruns/google-oauth2)
-- [Send email through Amazon SES](/docs/pages/speedruns/ses)
+- [Use a custom domain](/docs/guides/custom-domain-fly-cloudflare)
+- [Let users sign in with Google](/docs/guides/google-oauth2)
+- [Send email through Amazon SES](/docs/guides/ses)
+- [Set up a mail domain in Google Workspace](/docs/guides/gs-gmail)
 
 # Reference
 
@@ -73,13 +73,5 @@
 
 # Extensions
 
-- [What extensions are](/docs/extensions)
-- [All extensions](/docs/extensions/all)
-- [Contract catalogue](/docs/contracts)
-- [Extension APIs](/docs/extensions/apis)
-
-# Build an extension
-
-- [How contracts work](/docs/how-pocketone-fits-together)
-- [Writing an extension](/docs/writing-an-extension)
-- [Adding a contract](/docs/contracts/adding)
+- [Extensions](/docs/extensions)
+- [Contracts](/docs/contracts)

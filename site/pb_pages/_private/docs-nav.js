@@ -2,8 +2,8 @@
 //   - the pages of a docs tree (<folder>/docs: an extension's docs, the starter kits, the example apps; copied to the
 //     `path:` its index.md names) show its nav, (main)/_private/toc-<name>.md, when it has one; the deepest path wins
 //     (/docs/billing/stripe inside /docs/billing);
-//   - every other extension page shows the Extensions nav (toc-extensions), and contract pages the Contracts nav
-//     (toc-contracts), which the main nav's Extend PocketOne section slides into;
+//   - every other extension page, Writing an extension and How contracts work show the Extensions nav (toc-extensions),
+//     and contract pages the Contracts nav (toc-contracts), the two the main nav's Extensions section slides into;
 //   - the JavaScript and Go API references show theirs (toc-javascript, toc-go, generated), and the REST API its own
 //     (toc-rest, hand-written);
 //   - everything else shows the main nav (toc).
@@ -24,7 +24,7 @@ module.exports = (ctx) => {
     if ((path === d.path || path.startsWith(d.path + '/')) && d.path.length > depth) [name, depth] = [n, d.path.length]
   }
   // docs trees can't go under these (site/sync's checkMount), so the order doesn't matter
-  if (/^\/docs\/extensions(\/|$)/.test(path)) name = 'extensions'
+  if (/^\/docs\/(extensions|writing-an-extension|how-pocketone-fits-together)(\/|$)/.test(path)) name = 'extensions'
   else if (/^\/docs\/contracts(\/|$)/.test(path)) name = 'contracts'
   else if (/^\/docs\/reference\/javascript(\/|$)/.test(path)) name = 'javascript'
   else if (/^\/docs\/reference\/go(\/|$)/.test(path)) name = 'go'

@@ -10,7 +10,7 @@ import (
 
 // TestMainNavDropsGoneExtensions: an extension's docs listed in their section keep their place (with sync's text), docs
 // listed in another section move to the end of theirs, a link to an extension that no longer exists is dropped, and
-// other hand-written links stay, an existing extension's page included.
+// other hand-written links stay.
 func TestMainNavDropsGoneExtensions(t *testing.T) {
 	root := t.TempDir()
 	toc := `# New in PocketOne
@@ -18,7 +18,7 @@ func TestMainNavDropsGoneExtensions(t *testing.T) {
 - [Restore](/docs/features/restore)
 - [AI in your app](/docs/extensions/agent)
 - [AI](/docs/ai)
-- [Mail](/docs/extensions/mailtrap)
+- [Hooks](/docs/hooks)
 
 # Reference
 
@@ -35,7 +35,6 @@ func TestMainNavDropsGoneExtensions(t *testing.T) {
 		Extensions: []*extension{
 			{Name: "llm", Title: "LLM"},
 			{Name: "wasm", Title: "WASM"},
-			{Name: "mailtrap", Title: "Mail trap"}, // a README page, no docs: a hand-written link to it stays
 		},
 		trees: []*docsTree{
 			{Dir: "ext/llm", Name: "llm", section: "New in PocketOne", Title: "AI in your app", mount: "/docs/ai"},
@@ -49,14 +48,31 @@ func TestMainNavDropsGoneExtensions(t *testing.T) {
 	if strings.Contains(out, "/docs/extensions/agent") {
 		t.Errorf("a removed extension's link survived:\n%s", out)
 	}
-	if strings.Count(out, "/docs/ai") != 1 || !strings.Contains(out, "- [Restore](/docs/features/restore)\n- [AI in your app](/docs/ai)\n- [Mail]") {
+	if strings.Count(out, "/docs/ai") != 1 || !strings.Contains(out, "- [Restore](/docs/features/restore)\n- [AI in your app](/docs/ai)\n- [Hooks]") {
 		t.Errorf("llm's docs didn't keep their place in their section, once, with sync's text:\n%s", out)
 	}
-	if strings.Count(out, "/docs/wasm") != 1 || !strings.Contains(out, "- [Mail](/docs/extensions/mailtrap)\n- [WASM](/docs/wasm)") {
+	if strings.Count(out, "/docs/wasm") != 1 || !strings.Contains(out, "- [Hooks](/docs/hooks)\n- [WASM](/docs/wasm)") {
 		t.Errorf("wasm's docs, listed in another section, didn't move to the end of theirs:\n%s", out)
 	}
 	if !strings.Contains(out, "- [CLI](/docs/reference/cli)") || !strings.Contains(out, "- [Restore](/docs/features/restore)") {
 		t.Errorf("hand-written links lost:\n%s", out)
+	}
+}
+
+// TestIntoOtherNavs: the main nav may link a nav's landing page, but not a page partway down another nav.
+func TestIntoOtherNavs(t *testing.T) {
+	trees := []*docsTree{{Name: "pages", mount: "/docs/pages", nav: "- [Guide](/docs/pages/htmx)\n"}, {Name: "kv", mount: "/docs/kv"}}
+	for nav, ok := range map[string]bool{
+		"- [Pages](/docs/pages)\n- [KV](/docs/kv)\n- [Hooks](/docs/hooks)\n- [Extensions](/docs/extensions)": true,
+		"- [htmx](/docs/pages/htmx)":                                      false,
+		"- [All extensions](/docs/extensions/all)":                        false,
+		"- [Adding a contract](/docs/contracts/adding)":                   false,
+		"- [Writing an extension](/docs/writing-an-extension)":            false,
+		"- [JS hooks](/docs/reference/javascript/hooks#on-record-create)": false,
+	} {
+		if got := intoOtherNavs(nav, trees) == nil; got != ok {
+			t.Errorf("intoOtherNavs(%q) ok = %v, want %v", nav, got, ok)
+		}
 	}
 }
 

@@ -12,9 +12,10 @@ package main
 //	                                                        the main nav (_private/toc.md) for a tree at the top
 //	                                 nav: <text>            the link's text, when it isn't the page's title
 //	<folder>/docs/_private/toc.md  optional: its own nav, the sidebar on its pages in place of the main nav. A tree with
-//	                               trees inside its path needs one: they're linked in it.
-//	any other page's `section:`    also lists that page in the main nav's section (a guide in How-to guides); `nav:`
-//	                               is the link's text when it isn't the page's title
+//	                               trees inside its path needs one: they're linked in it. One that links no pages fails.
+//	any other page's `section:`    also lists that page in the main nav's section, in a tree without a nav; `nav:` is
+//	                               the link's text when it isn't the page's title. Every page shows one sidebar, which
+//	                               lists it: the main nav never links partway down another nav (intoOtherNavs)
 //	<!-- docs-trees -->            in a landing page, replaced by a table of the trees inside its path (title and
 //	                               description), such as the Starter kits page's list of kits
 //
@@ -436,6 +437,8 @@ func treeNavs(root string, trees []*docsTree, rw *rewriter) error {
 		}
 		if t.nav, err = mergeNav(nav, t.src(siteToc), docs, owned, nil); err != nil {
 			problems = append(problems, err.Error())
+		} else if !strings.Contains(t.nav, "- [") {
+			problems = append(problems, t.src(siteToc)+" links no pages: a tree with one page shows the main nav, so delete it")
 		}
 	}
 	if len(problems) > 0 {
@@ -554,7 +557,61 @@ func mainNav(root string, m *manifest) (string, error) {
 	}
 	// gone is a link to the page of an extension that no longer exists (a removed or renamed one): dropped too
 	gone := func(url string) bool { return extPageRe.MatchString(url) && !exists[url] }
-	return mergeNav(string(raw), tocFile, docs, owned, gone)
+	nav, err := mergeNav(string(raw), tocFile, docs, owned, gone)
+	if err != nil {
+		return "", err
+	}
+	return nav, intoOtherNavs(nav, m.trees)
+}
+
+// navLanding is the landing page of each nav that isn't a docs tree's: the paths under it show that nav
+// (_private/docs-nav.js).
+var navLanding = []struct{ prefix, landing string }{
+	{"/docs/extensions", "/docs/extensions"},
+	{"/docs/writing-an-extension", "/docs/extensions"},
+	{"/docs/how-pocketone-fits-together", "/docs/extensions"},
+	{"/docs/contracts", "/docs/contracts"},
+	{"/docs/reference/javascript", "/docs/reference/javascript"},
+	{"/docs/reference/go", "/docs/reference/go"},
+	{"/docs/rest", "/docs/rest"},
+}
+
+// intoOtherNavs fails when the main nav links a page that shows another nav, other than that nav's landing page: a
+// reader who clicks it lands in the middle of someone else's sidebar. Link the landing page, or list the page in its
+// own nav only.
+func intoOtherNavs(nav string, trees []*docsTree) error {
+	landing := func(url string) string {
+		best := ""
+		for _, t := range trees {
+			if t.nav != "" && (url == t.mount || strings.HasPrefix(url, t.mount+"/")) && len(t.mount) > len(best) {
+				best = t.mount
+			}
+		}
+		if best != "" {
+			return best
+		}
+		for _, l := range navLanding {
+			if url == l.prefix || strings.HasPrefix(url, l.prefix+"/") {
+				return l.landing
+			}
+		}
+		return ""
+	}
+	var problems []string
+	for _, line := range strings.Split(nav, "\n") {
+		m := tocLinkRe.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		url := strings.TrimSuffix(strings.SplitN(m[2], "#", 2)[0], "/")
+		if l := landing(url); l != "" && l != url {
+			problems = append(problems, fmt.Sprintf("%s: %s opens %s's nav partway down; link %s, or list it only in that nav", tocFile, url, l, l))
+		}
+	}
+	if len(problems) > 0 {
+		return errors.New(strings.Join(problems, "\n"))
+	}
+	return nil
 }
 
 // mergeNav links docs (section -> links) in a nav (`# Heading` lines and `- [Title](url)` links): each section's links

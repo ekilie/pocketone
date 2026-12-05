@@ -419,6 +419,6 @@ Runtime, debugging, deploying
 - [debugging](reference/docs/pages/debugging.md): dev mode, `debug: true`, logging.
 - [deploying](reference/docs/pages/deploying.md): going live with `pb_pages` next to `pb_data`.
 - [secrets](reference/docs/pages/secrets.md): secrets as environment variables.
-- Speedruns: [google-oauth2](reference/docs/pages/speedruns/google-oauth2/index.md) (Google sign-in),
-  [ses](reference/docs/pages/speedruns/ses/index.md) and [gs-gmail](reference/docs/pages/speedruns/gs-gmail/index.md) (email),
-  [custom-domain-fly-cloudflare](reference/docs/pages/speedruns/custom-domain-fly-cloudflare.md) (domain on Fly.io).
+- How-to guides: [google-oauth2](reference/docs/guides/google-oauth2/index.md) (Google sign-in),
+  [ses](reference/docs/guides/ses/index.md) and [gs-gmail](reference/docs/guides/gs-gmail/index.md) (email),
+  [custom-domain-fly-cloudflare](reference/docs/guides/custom-domain-fly-cloudflare.md) (domain on Fly.io).
