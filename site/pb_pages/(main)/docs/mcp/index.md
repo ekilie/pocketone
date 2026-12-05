@@ -103,8 +103,16 @@ token with scopes works only if one of them covers `/mcp`, so to limit an agent,
 
 ## Change it or turn it off
 
-There's no `pocketone.yaml` key for MCP: it always serves `/mcp`, and an agent can do nothing until someone signs it
-in. The name agents see is your app's **Settings → Application → Application name**. Every key is in the
+MCP is on in every app, and an agent can do nothing until someone signs it in. Agents that browse your site find it
+through your app's [`/llms.txt`](/docs/llms-txt), where MCP adds a section with its address and how to sign in. To turn
+MCP off, in `pocketone.yaml`:
+
+```yaml
+mcp:
+  enabled: false
+```
+
+The name agents see is your app's **Settings → Application → Application name**. Every key is in the
 [pocketone.yaml reference](/docs/config-reference).
 
 `$mcp` isn't available in `pb_hooks` when the app runs PocketBase's own JS engine (`jsvm: goja`).

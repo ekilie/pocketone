@@ -239,6 +239,16 @@ Turns the llm-search extension off on a single app (`enabled: false`). On a mult
 
 Owned by [Standard Set](/docs/extensions/standard).
 
+#### `llms-txt:`
+
+Turns the llms-txt extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.llms-txt`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](/docs/extensions/standard).
+
 #### `mcp:`
 
 Turns the mcp extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.mcp`.
@@ -352,6 +362,16 @@ Turns the remotes extension off on a single app (`enabled: false`). On a multisi
 
 Owned by [Standard Set](/docs/extensions/standard).
 
+#### `robots-txt:`
+
+Turns the robots-txt extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.robots-txt`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](/docs/extensions/standard).
+
 #### `s3redirect:`
 
 Signed S3 redirects for file downloads: enabled, URL lifetime. The --s3Redirect and --s3RedirectTTL flags win.
@@ -385,6 +405,16 @@ The serve command: http, https and CORS origins, and for a single app its static
 #### `settings:`
 
 Turns the settings extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.settings`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](/docs/extensions/standard).
+
+#### `sitemap-xml:`
+
+Turns the sitemap-xml extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.sitemap-xml`.
 
 | Key | Type | Default | Description |
 |---|---|---|---|

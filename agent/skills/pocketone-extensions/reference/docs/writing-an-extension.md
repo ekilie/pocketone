@@ -53,7 +53,9 @@ func (p *Extension) TypeScript() string { return `declare var $hello: { greet(na
   ([Working together](#working-together-contracts)).
 - **Routes:** an extension has none of its own. Its API is contracts, mounted for you under `/api/_c/<id>/`; design
   the contract in `ext/contracts` first ([Working together](#working-together-contracts)). Admin settings go through
-  `settings/v1` (`settingsv1.Add`). Only paths a standard fixes stay at the root (`/.well-known/*`, `/mcp`). The
+  `settings/v1` (`settingsv1.Add`). Only paths a standard fixes stay at the root (`/.well-known/*`, `/mcp`, and the
+  fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt, robots-txt and sitemap-xml), which an
+  app's own files replace). The
   conformance test fails any other route unless `conformance.Options.AllowRoutes` lists it with a reason.
 - **Process-wide settings** come from a `pocketone.yaml` section your extension owns (`extkit.NewSection`).
 - **State per app:** keep it in `app.Store()`. Something shared across apps (a pool, a client) closes through

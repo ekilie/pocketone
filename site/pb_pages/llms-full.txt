@@ -2861,6 +2861,221 @@ const user = $app.findRecordById('users', params.id)
 
 ---
 
+Source: https://pocketone.dev/docs/robots-txt
+
+# robots.txt
+
+Before a search engine or any other well-behaved crawler fetches a page, it reads
+[`/robots.txt`](https://www.rfc-editor.org/rfc/rfc9309) to learn what it may fetch. Your PocketOne app has one
+already. Open `https://<your app>/robots.txt`:
+
+```
+User-agent: *
+Disallow: /_/
+Disallow: /mcp
+
+Sitemap: https://notes.example.com/sitemap.xml
+```
+
+The dashboard (`/_/`) and the [MCP](https://pocketone.dev/docs/mcp) endpoint are closed; everything else is open. The `Sitemap` line points
+crawlers at your [sitemap](https://pocketone.dev/docs/sitemap-xml), and appears when there's a page to list.
+
+**It's a request, not a lock.** Anyone can read robots.txt, and only polite crawlers follow it. To keep data private,
+use [API rules](https://pocketone.dev/docs/api-rules).
+
+## Keep pages out of search
+
+Mark a path **private** and it's kept out of search everywhere at once: a `Disallow` line in robots.txt, left out of
+the sitemap and [llms.txt](https://pocketone.dev/docs/llms-txt), and every page under it sent with a `noindex` header, so it stays out of
+search results even when someone links to it.
+
+Three ways, use any:
+
+- In the dashboard, **Settings → Extensions → robots.txt → Private paths**, one per line:
+
+  ```
+  /account
+  /admin/
+  ```
+
+- In [Pages](https://pocketone.dev/docs/pages), in `pb_pages/+config.js`:
+
+  ```js
+  module.exports = { private: ['/account', '/admin/'] }
+  ```
+
+- In any `pb_hooks` file:
+
+  ```js
+  $robotsTxt.private('/account')
+  ```
+
+A prefix covers whole path segments: `/account` covers `/account` and `/account/settings`, not `/accounts`.
+
+## Keep a staging app out of search
+
+On a staging or preview copy of your app, turn on **Keep this app out of search results**. Every response then says
+`noindex` and the sitemap is empty. Apps started with `--dev` always do this.
+
+robots.txt itself stays open on purpose: a crawler has to fetch a page to see its `noindex`, and that's how pages it
+already found leave search results.
+
+## AI training crawlers
+
+They're let in by default, like any other crawler. To close your app to crawlers that collect pages to train AI
+models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), turn on
+**Block AI training crawlers**. Assistants that fetch a page because someone asked about it are still let in.
+
+## Add rules from your code
+
+```js
+// pb_hooks/robots.pb.js
+$robotsTxt.add({ disallow: '/search' })
+$robotsTxt.add({ userAgent: 'Bingbot', allow: '/api/files/' })
+$robotsTxt.add({ sitemap: '/feeds/sitemap.xml' })
+```
+
+Each call adds one line: `disallow` or `allow` a path prefix, or another `sitemap`. `userAgent` picks the crawler
+(default: every crawler). The dashboard's **Extra disallow** field does the same as `disallow` without code.
+
+## Write the whole file yourself
+
+Put a `robots.txt` in `pb_public` (or `pb_pages`) and it answers instead of the generated one. Private paths and the
+staging switch still apply to the `noindex` header, the sitemap and llms.txt.
+
+## Turn it off
+
+In `pocketone.yaml`:
+
+```yaml
+robots-txt:
+  enabled: false
+```
+
+`/robots.txt` then answers 404 unless you have a file of your own, and nothing sends `noindex`.
+
+## Reference
+
+- [robots.txt extension](https://pocketone.dev/docs/extensions/robots-txt): every detail, and adding rules from a Go extension.
+- [robotstxt/v1](https://pocketone.dev/docs/contracts/robotstxt/v1): the contract extensions add rules and private paths through.
+- [Search engines and AI agents](https://pocketone.dev/docs/guides/search-and-agents): robots.txt, the sitemap and llms.txt together.
+
+
+---
+
+Source: https://pocketone.dev/docs/sitemap-xml
+
+# sitemap.xml
+
+A [sitemap](https://www.sitemaps.org/protocol.html) is the list of pages you want search engines to know about. Your
+PocketOne app builds one for you at `https://<your app>/sitemap.xml`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://notes.example.com/</loc></url>
+  <url><loc>https://notes.example.com/about</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://notes.example.com/pricing</loc></url>
+</urlset>
+```
+
+and [robots.txt](https://pocketone.dev/docs/robots-txt) points crawlers at it.
+
+## What's in it
+
+- **Your pages.** Every page in `pb_pages` ([Pages](https://pocketone.dev/docs/pages)).
+- **Your static HTML.** Every `.html` file in `pb_public`, with `index.html` listed as its folder (`/docs/`). Files
+  whose names start with `.` or `_`, and `404.html`, are skipped.
+- **URLs you add**, in Settings or from code (below).
+
+Private paths are always left out (see [Keep pages out of search](https://pocketone.dev/docs/robots-txt#keep-pages-out-of-search)). With
+nothing to list, or on an app kept out of search (staging, or `--dev`), `/sitemap.xml` answers 404 and robots.txt
+doesn't mention it.
+
+## Leave a page out
+
+In a Markdown page's front matter:
+
+```markdown
+---
+sitemap: false
+---
+```
+
+In a page's `.ts` code:
+
+```ts
+export const sitemap = false
+```
+
+To leave out `pb_public`'s files altogether, turn on **Settings → Extensions → sitemap.xml → Leave out pb_public's
+HTML files**.
+
+## List pages with parameters
+
+A route like `pb_pages/blog/[slug].ets` has one page per post, so it isn't listed until you say which. Export a
+`sitemap` function from its `.ts` file:
+
+```ts
+// pb_pages/blog/[slug].ts
+export const sitemap = ({ app }) =>
+  app.findRecordsByFilter('posts', 'published = true', '-updated', 0, 0).map((post) => ({
+    params: { slug: post.get('slug') },
+    lastmod: post.get('updated'),
+  }))
+```
+
+Each entry fills the route's `[params]`; `lastmod` is optional. The function may be `async`.
+
+## Add URLs
+
+In the dashboard, **Settings → Extensions → sitemap.xml → Extra URLs**, one per line: a path (`/pricing`) or a full
+URL.
+
+From any `pb_hooks` file:
+
+```js
+// pb_hooks/sitemap.pb.js
+$sitemapXml.add('/pricing')
+$sitemapXml.add(['/about', { path: '/changelog', lastmod: '2026-12-01' }])
+
+// built each time the sitemap is: query anything
+$sitemapXml.add(() => {
+  const docs = $app.findRecordsByFilter('docs', 'public = true', 'slug', 0, 0)
+  return docs.map((d) => ({ path: `/docs/${d.get('slug')}`, lastmod: d.get('updated') }))
+})
+```
+
+A function that throws is left out and logged; the rest of the sitemap still answers. The list is rebuilt at most
+once a minute.
+
+## Big sites
+
+Past 50,000 URLs, `/sitemap.xml` becomes an index pointing at `/sitemap-1.xml`, `/sitemap-2.xml`, and so on. Nothing
+to set up.
+
+## Write the whole file yourself
+
+Put a `sitemap.xml` in `pb_public` (or `pb_pages`) and it answers instead of the generated one.
+
+## Turn it off
+
+In `pocketone.yaml`:
+
+```yaml
+sitemap-xml:
+  enabled: false
+```
+
+## Reference
+
+- [sitemap.xml extension](https://pocketone.dev/docs/extensions/sitemap-xml): every detail, and adding URLs from a Go extension.
+- [sitemapxml/v1](https://pocketone.dev/docs/contracts/sitemapxml/v1): the contract extensions add URLs through.
+- [Search engines and AI agents](https://pocketone.dev/docs/guides/search-and-agents): robots.txt, the sitemap and llms.txt together.
+
+
+---
+
 Source: https://pocketone.dev/docs/bulk-mail
 
 # Bulk mail
@@ -3313,8 +3528,16 @@ token with scopes works only if one of them covers `/mcp`, so to limit an agent,
 
 ## Change it or turn it off
 
-There's no `pocketone.yaml` key for MCP: it always serves `/mcp`, and an agent can do nothing until someone signs it
-in. The name agents see is your app's **Settings → Application → Application name**. Every key is in the
+MCP is on in every app, and an agent can do nothing until someone signs it in. Agents that browse your site find it
+through your app's [`/llms.txt`](https://pocketone.dev/docs/llms-txt), where MCP adds a section with its address and how to sign in. To turn
+MCP off, in `pocketone.yaml`:
+
+```yaml
+mcp:
+  enabled: false
+```
+
+The name agents see is your app's **Settings → Application → Application name**. Every key is in the
 [pocketone.yaml reference](https://pocketone.dev/docs/config-reference).
 
 `$mcp` isn't available in `pb_hooks` when the app runs PocketBase's own JS engine (`jsvm: goja`).
@@ -3329,6 +3552,105 @@ in. The name agents see is your app's **Settings → Application → Application
 
 Looking to teach a coding agent how to build with PocketOne? That's a different thing: see
 [LLM skills for coding agents](https://pocketone.dev/docs/agents).
+
+
+---
+
+Source: https://pocketone.dev/docs/llms-txt
+
+# llms.txt for AI agents
+
+When an AI agent visits a site, one of the first things it reads is [`/llms.txt`](https://llmstxt.org): a short
+Markdown file saying what the site is and where to go. Your PocketOne app has one already. Open
+`https://<your app>/llms.txt`:
+
+```markdown
+# Acme Notes
+
+## MCP
+
+This app has an MCP server. Connect an MCP client (Claude, Claude Code, Cursor, ...) to:
+
+    https://notes.example.com/mcp
+
+- Sign in: OAuth 2.1 with dynamic client registration. ...
+```
+
+It's built for each visit from three things: your app's name, a preamble you write, and sections that extensions
+and your own code add. The [MCP](https://pocketone.dev/docs/mcp) section is why it exists: an agent browsing your site has no other way to
+learn it can connect to `/mcp`.
+
+**Anyone can read it.** Put nothing there you wouldn't put on your home page.
+
+## Say what your app is
+
+In the dashboard, open **Settings → Extensions → llms.txt** and write the **preamble**: Markdown that goes right
+under the app's name. A one-line summary as a quote, then a few sentences an agent needs before it does anything:
+
+```markdown
+> Acme Notes: shared notes for small teams.
+
+Notes belong to workspaces. Every note has an owner and a list of editors; only they can change it.
+```
+
+Start the preamble with your own `# ` heading to use something other than the app name.
+
+## Add sections from your code
+
+In any `pb_hooks` file, `$llmsTxt.add(heading, content)` adds a section:
+
+```js
+// pb_hooks/llms.pb.js
+$llmsTxt.add("Docs", `
+- [API guide](https://notes.example.com/docs/api): every endpoint, with examples
+- [Changelog](https://notes.example.com/changelog)
+`)
+```
+
+**Same heading, one section.** Everything added under `Docs`, by you or by an extension, ends up in one `## Docs`
+section, in the order it was added. Headings appear in the order they were first added.
+
+**Build it on each visit.** Pass a function instead of text and it runs for every request, so it can read your data.
+It gets `{ origin, path }`, where `origin` is the address the visitor used (`https://notes.example.com`), for links:
+
+```js
+$llmsTxt.add("Public workspaces", (req) => {
+  const rows = $app.findRecordsByFilter("workspaces", "public = true", "name", 20, 0)
+  return rows.map((w) => `- [${w.get("name")}](${req.origin}/w/${w.id})`).join("\n")
+})
+```
+
+The function may be `async`. Return `""` to leave the section out this time. If it throws, its section is left out,
+the error goes to your logs, and the rest of the file still answers.
+
+The function runs with your app's full access, so it can read anything, and its result goes to whoever asks. Filter
+for public data yourself, as above.
+
+The heading `Optional` means what the llms.txt convention says it means: agents short on room may skip it. Put
+nice-to-know links there.
+
+## Write the whole file yourself
+
+Put an `llms.txt` in `pb_public` (or `pb_pages`, or serve `/llms.txt` from a route) and it answers instead of the
+generated file: the preamble and every section are left out. Delete it to go back.
+
+## Turn it off
+
+In `pocketone.yaml`:
+
+```yaml
+llms-txt:
+  enabled: false
+```
+
+`/llms.txt` then answers 404, unless you have a file of your own. On a hosted instance, ask your host to set
+`extensions.llms-txt.enabled: false`.
+
+## Reference
+
+- [llms.txt extension](https://pocketone.dev/docs/extensions/llms-txt): every detail, and adding a section from a Go extension.
+- [llmstxt/v1](https://pocketone.dev/docs/contracts/llmstxt/v1): the contract extensions add sections through.
+- [MCP for AI agents](https://pocketone.dev/docs/mcp): what the MCP section points at.
 
 
 ---
@@ -4585,6 +4907,136 @@ Enter the SMTP credentials in the dashboard, and ensure the **SENDER** address i
 
 ---
 
+Source: https://pocketone.dev/docs/guides/search-and-agents
+
+# Search engines and AI agents
+
+Every PocketOne app answers three files at its root that crawlers and agents read before anything else:
+
+| File | Who reads it | What it says |
+|---|---|---|
+| [`/robots.txt`](https://pocketone.dev/docs/robots-txt) | Search engines, every polite crawler | What not to fetch, and where the sitemap is. |
+| [`/sitemap.xml`](https://pocketone.dev/docs/sitemap-xml) | Search engines | Every page you want found. |
+| [`/llms.txt`](https://pocketone.dev/docs/llms-txt) | AI agents browsing your site | What the app is, its pages, and how to connect over [MCP](https://pocketone.dev/docs/mcp). |
+
+They're generated from what your app already knows, they agree with each other, and a file of your own in
+`pb_public` or `pb_pages` replaces any one of them.
+
+## Out of the box
+
+Say your app has a few [Pages](https://pocketone.dev/docs/pages):
+
+```
+pb_pages/
+  index.ets       <h1>Acme Notes</h1>
+  about.md        # About us
+  pricing.ets
+  account/index.ets
+```
+
+With nothing set up, `/robots.txt` closes only the dashboard and MCP, and points at the sitemap:
+
+```
+User-agent: *
+Disallow: /_/
+Disallow: /mcp
+
+Sitemap: https://notes.example.com/sitemap.xml
+```
+
+`/sitemap.xml` lists every page (and every `.html` file in `pb_public`), and `/llms.txt` gets a `## Pages` section
+with each page's title:
+
+```markdown
+## Pages
+
+- [Acme Notes](https://notes.example.com/)
+- [About us](https://notes.example.com/about)
+- [Your account](https://notes.example.com/account)
+- [/pricing](https://notes.example.com/pricing)
+```
+
+A page's title comes from its front matter `title`, its first `# ` heading, or its `<title>` or `<h1>`; a page with
+none is listed by its path.
+
+## Keep the account pages private
+
+`/account` is for signed-in users: no reason for search engines or agents to see it. Mark it private in
+`pb_pages/+config.js`:
+
+```js
+module.exports = { private: ['/account'] }
+```
+
+All three files follow: robots.txt gains `Disallow: /account`, the sitemap and llms.txt leave it out, and every page
+under `/account` is sent with `X-Robots-Tag: noindex`, so it stays out of search results even if someone links to it.
+You can mark paths private in **Settings → Extensions → robots.txt** too, or with `$robotsTxt.private('/account')` in
+`pb_hooks`.
+
+Private keeps pages out of search. It doesn't stop anyone from opening them: that's what sign-in and
+[API rules](https://pocketone.dev/docs/api-rules) are for.
+
+## Leave one page out
+
+A page that should work but not be advertised (a thank-you page, a draft) opts out of the sitemap and llms.txt one by
+one. In Markdown front matter:
+
+```markdown
+---
+sitemap: false
+llms: false
+---
+```
+
+or in the page's `.ts` code:
+
+```ts
+export const sitemap = false
+export const llms = false
+```
+
+To drop the whole `## Pages` section from llms.txt, add `llmsTxt: false` to `+config.js`.
+
+## List pages with parameters
+
+`pb_pages/blog/[slug].ets` is one page per post, so Pages can't list it by itself. Export a `sitemap` function from
+`blog/[slug].ts` and the sitemap lists every post:
+
+```ts
+export const sitemap = ({ app }) =>
+  app.findRecordsByFilter('posts', 'published = true', '-updated', 0, 0).map((post) => ({
+    params: { slug: post.get('slug') },
+    lastmod: post.get('updated'),
+  }))
+```
+
+## Keep a staging app out of search
+
+On a staging or preview copy, turn on **Settings → Extensions → robots.txt → Keep this app out of search results**.
+Every page then says `noindex` and the sitemap is empty. Apps run with `--dev` do this on their own, so a local copy
+never ends up in search results.
+
+## AI training crawlers
+
+Crawlers that collect pages to train AI models are let in by default. **Block AI training crawlers** on the same
+settings page closes the app to them (GPTBot, ClaudeBot, Google-Extended and others), while assistants fetching a page
+because someone asked are still let in.
+
+## Write a file yourself
+
+Put `robots.txt`, `sitemap.xml` or `llms.txt` in `pb_public` (or serve it from `pb_pages`) and it answers instead of
+the generated one. The others keep working: a hand-written robots.txt still leaves the generated sitemap in place,
+and private paths still keep pages out of it.
+
+## Where to go next
+
+- [robots.txt](https://pocketone.dev/docs/robots-txt): rules, private paths, AI crawlers.
+- [sitemap.xml](https://pocketone.dev/docs/sitemap-xml): what's listed and how to add URLs.
+- [llms.txt for AI agents](https://pocketone.dev/docs/llms-txt): the preamble and your own sections.
+
+
+---
+
 Source: https://pocketone.dev/docs/guides/gs-gmail
 
 # Setting up a new email domain in Google Suite
@@ -4711,6 +5163,9 @@ Each PocketOne extension adds to that: a global such as `$llm`, functions to bin
 | [MCP](https://pocketone.dev/docs/reference/javascript/mcp) | `mcp`, `$mcp` |
 | [Pages](https://pocketone.dev/docs/reference/javascript/pages) | `pages`, `JSX` |
 | [WASM](https://pocketone.dev/docs/reference/javascript/wasm) | `$wasm` |
+| [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt) | `llmsTxt`, `$llmsTxt` |
+| [robots.txt](https://pocketone.dev/docs/reference/javascript/robots-txt) | `$robotsTxt` |
+| [sitemap.xml](https://pocketone.dev/docs/reference/javascript/sitemap-xml) | `sitemapXml`, `$sitemapXml` |
 | [Contract hooks](https://pocketone.dev/docs/reference/javascript/contracts) | `contracts`, `onContracts`, `ContractError`, `contracts.bulkmail.v1`, `onBulkmailCount`, `onBulkmailStart`, `onBulkmailPause`, `onBulkmailResume`, and 91 more |
 
 
@@ -4757,6 +5212,7 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 | [`llm/text/v1`](https://pocketone.dev/docs/reference/go/llm/text/v1) | Package textv1 is the llm.text/v1 contract: a language model answers a prompt or a conversation. |
 | [`llm/transcribe/v1`](https://pocketone.dev/docs/reference/go/llm/transcribe/v1) | Package transcribev1 is the llm.transcribe/v1 contract: a model writes down what's said in audio. |
 | [`llm/video/v1`](https://pocketone.dev/docs/reference/go/llm/video/v1) | Package videov1 is the llm.video/v1 contract: a model makes a video from a prompt (and a first frame). |
+| [`llmstxt/v1`](https://pocketone.dev/docs/reference/go/llmstxt/v1) | Package llmstxtv1 is the llmstxt/v1 contract: the app's /llms.txt (llmstxt.org), the Markdown file agents read to learn what a site is and where to go. |
 | [`mail/fallback/v1`](https://pocketone.dev/docs/reference/go/mail/fallback/v1) | Package fallbackv1 is the mail.fallback/v1 contract: where an app's mail goes when its SMTP is off. |
 | [`mail/feedback/ses/v1`](https://pocketone.dev/docs/reference/go/mail/feedback/ses/v1) | Package sesv1 is the mail.feedback.ses/v1 contract: where Amazon SNS delivers SES bounce and complaint notifications for an app. |
 | [`mail/feedback/v1`](https://pocketone.dev/docs/reference/go/mail/feedback/v1) | Package feedbackv1 is the mail.feedback/v1 contract: what mail providers report back about mail an app sent (bounces, complaints, unsubscribes), raised as [Event]s that any extension can act on. |
@@ -4767,8 +5223,10 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 | [`remote/v1`](https://pocketone.dev/docs/reference/go/remote/v1) | Package remotev1 is the remote/v1 contract: remote control of an app. |
 | [`remote/v1/remoteclient`](https://pocketone.dev/docs/reference/go/remote/v1/remoteclient) | Package remoteclient is remote/v1's CLI client: the remotes a project links (.pocketone/remotes.yaml), saved logins, sign-in (an API token, a password, or OAuth in the browser or with a device code), and an authenticated HTTP client for a remote. |
 | [`restore/v1`](https://pocketone.dev/docs/reference/go/restore/v1) | Package restorev1 is the restore/v1 contract: put an app's data back as it was at a moment. |
+| [`robotstxt/v1`](https://pocketone.dev/docs/reference/go/robotstxt/v1) | Package robotstxtv1 is the robotstxt/v1 contract: the app's /robots.txt, the file crawlers read before anything else (RFC 9309). |
 | [`runtime/v1`](https://pocketone.dev/docs/reference/go/runtime/v1) | Package runtimev1 is the runtime/v1 contract: what runs a multisite host's instances (ext/pocker as isolates, ext/docker in containers). |
 | [`settings/v1`](https://pocketone.dev/docs/reference/go/settings/v1) | Package settingsv1 is the settings/v1 contract: the settings an app's admins change for its extensions (pitr's S3 bucket, bulkmail's sending limits), one API for all of them. |
+| [`sitemapxml/v1`](https://pocketone.dev/docs/reference/go/sitemapxml/v1) | Package sitemapxmlv1 is the sitemapxml/v1 contract: the app's /sitemap.xml (sitemaps.org), the list of pages the app wants search engines to find. |
 | [`templates/v1`](https://pocketone.dev/docs/reference/go/templates/v1) | Package templatesv1 is the templates/v1 contract: an extension's own pages as a set of Go html/template files that a project can override. |
 | [`tls/v1`](https://pocketone.dev/docs/reference/go/tls/v1) | Package tlsv1 is the tls/v1 contract: the TLS of a multisite host's main listener (automatic certificates). |
 | [`vacuum/v1`](https://pocketone.dev/docs/reference/go/vacuum/v1) | Package vacuumv1 is the vacuum/v1 contract: an app's databases are compacted (SQLite VACUUM) so space freed by deleted records goes back to the disk, and its admins can see when that last happened. |
@@ -8160,6 +8618,16 @@ Turns the llm-search extension off on a single app (`enabled: false`). On a mult
 
 Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 
+#### `llms-txt:`
+
+Turns the llms-txt extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.llms-txt`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
 #### `mcp:`
 
 Turns the mcp extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.mcp`.
@@ -8273,6 +8741,16 @@ Turns the remotes extension off on a single app (`enabled: false`). On a multisi
 
 Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 
+#### `robots-txt:`
+
+Turns the robots-txt extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.robots-txt`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
 #### `s3redirect:`
 
 Signed S3 redirects for file downloads: enabled, URL lifetime. The --s3Redirect and --s3RedirectTTL flags win.
@@ -8306,6 +8784,16 @@ The serve command: http, https and CORS origins, and for a single app its static
 #### `settings:`
 
 Turns the settings extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.settings`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
+#### `sitemap-xml:`
+
+Turns the sitemap-xml extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.sitemap-xml`.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -8462,7 +8950,9 @@ A contract with operations is a wire API. Every operation is, from one definitio
 | A hook in Go and JS | `deployv1.OnUpload`, `onDeployUpload`: change the input or refuse the call |
 
 Every caller passes the same check: a superuser's auth token, or an [API token](https://pocketone.dev/docs/tokens) with the
-operation's scope. Only paths a standard fixes stay outside `/api/_c/`: `/.well-known/*` and `/mcp`.
+operation's scope. Only paths a standard fixes stay outside `/api/_c/`: `/.well-known/*`, `/mcp`, and
+the fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt, robots-txt and sitemap-xml),
+which an app's own files replace.
 
 ## From JavaScript
 
@@ -8533,7 +9023,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`instance.status/v1`](https://pocketone.dev/docs/contracts/instance.status/v1) | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
 | [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
 | [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
-| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | api-tokens, billing, bulkmail, creem, llm, llm-search, paddle, ses, stripe | @benallfree |
+| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | api-tokens, billing, bulkmail, creem, llm, llm-search, llms-txt, paddle, robots-txt, ses, sitemap-xml, stripe | @benallfree |
 | [`llm.align/v1`](https://pocketone.dev/docs/contracts/llm.align/v1) | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
 | [`llm.chat/v1`](https://pocketone.dev/docs/contracts/llm.chat/v1) | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
 | [`llm.embed/v1`](https://pocketone.dev/docs/contracts/llm.embed/v1) | Turn texts into vectors for search by meaning: texts in, one vector each out. | llm |  | llm-search | @benallfree |
@@ -8545,6 +9035,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`llm.text/v1`](https://pocketone.dev/docs/contracts/llm.text/v1) | Ask a language model: a prompt or a conversation in, text (or JSON matching a schema) out, whole or streamed. | llm | llm-chat |  | @benallfree |
 | [`llm.transcribe/v1`](https://pocketone.dev/docs/contracts/llm.transcribe/v1) | Write down what's said in audio: an audio file in, text out. | llm |  |  | @benallfree |
 | [`llm.video/v1`](https://pocketone.dev/docs/contracts/llm.video/v1) | Make video from a prompt (and a first frame), as a job: start it, follow it, fetch its files (or wait for them). | llm |  |  | @benallfree |
+| [`llmstxt/v1`](https://pocketone.dev/docs/contracts/llmstxt/v1) | The app's /llms.txt for agents browsing the site, built from sections any extension or pb_hooks file adds. | llms-txt (default) |  | mcp, pages | @benallfree |
 | [`mail.fallback/v1`](https://pocketone.dev/docs/contracts/mail.fallback/v1) | Where an app's mail goes when SMTP is off: a chain of providers that send it or pass it on. | mailrelay, mailtrap |  |  | @benallfree |
 | [`mail.feedback.ses/v1`](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1) | Where Amazon SNS delivers SES bounce and complaint notifications; raised as mail.feedback/v1 events. | ses |  |  | @benallfree |
 | [`mail.feedback/v1`](https://pocketone.dev/docs/contracts/mail.feedback/v1) | Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them. | ses |  | bulkmail | @benallfree |
@@ -8554,8 +9045,10 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`payments/v1`](https://pocketone.dev/docs/contracts/payments/v1) | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. | creem, paddle, stripe |  | billing | @benallfree |
 | [`remote/v1`](https://pocketone.dev/docs/contracts/remote/v1) | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
 | [`restore/v1`](https://pocketone.dev/docs/contracts/restore/v1) | Put an app's data back as it was at a moment: from continuous history, or the latest backup before it. | backups (default), pitr |  |  | @benallfree |
+| [`robotstxt/v1`](https://pocketone.dev/docs/contracts/robotstxt/v1) | The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all. | robots-txt (default) |  | mcp, pages, sitemap-xml | @benallfree |
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | billing, bulkmail, creem, llm, mailrelay, paddle, pitr, ses, stripe, vacuum | @benallfree |
+| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | billing, bulkmail, creem, llm, llms-txt, mailrelay, paddle, pitr, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
+| [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
 | [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | api-tokens | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
 | [`vacuum/v1`](https://pocketone.dev/docs/contracts/vacuum/v1) | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |
@@ -10828,8 +11321,11 @@ Removes a value. Deleting a name with no value is not an error.
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |
 | [llm](https://pocketone.dev/docs/extensions/llm) | works with |
 | [llm-search](https://pocketone.dev/docs/extensions/llm-search) | works with |
+| [llms-txt](https://pocketone.dev/docs/extensions/llms-txt) | works with |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |
+| [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | works with |
 | [ses](https://pocketone.dev/docs/extensions/ses) | works with |
+| [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | works with |
 | [stripe](https://pocketone.dev/docs/extensions/stripe) | works with |
 
 <!-- /contracts:index -->
@@ -12665,6 +13161,70 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/contracts/llmstxt/v1
+
+# llmstxt/v1
+
+The app's [`/llms.txt`](https://llmstxt.org): a Markdown file that tells an agent landing on the site what the app is
+and where to go. MCP clients don't need it (they find sign-in through `/mcp` and `/.well-known`), but an agent that
+only browses the site has no other way to learn the app has an MCP server, a docs site or anything else worth knowing.
+
+The contract owns the sections. Any extension or `pb_hooks` file adds one, whoever provides the contract; the
+provider builds the file from them and serves it when the app has no `llms.txt` of its own.
+
+A service ([llmstxt.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/llmstxt/v1/llmstxt.go)).
+
+## Use
+
+Add a section, in `Register` or later:
+
+```go
+llmstxtv1.Add(app, llmstxtv1.Section{
+	Heading: "Docs",
+	Content: "- [API guide](https://example.com/docs/api): every endpoint, with examples",
+	Source:  "myext",
+})
+```
+
+A section built per request sets `Render` instead of `Content` (return `""` to leave it out):
+
+```go
+llmstxtv1.Add(app, llmstxtv1.Section{Heading: "Status", Render: func(e *core.RequestEvent) (string, error) {
+	return "- Open since " + openedAt(e.App), nil
+}})
+```
+
+Sections with the same heading merge under one `## Heading`, in the order added; headings appear in the order first
+added. `Optional` keeps its llms.txt meaning: agents may skip it. Anyone can read the file, so add nothing private.
+
+Declare `WorksWith: extkit.IDs("llmstxt/v1")`. `pb_hooks` add sections with `$llmsTxt.add(heading, content)` (see
+[llms.txt](https://pocketone.dev/docs/extensions/llms-txt)).
+
+## Provide
+
+Implement `llmstxtv1.Builder` (`Build` returns the whole file for a request) over `llmstxtv1.Sections(app)` and
+provide it. Serve it at `/llms.txt` only when the app has none of its own: a `pb_pages` or `pb_public` file, or a
+route, always wins. A section whose `Render` fails is left out and logged; the rest of the file still answers.
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [llms-txt](https://pocketone.dev/docs/extensions/llms-txt) | provides (default) |
+| [mcp](https://pocketone.dev/docs/extensions/mcp) | works with |
+| [pages](https://pocketone.dev/docs/extensions/pages) | works with |
+
+<!-- /contracts:index -->
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/contracts/mail.fallback/v1
 
 # mail.fallback/v1
@@ -13365,6 +13925,82 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/contracts/robotstxt/v1
+
+# robotstxt/v1
+
+The app's [`/robots.txt`](https://www.rfc-editor.org/rfc/rfc9309): which paths crawlers may fetch. The contract owns
+three things every crawler-facing extension needs, whoever provides the file:
+
+- **Rules.** `Disallow`, `Allow` and `Sitemap` lines, per user agent.
+- **Private paths.** Prefixes kept out of search: a `Disallow` line, left out of the sitemap and llms.txt, and sent
+  with `X-Robots-Tag: noindex`. Pages' `+config` `private:` and Settings add them.
+- **Indexable.** Whether the app may be indexed at all (off in dev mode and on staging apps). The sitemap is empty
+  when it isn't.
+
+Anyone can read robots.txt. It keeps polite crawlers out; it protects nothing.
+
+A service ([robotstxt.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/robotstxt/v1/robotstxt.go)).
+
+## Use
+
+Add a rule, in `Register` or later:
+
+```go
+robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: "/mcp", Source: Name})
+robotstxtv1.Add(app, robotstxtv1.Rule{UserAgent: "Googlebot", Allow: "/api/files/", Source: Name})
+robotstxtv1.Private(app, "/account", Name) // Disallow + left out of the sitemap and llms.txt + noindex
+```
+
+Rules that change at run time come from a function, called each time the file or the private list is read (keep it
+cheap):
+
+```go
+robotstxtv1.AddFunc(app, func(app core.App) []robotstxtv1.Rule {
+	return []robotstxtv1.Rule{{Disallow: "/drafts", Private: true, Source: Name}}
+})
+```
+
+Anything that lists the app's URLs (a sitemap, llms.txt) leaves private paths out:
+
+```go
+private := robotstxtv1.PrivatePrefixes(app)
+if robotstxtv1.Under(path, private) { /* skip it */ }
+if !robotstxtv1.Indexable(app) { /* list nothing */ }
+```
+
+`Under` matches whole segments: `/account` covers `/account` and `/account/x`, not `/accounts`. `CleanPrefix` turns
+user input into a prefix (adds the leading `/`, rejects whitespace).
+
+Declare `WorksWith: extkit.IDs("robotstxt/v1")`. `pb_hooks` add rules with `$robotsTxt.add({...})` and
+`$robotsTxt.private(prefix)` (see [robots.txt](https://pocketone.dev/docs/extensions/robots-txt)).
+
+## Provide
+
+Implement `robotstxtv1.Builder`: `Build` returns the whole file for a request from `robotstxtv1.Rules(app)`, and
+`Indexable` says whether the app may be indexed. Serve it at `/robots.txt` only when the app has none of its own: a
+`pb_pages` or `pb_public` file, or a route, always wins. With no provider, `Indexable(app)` is true.
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | provides (default) |
+| [mcp](https://pocketone.dev/docs/extensions/mcp) | works with |
+| [pages](https://pocketone.dev/docs/extensions/pages) | works with |
+| [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | works with |
+
+<!-- /contracts:index -->
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/contracts/runtime/v1
 
 # runtime/v1
@@ -13450,7 +14086,7 @@ settingsv1.Add(app, mySection{}) // Info, Get, Save; Test too if the settings ca
 
 and declares `WorksWith: extkit.IDs("settings/v1")`.
 
-Give the section's `Info` `Fields` (key, label, type `text`, `secret`, `bool`, `number`, `select`, `url` or
+Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. `Group` puts it on another
 extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it shows under
 Settings → Extensions. A section without fields brings its own UI.
@@ -13531,12 +14167,70 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |
 | [llm](https://pocketone.dev/docs/extensions/llm) | works with |
+| [llms-txt](https://pocketone.dev/docs/extensions/llms-txt) | works with |
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | works with |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |
 | [pitr](https://pocketone.dev/docs/extensions/pitr) | works with |
+| [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | works with |
 | [ses](https://pocketone.dev/docs/extensions/ses) | works with |
+| [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | works with |
 | [stripe](https://pocketone.dev/docs/extensions/stripe) | works with |
 | [vacuum](https://pocketone.dev/docs/extensions/vacuum) | works with |
+
+<!-- /contracts:index -->
+
+## License
+
+MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/contracts/sitemapxml/v1
+
+# sitemapxml/v1
+
+The app's [`/sitemap.xml`](https://www.sitemaps.org/protocol.html): the URLs search engines should know about. The
+contract owns the sources. Any extension or `pb_hooks` file adds one, whoever provides the contract; the provider
+builds the file from them, leaves out private paths ([robotstxt/v1](https://pocketone.dev/docs/contracts/robotstxt/v1)) and serves it when
+the app has no `sitemap.xml` of its own.
+
+A service ([sitemapxml.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/sitemapxml/v1/sitemapxml.go)).
+
+## Use
+
+Add a source, in `Register` or later. It runs each time the sitemap is built:
+
+```go
+sitemapxmlv1.Add(app, sitemapxmlv1.Source{Name: Name, Entries: func(e *core.RequestEvent) ([]sitemapxmlv1.Entry, error) {
+	return []sitemapxmlv1.Entry{
+		{Path: "/pricing"},
+		{Path: "/blog/hello", LastMod: published},
+		{Loc: "https://cdn.example.com/guide.pdf"},
+	}, nil
+}})
+```
+
+`Path` is a path on this app (the provider adds the request's origin); `Loc` is a full URL. A source that fails is
+left out and logged; the rest still answer.
+
+Declare `WorksWith: extkit.IDs("sitemapxml/v1")`. `pb_hooks` add URLs with `$sitemapXml.add(...)` (see
+[sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml)).
+
+## Provide
+
+Implement `sitemapxmlv1.Builder`: `Entries` is every URL for a request, private paths left out, and `Listed` says
+whether robots.txt should point at the sitemap (there is one to read). Serve it at `/sitemap.xml` only when the app
+has none of its own.
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | provides (default) |
+| [pages](https://pocketone.dev/docs/extensions/pages) | works with |
 
 <!-- /contracts:index -->
 
@@ -14085,13 +14779,16 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [LLM](https://pocketone.dev/docs/extensions/llm) | Cloud models for your app: text, pictures, speech, transcription, alignment, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API. |
 | [LLM Chat](https://pocketone.dev/docs/extensions/llm-chat) | Stored conversations with a language model: $llm.chat.open(id).sendAsync(text), with history and summaries. |
 | [LLM Search](https://pocketone.dev/docs/extensions/llm-search) | RAG and hybrid search: knowledge bases (buckets) of files, folders, zips, web pages, Git repositories and collections; $llm.search, and enrich to ground $llm calls in them. |
+| [llms.txt](https://pocketone.dev/docs/extensions/llms-txt) | A generated /llms.txt that tells AI agents what your app is and how to reach it: your preamble plus sections extensions and pb_hooks add. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | An MCP endpoint at /mcp so agents can manage your app and call its tools. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Server-rendered pages from a pb_pages folder. |
 | [PITR](https://pocketone.dev/docs/extensions/pitr) | Point-in-time restore of your database with Litestream. On by default. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | Named remotes and saved logins for the pocketone command. |
+| [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks. |
 | [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | A default bucket for uploads and backups when an instance has no S3 of its own. |
 | [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect) | File downloads as short-lived signed S3 redirects. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | One API for the settings an app's admins change for its extensions. On by default. |
+| [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml) | A generated /sitemap.xml listing your app's pages for search engines: Pages' pages, pb_public's HTML files and URLs from Settings, extensions and pb_hooks. |
 | [Templates](https://pocketone.dev/docs/extensions/templates) | Theme an extension's own pages (the OAuth sign-in screens): eject its templates to pb_templates and edit them. |
 | [UI Cache](https://pocketone.dev/docs/extensions/uicache) | Dashboard cache headers that let updates through browsers and CDNs. On by default. |
 | [Upgrade](https://pocketone.dev/docs/extensions/upgrade) | pocketone upgrade to the latest release, keeping the old executable. |
@@ -14468,7 +15165,8 @@ change.
   Remotes extension". Replace Remotes and Deploy keeps working.
 - **One surface, promised.** If a client can call it, it's in a contract: named, versioned, documented and checked.
   Every extension route lives under `/api/_c/<contract id>/`; only paths a standard fixes stay at the root
-  (`/.well-known/*`, `/mcp`).
+  (`/.well-known/*`, `/mcp`, and the fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt,
+  robots-txt and sitemap-xml), which an app's own files replace).
 - **Written once, reachable everywhere.** A contract's interface is the source for everything around it. Each
   operation is at once an HTTP endpoint, a `pocketone remote` command, an MCP tool, a hook in Go and in `pb_hooks`,
   and a typed client call. Every one of those paths passes the same checks: superusers only unless the operation is
@@ -14618,7 +15316,9 @@ func (p *Extension) TypeScript() string { return `declare var $hello: { greet(na
   ([Working together](#working-together-contracts)).
 - **Routes:** an extension has none of its own. Its API is contracts, mounted for you under `/api/_c/<id>/`; design
   the contract in `ext/contracts` first ([Working together](#working-together-contracts)). Admin settings go through
-  `settings/v1` (`settingsv1.Add`). Only paths a standard fixes stay at the root (`/.well-known/*`, `/mcp`). The
+  `settings/v1` (`settingsv1.Add`). Only paths a standard fixes stay at the root (`/.well-known/*`, `/mcp`, and the
+  fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt, robots-txt and sitemap-xml), which an
+  app's own files replace). The
   conformance test fails any other route unless `conformance.Options.AllowRoutes` lists it with a reason.
 - **Process-wide settings** come from a `pocketone.yaml` section your extension owns (`extkit.NewSection`).
 - **State per app:** keep it in `app.Store()`. Something shared across apps (a pool, a client) closes through
@@ -18706,6 +19406,192 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/extensions/llms-txt
+
+# llms.txt
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+> Walkthrough for app owners: [llms.txt for AI agents](https://pocketone.dev/docs/llms-txt). This page is the technical reference.
+
+An agent that lands on a site reads [`/llms.txt`](https://llmstxt.org) to learn what the site is and where to go.
+This extension answers it when your app has no `llms.txt` of its own: your app's name, a preamble you write in
+Settings, then sections that extensions and your `pb_hooks` add. [MCP](https://pocketone.dev/docs/extensions/mcp) adds one saying the app has
+an MCP server at `/mcp` and how to sign in, which an agent browsing the site would otherwise never find.
+
+- **Your own file always wins.** Put `llms.txt` in `pb_public` or `pb_pages` (or serve the path from a route) and
+  that answers instead, whole. There's nothing to turn off.
+- **Sections merge by heading.** Everyone who adds under `## Docs` lands in one `## Docs` section, in the order they
+  were added.
+- **It's public.** Anyone can read it, and sections run with your app's full access: add nothing you wouldn't put on
+  your home page.
+
+It provides the [llmstxt/v1](https://pocketone.dev/docs/contracts/llmstxt/v1) contract.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+It's built into `pocketone` and on in every app: a member of the [standard set](https://pocketone.dev/docs/extensions/standard), so a Go build
+made with `standard.New()` has it too. On its own:
+
+```go
+extkit.Setup(app, []extkit.Extension{llmstxt.New()}, nil, nil)
+```
+
+The module is `pocketone.dev/ext/llms-txt`.
+
+## Configure
+
+**Settings → Extensions → llms.txt** has one field, the **preamble**: Markdown placed after the `# <app name>`
+heading and before the sections. Start it with your own `# ` heading to replace the app name (the name comes from
+**Settings → Application → Application name**). It's kept in the [key-value store](https://pocketone.dev/docs/extensions/kv) as `_llms-txt/settings`, so it rides
+along in backups. The usual shape is a one-line summary as a quote, then a paragraph:
+
+```markdown
+> Acme Notes: shared notes for small teams.
+
+Notes belong to workspaces; every note has an owner and a list of editors.
+```
+
+To turn the file off on a single app, in `pocketone.yaml`:
+
+```yaml
+llms-txt:
+  enabled: false
+```
+
+On a multisite host that doesn't reach the instances: an instance sets `extensions.llms-txt.enabled: false` (or
+pocker's `isolate_config` does, for every instance).
+
+To change what extensions add, write your own `llms.txt` instead: it replaces the whole generated file.
+
+## Use
+
+Open `https://<your app>/llms.txt`. With nothing else set up it reads:
+
+```markdown
+# Acme Notes
+
+## MCP
+
+This app has an MCP server. Connect an MCP client (Claude, Claude Code, Cursor, ...) to:
+
+    https://notes.example.com/mcp
+
+- Sign in: OAuth 2.1 with dynamic client registration. ...
+- Metadata: https://notes.example.com/.well-known/oauth-protected-resource/mcp
+- ...
+```
+
+### Add sections from pb_hooks
+
+```js
+// pb_hooks/llms.pb.js
+$llmsTxt.add("Docs", "- [API guide](https://notes.example.com/docs/api): every endpoint, with examples")
+
+// built on each request: query anything, return "" to leave it out
+$llmsTxt.add("Public workspaces", (req) => {
+  const rows = $app.findRecordsByFilter("workspaces", "public = true", "name", 20, 0)
+  return rows.map((w) => `- [${w.get("name")}](${req.origin}/w/${w.id})`).join("\n")
+})
+```
+
+`add(heading, content)` takes Markdown, or a function that builds it per request. The function gets
+`{ origin, path }` (the address the request reached, for absolute links) and may be `async`. One that throws leaves
+its own section out and logs the error; the rest of the file still answers. A hooks reload starts over with the
+sections your files add again, so they never pile up.
+
+Headings appear in the order first added: Go extensions' sections first, then `pb_hooks`'. `Optional` keeps its
+llms.txt meaning: agents short on room may skip it.
+
+The file is served as `text/plain` with a five-minute `Cache-Control`, for `GET` and `HEAD` only.
+
+## Commands and APIs
+
+Generated from the `pocketone` binary and the contracts this extension provides.
+
+### JavaScript API
+
+What it adds to `pb_hooks` and page code: [llms.txt JavaScript API](https://pocketone.dev/docs/reference/javascript/llms-txt).
+
+## Integrations
+
+### Works with
+
+| Extension | How they fit |
+|---|---|
+| [MCP](https://pocketone.dev/docs/extensions/mcp) | Adds `## MCP`: the `/mcp` URL, how to sign in, the protected resource metadata and a docs link. Never the tool list, which depends on who signs in. |
+| [Pages](https://pocketone.dev/docs/extensions/pages) | Adds `## Pages`: every page with its title, private paths and pages with `llms: false` left out (`llmsTxt: false` in `+config` drops it). A `pb_pages/llms.txt` (or a route there) answers instead of the generated file: this extension's middleware runs just inside Pages' and only fills a 404. A Pages `+404` page never replaces the generated file. |
+| [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | Private paths (robotstxt/v1) are left out of Pages' section. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the preamble form (settings/v1). |
+| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Keeps the preamble (kv/v1, the private name `_llms-txt/settings`). |
+| [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/llms.txt` with its own name, preamble, sections and URLs, and its own `pb_public` or `pb_pages` file wins. `extensions.llms-txt.enabled: false` turns it off for an instance. |
+
+### Add a section from Go
+
+Any extension adds a section through the contract, in `Register` or later, whoever provides it:
+
+```go
+llmstxtv1.Add(app, llmstxtv1.Section{Heading: "Docs", Content: "- [API guide](https://example.com/docs/api)", Source: Name})
+
+llmstxtv1.Add(app, llmstxtv1.Section{Heading: "Status", Source: Name, Render: func(e *core.RequestEvent) (string, error) {
+	return "- Open since " + openedAt(e.App), nil // "" leaves it out
+}})
+```
+
+Declare `WorksWith: extkit.IDs("llmstxt/v1")`. `extkit.Origin(e)` is the request's `scheme://host` for absolute
+links, if your section needs one and has no URL setting of its own.
+
+### Replace it
+
+Another extension can provide `llmstxt/v1` and serve the file its own way from `llmstxtv1.Sections(app)`. This one
+then steps aside: it serves nothing.
+
+## Example
+
+The example app answers `/llms.txt` with its name and one section it adds itself.
+
+```go
+// Command example is a PocketBase app with a generated /llms.txt: the app's name, then a section the app adds itself.
+// Run `go run . serve` and open http://127.0.0.1:8090/llms.txt. Put an llms.txt in pb_public and it answers instead.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+
+	llmstxtv1 "pocketone.dev/ext/contracts/llmstxt/v1"
+	"pocketone.dev/ext/extkit"
+	llmstxt "pocketone.dev/ext/llms-txt"
+)
+
+func main() {
+	app := pocketbase.New()
+	if _, err := extkit.Setup(app, []extkit.Extension{llmstxt.New()}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	llmstxtv1.Add(app, llmstxtv1.Section{Heading: "Docs", Content: "- [API](https://pocketbase.io/docs/api-records/): the records API", Source: "example"})
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## Root path
+
+`/llms.txt` is the one path outside `/api/_c/` an extension serves besides `/.well-known/*` and `/mcp`, because a
+convention outside PocketOne fixes it. It's also the only one an app can replace: the extension answers only what
+the app left as a 404.
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/extensions/mcp
 
 # MCP
@@ -18752,14 +19638,34 @@ Tools that `pb_hooks` declare before MCP registers wait for it. The module is `p
 
 ## Configure
 
-There is no `pocketone.yaml` section, flag, environment variable or settings screen for MCP. In `pocketone` it serves
-`/mcp` with every built-in tool, and:
+In `pocketone` MCP serves `/mcp` with every built-in tool, and:
 - anyone who can sign in through [the OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth) can connect: superusers and app users of
   any auth collection, each with their own rights;
 - an agent's connection doesn't expire; it lasts until you revoke it;
 - the server's name for clients comes from **Settings → Application → Application name**.
 
-A Go build can change the path, the tools, the caps and the sign-in (see [Go config](#go-config)).
+- agents browsing the site find it through the app's [`/llms.txt`](https://pocketone.dev/docs/extensions/llms-txt), where MCP adds a section.
+
+To turn MCP off on a single app, in `pocketone.yaml`:
+
+```yaml
+mcp:
+  enabled: false
+```
+
+On a multisite host that doesn't reach the instances: an instance sets `extensions.mcp.enabled: false` (or pocker's
+`isolate_config` does, for every instance). A Go build can change the tools, the caps and the sign-in (see
+[Go config](#go-config)).
+
+### llms.txt
+
+MCP clients find sign-in through `/mcp` and its `/.well-known` metadata, but an agent that only browses the site has
+no way to know `/mcp` exists. So MCP adds an `## MCP` section to the app's [`/llms.txt`](https://pocketone.dev/docs/extensions/llms-txt)
+(llmstxt/v1): the `/mcp` URL (built like the OAuth resource URL: `Config.PublicURL`, else the request's host), how to
+sign in (OAuth, or a pasted PocketBase token without the OAuth server), the protected resource metadata, and a link to
+the [MCP walkthrough](https://pocketone.dev/docs/mcp). It never lists tools, which depend on who signs in, or
+`Config.Instructions`, which are meant for a connected agent. The section is left out when another `mcp/v1` provider
+serves `/mcp`. To change it or leave it out, write your own `llms.txt` ([llms.txt](https://pocketone.dev/docs/extensions/llms-txt#configure)).
 
 ### Scopes
 
@@ -18909,12 +19815,14 @@ What it adds to `pb_hooks` and page code: [MCP JavaScript API](https://pocketone
 | [OAuth](https://pocketone.dev/docs/extensions/api-tokens/oauth) (in Tokens) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
 | [Tokens](https://pocketone.dev/docs/extensions/api-tokens) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings → API tokens. |
 | Your token scopes | On a full-access connection a tool call holds every scope you registered (except ones its collection can't hold): `$apiTokens.requireScope` guards pass, and `@request.headers.x_token_scope_<name>` is `"1"` in collection rules. On a connection limited to scopes it holds only those, and requests they don't cover are refused (see [Scopes](#scopes)). |
+| [llms.txt](https://pocketone.dev/docs/extensions/llms-txt) | MCP adds `## MCP` to the app's `/llms.txt` (llmstxt/v1), so agents browsing the site find `/mcp`. |
+| [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | MCP adds `Disallow: /mcp` to the app's `/robots.txt` (robotstxt/v1): crawlers have nothing to index there. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | A `pb_pages` endpoint (a `.ts` file with no template) is a REST endpoint like any other; declare its tool with `$mcp.addEndpoint`. |
 | [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect) | `pb_download_file` follows its one redirect to storage. |
 | JS hooks | `$mcp` in `pb_hooks` (above). |
 
 On a [multisite host](https://pocketone.dev/docs/extensions/multisite), every instance that runs PocketOne has MCP from the standard set, with
-its own tokens, OAuth sign-in and `/mcp`; with Pocker, an instance turns it off with `extensions.mcp.enabled: false`.
+its own tokens, OAuth sign-in, `/mcp` and its `/llms.txt` section; with Pocker, an instance turns it off with `extensions.mcp.enabled: false`.
 
 ### Tools from Go
 
@@ -19872,6 +20780,8 @@ module.exports = {
 |---|---|---|
 | `plugins` | `[]` | Module names, built-in names (`auth`, `realtime`), or custom plugin factories such as add-ons (9). Templates and Markdown are always on. |
 | `debug` | `false` | Detailed error pages and `ctx.log.debug` output even outside dev mode. |
+| `private` | `[]` | Path prefixes kept out of search (7.1): `['/account', '/admin/']`. Must be an array of strings. |
+| `llmsTxt` | `true` | `false` leaves the `## Pages` section out of `/llms.txt` (7.1). Must be a boolean. |
 
 A string in `plugins` is a module name, required from `+config.js` (1): a `_private/` file (`'datastar'` finds
 `_private/datastar.js`), a package in `node_modules` (`'my-plugin'`) or a path (`'./plugins/my-plugin.js'`). Its export, or its `default` export, must be a
@@ -19883,6 +20793,25 @@ the built-in.
 `+config.js` runs on each page request, so these aren't caught at startup: unknown keys, names that are neither a
 module nor a built-in, or a plugin listed twice make every page answer with an error (a 500; dev mode shows the
 reason on the page), and the reason goes to the log.
+
+### 7.1 Search engines and agents
+
+Pages tells the app's crawler files about its pages, read outside any request (each module loads into the same
+per-VM cache a page request uses) and rebuilt when `pb_pages` changes:
+
+- **sitemap.xml** (sitemapxml/v1). Every page route (not endpoints, not routes whose content type isn't HTML) is
+  listed, with front matter `updated` as its `lastmod`. A `[param]` route is listed only through its `.ts` code's
+  `sitemap` export: a function, called with `{ app, origin }` (may be `async`), returning `{ params, lastmod? }`
+  objects (filled into the route's segments, URL-escaped) or plain paths.
+- **llms.txt** (llmstxt/v1). A `## Pages` section: `- [Title](url)` per static page. The title is front matter
+  `title`, else the first `# ` heading (Markdown) or the `<title>` or `<h1>` text when it's plain (no `<%`, no
+  braces), else the path.
+- **robots.txt** (robotstxt/v1). Every `private` prefix is a private path: `Disallow`, `X-Robots-Tag: noindex`, and
+  left out of the sitemap and llms.txt (as are private paths from Settings and `pb_hooks`).
+
+A page opts out with Markdown front matter `sitemap: false` / `llms: false`, or the same names exported from its `.ts`
+code (`export const sitemap = false`). `llmsTxt: false` in `+config.js` drops the whole section. A `sitemap`
+function that throws or returns something else leaves its URLs out and logs why.
 
 ## 8. Errors
 
@@ -20554,6 +21483,189 @@ MIT
 
 ---
 
+Source: https://pocketone.dev/docs/extensions/robots-txt
+
+# robots.txt
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+> Walkthrough for app owners: [robots.txt](https://pocketone.dev/docs/robots-txt). This page is the technical reference.
+
+Crawlers read [`/robots.txt`](https://www.rfc-editor.org/rfc/rfc9309) before anything else to learn what they may
+fetch. This extension answers it when your app has no `robots.txt` of its own. Out of the box it closes only the
+dashboard:
+
+```
+User-agent: *
+Disallow: /_/
+Disallow: /mcp
+
+Sitemap: https://notes.example.com/sitemap.xml
+```
+
+`/mcp` comes from [MCP](https://pocketone.dev/docs/extensions/mcp), the `Sitemap` line from [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml) when the
+app has pages to list. Everything else is open, AI training crawlers included, until you say otherwise.
+
+- **Your own file always wins.** Put `robots.txt` in `pb_public` or `pb_pages` (or serve the path from a route) and
+  that answers instead, whole.
+- **Private paths.** A prefix marked private gets a `Disallow` line, is left out of the sitemap and llms.txt, and every
+  response under it carries `X-Robots-Tag: noindex, nofollow`, which keeps it out of search even when it's linked from
+  elsewhere.
+- **Staging and dev apps stay out of search.** In dev mode (`--dev`), or with **Keep this app out of search results**
+  on, every response says `noindex` and the sitemap is empty. robots.txt itself stays open, so crawlers can see the
+  header and drop pages they already have.
+- **It's public, and it's a request.** Anyone can read it, and only polite crawlers follow it. It protects nothing:
+  use API rules for that.
+
+It provides the [robotstxt/v1](https://pocketone.dev/docs/contracts/robotstxt/v1) contract.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+It's built into `pocketone` and on in every app: a member of the [standard set](https://pocketone.dev/docs/extensions/standard), so a Go build
+made with `standard.New()` has it too. On its own:
+
+```go
+extkit.Setup(app, []extkit.Extension{robotstxt.New()}, nil, nil)
+```
+
+The module is `pocketone.dev/ext/robots-txt`.
+
+## Configure
+
+**Settings → Extensions → robots.txt**:
+
+| Field | What it does |
+|---|---|
+| **Keep this app out of search results** | Every response says `X-Robots-Tag: noindex, nofollow` and the sitemap is empty. For staging and preview apps. Dev mode always does this. |
+| **Block AI training crawlers** | Adds a group closing the app to crawlers that collect pages to train AI models: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent. Assistants fetching a page because someone asked are still let in. |
+| **Private paths** | One prefix per line (`/account`): `Disallow`, left out of the sitemap and llms.txt, `noindex`. |
+| **Extra disallow** | One prefix per line crawlers shouldn't fetch. Unlike private paths, a page there may still show up in search if it's linked from elsewhere. |
+
+They're kept in the [key-value store](https://pocketone.dev/docs/extensions/kv) as `_robots-txt/settings`, so they ride along in backups.
+When the app serves its own `robots.txt`, the form says so: the fields then only change the `noindex` header and
+what the sitemap and llms.txt leave out.
+
+To turn the extension off on a single app, in `pocketone.yaml`:
+
+```yaml
+robots-txt:
+  enabled: false
+```
+
+On a multisite host that doesn't reach the instances: an instance sets `extensions.robots-txt.enabled: false` (or
+pocker's `isolate_config` does, for every instance).
+
+## Use
+
+Open `https://<your app>/robots.txt`.
+
+### Add rules from pb_hooks
+
+```js
+// pb_hooks/robots.pb.js
+$robotsTxt.add({ disallow: "/search" })
+$robotsTxt.add({ userAgent: "Bingbot", allow: "/api/files/" })
+$robotsTxt.add({ sitemap: "/feeds/sitemap.xml" }) // a path becomes https://<your app>/feeds/sitemap.xml
+$robotsTxt.private("/account")
+```
+
+`add` takes one of `disallow`, `allow` or `sitemap`, and an optional `userAgent` (default `*`); unknown keys throw.
+`private(prefix)` marks a prefix private. A hooks reload starts over with what your files add again, so rules never
+pile up.
+
+Pages adds its own: every prefix in `pb_pages/+config.js`'s `private: [...]` is private.
+
+### What the file looks like
+
+Rules are grouped by user agent, `*` first, then the others in the order first added, then the AI training group,
+then every `Sitemap` line. A group with nothing closed says `Disallow:` (empty), which RFC 9309 reads as "everything
+is open". Duplicate lines are dropped.
+
+It's served as `text/plain` with a five-minute `Cache-Control`, for `GET` and `HEAD` only.
+
+## Commands and APIs
+
+Generated from the `pocketone` binary and the contracts this extension provides.
+
+### JavaScript API
+
+What it adds to `pb_hooks` and page code: [robots.txt JavaScript API](https://pocketone.dev/docs/reference/javascript/robots-txt).
+
+## Integrations
+
+### Works with
+
+| Extension | How they fit |
+|---|---|
+| [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml) | Adds the `Sitemap:` line when there's a sitemap to read. The sitemap leaves out private paths, and is empty when the app isn't indexable. |
+| [llms.txt](https://pocketone.dev/docs/extensions/llms-txt) | Pages' `## Pages` section leaves out private paths. |
+| [Pages](https://pocketone.dev/docs/extensions/pages) | `+config.js` `private: ["/account"]` makes those prefixes private. A `pb_pages/robots.txt` answers instead of the generated file: this extension's middleware runs just inside Pages' and only fills a 404. |
+| [MCP](https://pocketone.dev/docs/extensions/mcp) | Adds `Disallow: /mcp`. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the form (settings/v1). |
+| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Keeps the settings (kv/v1, the private name `_robots-txt/settings`). |
+| [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/robots.txt` with its own rules and URLs. |
+
+### Add a rule from Go
+
+```go
+robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: "/drafts", Source: Name})
+robotstxtv1.Private(app, "/account", Name)
+```
+
+Declare `WorksWith: extkit.IDs("robotstxt/v1")`. Rules that change at run time come from
+`robotstxtv1.AddFunc(app, func(core.App) []robotstxtv1.Rule)`, called on every read.
+
+### Replace it
+
+Another extension can provide `robotstxt/v1` and serve the file its own way from `robotstxtv1.Rules(app)`. This one
+then steps aside: no file, no `noindex` header.
+
+## Example
+
+The example app answers `/robots.txt` with the default rules plus one of its own, and marks `/account` private.
+
+```go
+// Command example is a PocketBase app with a generated /robots.txt: the dashboard closed, plus a rule and a private
+// path the app adds itself. Run `go run . serve` and open http://127.0.0.1:8090/robots.txt.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+
+	robotstxtv1 "pocketone.dev/ext/contracts/robotstxt/v1"
+	"pocketone.dev/ext/extkit"
+	robotstxt "pocketone.dev/ext/robots-txt"
+)
+
+func main() {
+	app := pocketbase.New()
+	if _, err := extkit.Setup(app, []extkit.Extension{robotstxt.New()}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: "/search", Source: "example"})
+	robotstxtv1.Private(app, "/account", "example")
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## Root path
+
+`/robots.txt` is fixed by RFC 9309, so it sits at the root beside `/llms.txt` and `/sitemap.xml`. Like them, an app
+replaces it with a file of its own: the extension answers only what the app left as a 404.
+
+## License
+
+MIT
+
+
+---
+
 Source: https://pocketone.dev/docs/extensions/s3-fallback
 
 # S3 Fallback
@@ -20995,6 +22107,183 @@ func main() {
 	}
 }
 ```
+
+## License
+
+MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/sitemap-xml
+
+# sitemap.xml
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+> Walkthrough for app owners: [sitemap.xml](https://pocketone.dev/docs/sitemap-xml). This page is the technical reference.
+
+Search engines read [`/sitemap.xml`](https://www.sitemaps.org/protocol.html) to find a site's pages. This extension
+answers it when your app has no `sitemap.xml` of its own, from every source that knows a URL:
+
+- **Pages.** Every page in `pb_pages`, and what a `[param]` route's `sitemap` export lists (see
+  [Pages](https://pocketone.dev/docs/extensions/pages)).
+- **pb_public.** Every `.html` file (`index.html` as its folder, `/docs/`), skipping names starting with `.` or `_`
+  and `404.html`.
+- **Settings.** Extra URLs you list.
+- **Extensions and pb_hooks.** `$sitemapXml.add(...)` and `sitemapxmlv1.Add`.
+
+Private paths ([robots.txt](https://pocketone.dev/docs/extensions/robots-txt)) are left out of all of them, duplicates are dropped, and when
+the app isn't indexable (dev mode, or **Keep this app out of search results**) the sitemap is empty. An empty sitemap
+answers 404 and robots.txt doesn't point at it.
+
+- **Your own file always wins.** Put `sitemap.xml` in `pb_public` or `pb_pages` (or serve the path from a route) and
+  that answers instead, whole.
+- **Big sites.** Past 50,000 URLs `/sitemap.xml` becomes a sitemap index over `/sitemap-1.xml`, `/sitemap-2.xml`, ...
+
+It provides the [sitemapxml/v1](https://pocketone.dev/docs/contracts/sitemapxml/v1) contract.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+It's built into `pocketone` and on in every app: a member of the [standard set](https://pocketone.dev/docs/extensions/standard), so a Go build
+made with `standard.New()` has it too. On its own:
+
+```go
+extkit.Setup(app, []extkit.Extension{sitemapxml.New(sitemapxml.Config{})}, nil, nil)
+```
+
+`Config.PublicDir` is the static files folder it lists (default: `pb_public` next to `pb_data`). The module is
+`pocketone.dev/ext/sitemap-xml`.
+
+## Configure
+
+**Settings → Extensions → sitemap.xml**:
+
+| Field | What it does |
+|---|---|
+| **Leave out pb_public's HTML files** | Lists no `pb_public` file. |
+| **Extra URLs** | One per line: a path on this app (`/pricing`) or a full URL. |
+
+They're kept in the [key-value store](https://pocketone.dev/docs/extensions/kv) as `_sitemap-xml/settings`, so they ride along in backups.
+Pages, private paths and noindex are set where they live: in `pb_pages` and in **Settings → Extensions → robots.txt**.
+
+To turn the extension off on a single app, in `pocketone.yaml`:
+
+```yaml
+sitemap-xml:
+  enabled: false
+```
+
+On a multisite host that doesn't reach the instances: an instance sets `extensions.sitemap-xml.enabled: false`.
+
+## Use
+
+Open `https://<your app>/sitemap.xml`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://notes.example.com/</loc></url>
+  <url><loc>https://notes.example.com/about</loc><lastmod>2026-11-30</lastmod></url>
+</urlset>
+```
+
+### Add URLs from pb_hooks
+
+```js
+// pb_hooks/sitemap.pb.js
+$sitemapXml.add("/pricing")
+$sitemapXml.add(["/about", { path: "/changelog", lastmod: "2026-12-01" }])
+
+// run each time the sitemap is built: query anything
+$sitemapXml.add((req) => {
+  const posts = $app.findRecordsByFilter("posts", "published = true", "-updated", 0, 0)
+  return posts.map((p) => ({ path: `/blog/${p.get("slug")}`, lastmod: p.get("updated") }))
+})
+```
+
+An entry is a path, a full URL, or `{ path, lastmod }`. A function gets `{ origin }` and may be `async`; one that
+throws is left out and logged, and the rest of the sitemap still answers. A hooks reload starts over with what your
+files add again.
+
+The URL list is reused for a minute, since sources may query the database or run page code. The file is served as
+`application/xml` with a five-minute `Cache-Control`, for `GET` and `HEAD` only.
+
+## Commands and APIs
+
+Generated from the `pocketone` binary and the contracts this extension provides.
+
+### JavaScript API
+
+What it adds to `pb_hooks` and page code: [sitemap.xml JavaScript API](https://pocketone.dev/docs/reference/javascript/sitemap-xml).
+
+## Integrations
+
+### Works with
+
+| Extension | How they fit |
+|---|---|
+| [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | Private paths are left out; the sitemap is empty when the app isn't indexable; robots.txt points at the sitemap when there's one to read. |
+| [Pages](https://pocketone.dev/docs/extensions/pages) | Lists every page; `sitemap: false` (front matter or a `.ts` export) leaves one out; a `[param]` route's `sitemap` function lists its URLs. A `pb_pages/sitemap.xml` answers instead of the generated file. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | Shows the form (settings/v1). |
+| [Key-Value Store](https://pocketone.dev/docs/extensions/kv) | Keeps the settings (kv/v1, the private name `_sitemap-xml/settings`). |
+| [Multisite](https://pocketone.dev/docs/extensions/multisite) | Every instance answers its own `/sitemap.xml` with its own pages and URLs. |
+
+### Add URLs from Go
+
+```go
+sitemapxmlv1.Add(app, sitemapxmlv1.Source{Name: Name, Entries: func(e *core.RequestEvent) ([]sitemapxmlv1.Entry, error) {
+	return []sitemapxmlv1.Entry{{Path: "/pricing"}}, nil
+}})
+```
+
+Declare `WorksWith: extkit.IDs("sitemapxml/v1")`.
+
+### Replace it
+
+Another extension can provide `sitemapxml/v1` and serve the file its own way from `sitemapxmlv1.Sources(app)`. This
+one then steps aside.
+
+## Example
+
+The example app answers `/sitemap.xml` with its `pb_public` HTML files and two URLs it adds itself.
+
+```go
+// Command example is a PocketBase app with a generated /sitemap.xml: pb_public's HTML files plus URLs the app adds
+// itself. Run `go run . serve` and open http://127.0.0.1:8090/sitemap.xml.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	sitemapxmlv1 "pocketone.dev/ext/contracts/sitemapxml/v1"
+	"pocketone.dev/ext/extkit"
+	sitemapxml "pocketone.dev/ext/sitemap-xml"
+)
+
+func main() {
+	app := pocketbase.New()
+	if _, err := extkit.Setup(app, []extkit.Extension{sitemapxml.New(sitemapxml.Config{})}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	sitemapxmlv1.Add(app, sitemapxmlv1.Source{Name: "example", Entries: func(*core.RequestEvent) ([]sitemapxmlv1.Entry, error) {
+		return []sitemapxmlv1.Entry{{Path: "/"}, {Path: "/pricing"}}, nil
+	}})
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## Root path
+
+`/sitemap.xml` (and its parts, `/sitemap-N.xml`) sit at the root by convention, beside `/robots.txt` and `/llms.txt`.
+Like them, an app replaces them with files of its own: the extension answers only what the app left as a 404.
 
 ## License
 
@@ -25460,7 +26749,7 @@ Source: https://pocketone.dev/docs/extensions/standard
 Version 0.1.3 · Owners: [@benallfree](https://github.com/benallfree)
 
 The extensions every PocketOne app has: settings, page templates, a cache, API tokens (with the OAuth server), remotes (remote/v1), MCP,
-Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, backups, bulk mail, deploy, WASM modules called from pb_hooks, dashboard cache headers (UI Cache), and a key-value store ($kv). Every
+a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, backups, bulk mail, deploy, WASM modules called from pb_hooks, dashboard cache headers (UI Cache), and a key-value store ($kv). Every
 app uses it, standalone or an instance on a multisite host, so an app never misses one because its host forgot to
 list it. Members can be reconfigured or turned off per app, never removed.
 
@@ -25480,7 +26769,7 @@ app := set.NewApp(pocketbase.Config{}, jsvm.Config{HooksDir: "pb_hooks"})
 app.Start()
 ```
 
-`NewApp` registers the members, loads `pb_hooks` with their JS APIs (`$mcp`, `$apiTokens`, `$bulkmail`, `$wasm`, `$llm`) and resolves
+`NewApp` registers the members, loads `pb_hooks` with their JS APIs (`$mcp`, `$llmsTxt`, `$apiTokens`, `$bulkmail`, `$wasm`, `$llm`) and resolves
 their contracts. On an app you built yourself, call `set.Register(app, jsvmConfig)` instead.
 
 To build the app from `pocketone.yaml`'s `app` section (data folder, dev mode, hooks and migrations folders, JS engine
@@ -25574,6 +26863,14 @@ Turns the llm-search extension off on a single app (`enabled: false`). On a mult
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
 
+#### `llms-txt:`
+
+Turns the llms-txt extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.llms-txt`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
 #### `mcp:`
 
 Turns the mcp extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.mcp`.
@@ -25602,9 +26899,25 @@ Turns the remotes extension off on a single app (`enabled: false`). On a multisi
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
 
+#### `robots-txt:`
+
+Turns the robots-txt extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.robots-txt`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
 #### `settings:`
 
 Turns the settings extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.settings`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+#### `sitemap-xml:`
+
+Turns the sitemap-xml extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.sitemap-xml`.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -25639,7 +26952,7 @@ Turns the wasm extension off on a single app (`enabled: false`). On a multisite 
 Each app logs what it got when it starts:
 
 ```
-standard: on: settings, templates, cache, api-tokens, remotes, mcp, pages, storage, s3redirect, pitr, backups, bulkmail, deploy, wasm, uicache, kv, llm, llm-chat
+standard: on: settings, templates, cache, api-tokens, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, pitr, backups, bulkmail, deploy, wasm, uicache, kv, llm, llm-chat
 standard: api-tokens/v1 ← api-tokens
 ```
 
@@ -34584,6 +35897,90 @@ Video makes videos.
 
 ---
 
+Source: https://pocketone.dev/docs/reference/go/llmstxt/v1
+
+# llmstxtv1
+
+```go
+import llmstxtv1 "pocketone.dev/ext/contracts/llmstxt/v1"
+```
+
+Package llmstxtv1 is the llmstxt/v1 contract: the app's /llms.txt (llmstxt.org), the Markdown file agents read to learn what a site is and where to go. Extensions and the app's own pb\_hooks add sections with [Add](#add); the provider builds the file from the app's name, its admins' preamble and every section, and serves it when the app has no llms.txt of its own.
+
+Source: [`ext/contracts/llmstxt/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/llmstxt/v1).
+
+## Constants
+
+<a id="path"></a>
+
+```go
+const Path = "/llms.txt"
+```
+
+Path is where the file is served.
+
+## Variables
+
+<a id="contract"></a>
+
+```go
+var Contract = extkit.NewContract[Builder]("llmstxt/v1", extkit.One)
+```
+
+Contract is llmstxt/v1.
+
+## Functions
+
+### Add
+
+```go
+func Add(app core.App, s Section)
+```
+
+Add adds a section to app's llms.txt. Call it any time (in Register, from pb\_hooks), whoever provides the contract.
+
+## Types
+
+### Builder
+
+```go
+type Builder interface {
+	// Build returns the whole file for the request (absolute links use its origin).
+	Build(e *core.RequestEvent) (string, error)
+}
+```
+
+Builder builds the app's llms.txt.
+
+### Section
+
+```go
+type Section struct {
+	// Heading is the section's `##` heading, without the hashes.
+	Heading string
+	// Content is Markdown under the heading. Render, when set, replaces it.
+	Content string
+	// Render builds the content per request (dynamic sections). Return "" to leave this contribution out. An error
+	// leaves it out too; the provider logs it and serves the rest.
+	Render func(e *core.RequestEvent) (string, error)
+	// Source names who added it (an extension, "pb_hooks"), for the error log.
+	Source string
+}
+```
+
+Section is one contribution. Contributions with the same Heading merge under one \`## Heading\`, in the order they were added; headings appear in the order first added. "Optional" keeps its llms.txt meaning: agents may skip it.
+
+### Sections
+
+```go
+func Sections(app core.App) []Section
+```
+
+Sections are the contributions, in the order added (for providers).
+
+
+---
+
 Source: https://pocketone.dev/docs/reference/go/mail/fallback/v1
 
 # fallbackv1
@@ -37080,6 +38477,155 @@ Window is a span of time any moment of which can be restored.
 
 ---
 
+Source: https://pocketone.dev/docs/reference/go/robotstxt/v1
+
+# robotstxtv1
+
+```go
+import robotstxtv1 "pocketone.dev/ext/contracts/robotstxt/v1"
+```
+
+Package robotstxtv1 is the robotstxt/v1 contract: the app's /robots.txt, the file crawlers read before anything else (RFC 9309). Extensions and the app's own pb\_hooks add rules with [Add](#add), [AddFunc](#addfunc) and [Private](#private); the provider builds the file from them and serves it when the app has no robots.txt of its own.
+
+Private paths are the contract's other half: a private prefix gets a Disallow line, is left out of the app's sitemap and llms.txt, and every response under it carries X-Robots-Tag: noindex. Other extensions read them with [PrivatePrefixes](#privateprefixes), with or without a provider.
+
+Source: [`ext/contracts/robotstxt/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/robotstxt/v1).
+
+## Constants
+
+<a id="path"></a>
+
+```go
+const Path = "/robots.txt"
+```
+
+Path is where the file is served.
+
+## Variables
+
+<a id="contract"></a>
+
+```go
+var Contract = extkit.NewContract[Builder]("robotstxt/v1", extkit.One)
+```
+
+Contract is robotstxt/v1.
+
+## Functions
+
+### Add
+
+```go
+func Add(app core.App, r Rule)
+```
+
+Add adds a rule to app's robots.txt. Call it any time (in Register, from pb\_hooks), whoever provides the contract.
+
+### AddFunc
+
+```go
+func AddFunc(app core.App, fn func(app core.App) []Rule)
+```
+
+AddFunc adds rules that change at run time (settings, a reloaded config). fn runs whenever the rules are read, which includes every request's private-path check, so it must be cheap: cache what it reads.
+
+### CleanPrefix
+
+```go
+func CleanPrefix(p string) string
+```
+
+CleanPrefix is a path prefix as robots.txt writes it: trimmed, with a leading slash; "" when there's nothing.
+
+### Indexable
+
+```go
+func Indexable(app core.App) bool
+```
+
+Indexable reports whether search engines may index the app: the provider's answer, or true without one.
+
+### IsPrivate
+
+```go
+func IsPrivate(app core.App, urlPath string) bool
+```
+
+IsPrivate reports whether urlPath is under one of the app's private prefixes.
+
+### Private
+
+```go
+func Private(app core.App, prefix, source string)
+```
+
+Private adds a private prefix: a Disallow line, left out of sitemaps and llms.txt, and X-Robots-Tag: noindex on every response under it. Anyone can read robots.txt, so a private prefix is public knowledge: it keeps pages out of search, it doesn't hide or protect them.
+
+### PrivatePrefixes
+
+```go
+func PrivatePrefixes(app core.App) []string
+```
+
+PrivatePrefixes are the app's private path prefixes, sorted, without duplicates.
+
+### Under
+
+```go
+func Under(urlPath string, prefixes []string) bool
+```
+
+Under reports whether urlPath is under one of prefixes: equal to it, or below it ("/account" covers "/account", "/account/" and "/account/x", not "/accounts").
+
+## Types
+
+### Builder
+
+```go
+type Builder interface {
+	// Build returns the whole file for the request (absolute Sitemap: lines use its origin).
+	Build(e *core.RequestEvent) (string, error)
+
+	// Indexable reports whether search engines may index the app at all. When false, every response carries
+	// X-Robots-Tag: noindex and the sitemap is empty (dev mode, a staging app).
+	Indexable() bool
+}
+```
+
+Builder builds the app's robots.txt.
+
+### Rule
+
+```go
+type Rule struct {
+	// UserAgent is the group the line goes in; "" is "*".
+	UserAgent string
+	// Allow and Disallow are path prefixes; set one.
+	Allow    string
+	Disallow string
+	// Private makes Disallow a private prefix (User-agent: * only): also left out of sitemaps and llms.txt, and
+	// served with X-Robots-Tag: noindex.
+	Private bool
+	// Sitemap is an extra Sitemap: line (absolute URL, or a path on this app).
+	Sitemap string
+	// Source names who added it (an extension, "pb_hooks", "settings"), for logs.
+	Source string
+}
+```
+
+Rule is one contribution: a line under its user agent's group, or a Sitemap: line.
+
+### Rules
+
+```go
+func Rules(app core.App) []Rule
+```
+
+Rules are every contribution, in the order added (for providers), the functions' after the fixed ones.
+
+
+---
+
 Source: https://pocketone.dev/docs/reference/go/runtime/v1
 
 # runtimev1
@@ -37237,12 +38783,13 @@ Source: [`ext/contracts/settings/v1`](https://github.com/pocketonehq/pocketone/t
 
 ## Constants
 
-<a id="fieldtext"></a><a id="fieldsecret"></a><a id="fieldbool"></a><a id="fieldnumber"></a><a id="fieldselect"></a><a id="fieldurl"></a><a id="fieldreadonly"></a>
+<a id="fieldtext"></a><a id="fieldtextarea"></a><a id="fieldsecret"></a><a id="fieldbool"></a><a id="fieldnumber"></a><a id="fieldselect"></a><a id="fieldurl"></a><a id="fieldreadonly"></a>
 
 ```go
 const (
 	FieldText     = "text"
-	FieldSecret   = "secret" // Get returns it empty, with "<key>Set": true when one is saved; saving it empty keeps it
+	FieldTextarea = "textarea" // several lines of text (Markdown, say); dashboards without it show a one-line input
+	FieldSecret   = "secret"   // Get returns it empty, with "<key>Set": true when one is saved; saving it empty keeps it
 	FieldBool     = "bool"
 	FieldNumber   = "number"
 	FieldSelect   = "select"
@@ -37620,6 +39167,102 @@ type Values struct {
 ```
 
 Values are one extension's settings, in its own shape.
+
+
+---
+
+Source: https://pocketone.dev/docs/reference/go/sitemapxml/v1
+
+# sitemapxmlv1
+
+```go
+import sitemapxmlv1 "pocketone.dev/ext/contracts/sitemapxml/v1"
+```
+
+Package sitemapxmlv1 is the sitemapxml/v1 contract: the app's /sitemap.xml (sitemaps.org), the list of pages the app wants search engines to find. Extensions and the app's own pb\_hooks add sources with [Add](#add); the provider builds the file from every source, leaves out private paths (robotstxt/v1), and serves it when the app has no sitemap.xml of its own.
+
+Source: [`ext/contracts/sitemapxml/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/sitemapxml/v1).
+
+## Constants
+
+<a id="path"></a>
+
+```go
+const Path = "/sitemap.xml"
+```
+
+Path is where the file is served.
+
+## Variables
+
+<a id="contract"></a>
+
+```go
+var Contract = extkit.NewContract[Builder]("sitemapxml/v1", extkit.One)
+```
+
+Contract is sitemapxml/v1.
+
+## Functions
+
+### Add
+
+```go
+func Add(app core.App, s Source)
+```
+
+Add adds a source to app's sitemap. Call it any time (in Register, from pb\_hooks), whoever provides the contract.
+
+## Types
+
+### Builder
+
+```go
+type Builder interface {
+	// Entries are the sitemap's URLs for the request, deduplicated, private paths left out.
+	Entries(e *core.RequestEvent) ([]Entry, error)
+
+	// Listed reports whether robots.txt should point crawlers at /sitemap.xml: it has entries, or the app serves its
+	// own sitemap.xml.
+	Listed(e *core.RequestEvent) bool
+}
+```
+
+Builder builds the app's sitemap.
+
+### Entry
+
+```go
+type Entry struct {
+	// Path is a path on this app ("/blog/hello"); Loc, an absolute URL, is used instead when set.
+	Path string
+	Loc  string
+	// LastMod is when the page last changed in a way that matters, if the source knows (zero: left out).
+	LastMod time.Time
+}
+```
+
+Entry is one URL.
+
+### Source
+
+```go
+type Source struct {
+	// Name names the source (an extension, "pb_hooks", "settings"), for logs.
+	Name    string
+	Entries func(e *core.RequestEvent) ([]Entry, error)
+}
+```
+
+Source lists URLs. Entries runs whenever the sitemap is built (cached briefly by the provider); an error leaves the source out and is logged, and the rest of the sitemap still answers.
+
+### Sources
+
+```go
+func Sources(app core.App) []Source
+```
+
+Sources are the sources, in the order added (for providers).
 
 
 ---
@@ -39689,6 +41332,16 @@ The exports of a route's `.ts` file: a page's code, or an endpoint (all optional
 | `put?` | `Handler` |  |
 | `patch?` | `Handler` |  |
 | `delete?` | `Handler` |  |
+| `sitemap?` | `false \| ((ctx: { app: any; origin: string }) => SitemapEntry[] \| Promise<SitemapEntry[]>)` | The sitemap: `false` leaves this page out; on a `[param]` route, a function returning the URLs to list, as `{ params, lastmod? }` objects or paths (it may query `app`). |
+| `llms?` | `false` | `false` leaves this page out of llms.txt's `## Pages` section. |
+
+### pages.SitemapEntry
+
+One URL a `[param]` route's `sitemap` function lists.
+
+```ts
+type pages.SitemapEntry = string | { params: { [name: string]: string | number }; lastmod?: string | Date };
+```
 
 ### pages.Middleware
 
@@ -39725,6 +41378,8 @@ The export of `+config.js`.
 |---|---|---|
 | `plugins?` | `(string \| PluginFactory \| ({ factory: PluginFactory } & { [option: string]: any }))[]` | Module names, built-in names (`auth`, `realtime`), factories, or `{ factory, ...options }`. |
 | `debug?` | `boolean` | Detailed error pages and `ctx.log.debug` output outside dev mode. |
+| `private?` | `string[]` | Path prefixes that need sign-in (`/account`): kept out of search, the sitemap and llms.txt. |
+| `llmsTxt?` | `boolean` | `false` leaves Pages' `## Pages` section out of llms.txt. |
 
 ### pages.Props
 
@@ -39969,6 +41624,129 @@ What $wasm.inspect.async gives: one call, with its log and its timings.
 | `error` | `{ code: WasmErrorCode; message: string; retryable: boolean } \| null` | Why the call failed, or null. |
 | `compileMs` | `number` |  |
 | `runMs` | `number` |  |
+
+
+---
+
+Source: https://pocketone.dev/docs/reference/javascript/llms-txt
+
+# llms.txt JavaScript API
+
+Everything the [llms.txt](https://pocketone.dev/docs/extensions/llms-txt) extension adds to `pb_hooks` and page code, generated from the TypeScript declarations it ships (your app's `types.d.ts` has the same, so your editor knows them). For how to use it, see its docs; for Go, the [Go API](https://pocketone.dev/docs/reference/go).
+
+## $llmsTxt
+
+The app's /llms.txt (ext/llms-txt). Sections with the same heading merge under one `## heading`, in the order
+added. Anyone can read the file: add nothing private.
+
+### $llmsTxt.add()
+
+```ts
+$llmsTxt.add(heading: string, content: string | ((req: llmsTxt.Request) => string | Promise<string>)): void
+```
+
+Adds a section. content is Markdown, or a function that builds it on each request (it may query $app; return ""
+to leave the section out). A function that throws leaves its section out and logs the error.
+
+| Parameter | Type | |
+|---|---|---|
+| `heading` | `string` |  |
+| `content` | `string \| ((req: llmsTxt.Request) => string \| Promise<string>)` |  |
+
+## Types
+
+### llmsTxt.Request
+
+The request for /llms.txt, for absolute links.
+
+| Member | Type | |
+|---|---|---|
+| `origin` | `string` | scheme://host the request reached the app at, e.g. "https://example.com". |
+| `path` | `string` | Always "/llms.txt". |
+
+
+---
+
+Source: https://pocketone.dev/docs/reference/javascript/robots-txt
+
+# robots.txt JavaScript API
+
+Everything the [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) extension adds to `pb_hooks` and page code, generated from the TypeScript declarations it ships (your app's `types.d.ts` has the same, so your editor knows them). For how to use it, see its docs; for Go, the [Go API](https://pocketone.dev/docs/reference/go).
+
+## $robotsTxt
+
+The app's /robots.txt (ext/robots-txt). Rules from every pb_hooks file and extension end up in one file. Anyone can
+read it: it keeps crawlers out, it doesn't protect anything.
+
+### $robotsTxt.add()
+
+```ts
+$robotsTxt.add(rule: { disallow?: string; allow?: string; userAgent?: string; sitemap?: string }): void
+```
+
+Adds a line: `disallow` or `allow` a path prefix for `userAgent` (default every crawler, `*`), or an extra
+`sitemap` URL (absolute, or a path on this app).
+
+| Parameter | Type | |
+|---|---|---|
+| `rule` | `{ disallow?: string; allow?: string; userAgent?: string; sitemap?: string }` |  |
+
+### $robotsTxt.private()
+
+```ts
+$robotsTxt.private(prefix: string): void
+```
+
+Makes a path prefix private: a Disallow line, left out of the sitemap and llms.txt, and every response under it
+sent with X-Robots-Tag: noindex.
+
+| Parameter | Type | |
+|---|---|---|
+| `prefix` | `string` |  |
+
+
+---
+
+Source: https://pocketone.dev/docs/reference/javascript/sitemap-xml
+
+# sitemap.xml JavaScript API
+
+Everything the [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml) extension adds to `pb_hooks` and page code, generated from the TypeScript declarations it ships (your app's `types.d.ts` has the same, so your editor knows them). For how to use it, see its docs; for Go, the [Go API](https://pocketone.dev/docs/reference/go).
+
+## $sitemapXml
+
+The app's /sitemap.xml (ext/sitemap-xml). Private paths (robots.txt) are left out of whatever you add.
+
+### $sitemapXml.add()
+
+```ts
+$sitemapXml.add(entries: sitemapXml.Entry | sitemapXml.Entry[] | ((req: sitemapXml.Request) => sitemapXml.Entry[] | Promise<sitemapXml.Entry[]>)): void
+```
+
+Adds URLs: an entry, an array of entries, or a function returning them, run when the sitemap is built (it may
+query $app). A function that throws is left out and logged.
+
+| Parameter | Type | |
+|---|---|---|
+| `entries` | `sitemapXml.Entry \| sitemapXml.Entry[] \| ((req: sitemapXml.Request) => sitemapXml.Entry[] \| Promise<sitemapXml.Entry[]>)` |  |
+
+## Types
+
+### sitemapXml.Entry
+
+A URL: a path on this app ("/blog/hello") or a full URL, with when it last changed if you know.
+
+```ts
+type sitemapXml.Entry = string | { path: string; lastmod?: string | Date };
+```
+
+### sitemapXml.Request
+
+What a source function receives.
+
+| Member | Type | |
+|---|---|---|
+| `origin` | `string` | scheme://host the request reached the app at, e.g. "https://example.com". |
 
 
 ---

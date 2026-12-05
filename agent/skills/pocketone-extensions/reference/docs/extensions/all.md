@@ -22,13 +22,16 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 | [LLM](https://pocketone.dev/docs/extensions/llm) | Cloud models for your app: text, pictures, speech, transcription, alignment, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API. |
 | [LLM Chat](https://pocketone.dev/docs/extensions/llm-chat) | Stored conversations with a language model: $llm.chat.open(id).sendAsync(text), with history and summaries. |
 | [LLM Search](https://pocketone.dev/docs/extensions/llm-search) | RAG and hybrid search: knowledge bases (buckets) of files, folders, zips, web pages, Git repositories and collections; $llm.search, and enrich to ground $llm calls in them. |
+| [llms.txt](https://pocketone.dev/docs/extensions/llms-txt) | A generated /llms.txt that tells AI agents what your app is and how to reach it: your preamble plus sections extensions and pb_hooks add. |
 | [MCP](https://pocketone.dev/docs/extensions/mcp) | An MCP endpoint at /mcp so agents can manage your app and call its tools. |
 | [Pages](https://pocketone.dev/docs/extensions/pages) | Server-rendered pages from a pb_pages folder. |
 | [PITR](https://pocketone.dev/docs/extensions/pitr) | Point-in-time restore of your database with Litestream. On by default. |
 | [Remotes](https://pocketone.dev/docs/extensions/remotes) | Named remotes and saved logins for the pocketone command. |
+| [robots.txt](https://pocketone.dev/docs/extensions/robots-txt) | A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks. |
 | [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback) | A default bucket for uploads and backups when an instance has no S3 of its own. |
 | [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect) | File downloads as short-lived signed S3 redirects. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | One API for the settings an app's admins change for its extensions. On by default. |
+| [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml) | A generated /sitemap.xml listing your app's pages for search engines: Pages' pages, pb_public's HTML files and URLs from Settings, extensions and pb_hooks. |
 | [Templates](https://pocketone.dev/docs/extensions/templates) | Theme an extension's own pages (the OAuth sign-in screens): eject its templates to pb_templates and edit them. |
 | [UI Cache](https://pocketone.dev/docs/extensions/uicache) | Dashboard cache headers that let updates through browsers and CDNs. On by default. |
 | [Upgrade](https://pocketone.dev/docs/extensions/upgrade) | pocketone upgrade to the latest release, keeping the old executable. |

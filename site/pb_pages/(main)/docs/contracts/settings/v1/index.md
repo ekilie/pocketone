@@ -37,7 +37,7 @@ settingsv1.Add(app, mySection{}) // Info, Get, Save; Test too if the settings ca
 
 and declares `WorksWith: extkit.IDs("settings/v1")`.
 
-Give the section's `Info` `Fields` (key, label, type `text`, `secret`, `bool`, `number`, `select`, `url` or
+Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. `Group` puts it on another
 extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it shows under
 Settings → Extensions. A section without fields brings its own UI.
@@ -118,10 +118,13 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [bulkmail](/docs/extensions/bulkmail) | works with |
 | [creem](/docs/extensions/creem) | works with |
 | [llm](/docs/extensions/llm) | works with |
+| [llms-txt](/docs/extensions/llms-txt) | works with |
 | [mailrelay](/docs/extensions/mailrelay) | works with |
 | [paddle](/docs/extensions/paddle) | works with |
 | [pitr](/docs/extensions/pitr) | works with |
+| [robots-txt](/docs/extensions/robots-txt) | works with |
 | [ses](/docs/extensions/ses) | works with |
+| [sitemap-xml](/docs/extensions/sitemap-xml) | works with |
 | [stripe](/docs/extensions/stripe) | works with |
 | [vacuum](/docs/extensions/vacuum) | works with |
 

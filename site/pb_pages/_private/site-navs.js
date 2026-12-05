@@ -65,6 +65,10 @@ module.exports = {
     "path": "/docs/ai",
     "nav": true
   },
+  "llms-txt": {
+    "path": "/docs/llms-txt",
+    "nav": false
+  },
   "mcp": {
     "path": "/docs/mcp",
     "nav": true
@@ -95,6 +99,14 @@ module.exports = {
   },
   "remotes": {
     "path": "/docs/remote",
+    "nav": false
+  },
+  "robots-txt": {
+    "path": "/docs/robots-txt",
+    "nav": false
+  },
+  "sitemap-xml": {
+    "path": "/docs/sitemap-xml",
     "nav": false
   },
   "starters": {

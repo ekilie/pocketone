@@ -222,6 +222,16 @@ The exports of a route's `.ts` file: a page's code, or an endpoint (all optional
 | `put?` | `Handler` |  |
 | `patch?` | `Handler` |  |
 | `delete?` | `Handler` |  |
+| `sitemap?` | `false \| ((ctx: { app: any; origin: string }) => SitemapEntry[] \| Promise<SitemapEntry[]>)` | The sitemap: `false` leaves this page out; on a `[param]` route, a function returning the URLs to list, as `{ params, lastmod? }` objects or paths (it may query `app`). |
+| `llms?` | `false` | `false` leaves this page out of llms.txt's `## Pages` section. |
+
+### pages.SitemapEntry
+
+One URL a `[param]` route's `sitemap` function lists.
+
+```ts
+type pages.SitemapEntry = string | { params: { [name: string]: string | number }; lastmod?: string | Date };
+```
 
 ### pages.Middleware
 
@@ -258,6 +268,8 @@ The export of `+config.js`.
 |---|---|---|
 | `plugins?` | `(string \| PluginFactory \| ({ factory: PluginFactory } & { [option: string]: any }))[]` | Module names, built-in names (`auth`, `realtime`), factories, or `{ factory, ...options }`. |
 | `debug?` | `boolean` | Detailed error pages and `ctx.log.debug` output outside dev mode. |
+| `private?` | `string[]` | Path prefixes that need sign-in (`/account`): kept out of search, the sitemap and llms.txt. |
+| `llmsTxt?` | `boolean` | `false` leaves Pages' `## Pages` section out of llms.txt. |
 
 ### pages.Props
 

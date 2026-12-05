@@ -66,4 +66,7 @@
 - [MCP](/docs/reference/javascript/mcp)
 - [Pages](/docs/reference/javascript/pages)
 - [WASM](/docs/reference/javascript/wasm)
+- [llms.txt](/docs/reference/javascript/llms-txt)
+- [robots.txt](/docs/reference/javascript/robots-txt)
+- [sitemap.xml](/docs/reference/javascript/sitemap-xml)
 - [Contract hooks](/docs/reference/javascript/contracts)

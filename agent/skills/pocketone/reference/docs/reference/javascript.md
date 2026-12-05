@@ -23,5 +23,8 @@ Each PocketOne extension adds to that: a global such as `$llm`, functions to bin
 | [MCP](https://pocketone.dev/docs/reference/javascript/mcp) | `mcp`, `$mcp` |
 | [Pages](https://pocketone.dev/docs/reference/javascript/pages) | `pages`, `JSX` |
 | [WASM](https://pocketone.dev/docs/reference/javascript/wasm) | `$wasm` |
+| [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt) | `llmsTxt`, `$llmsTxt` |
+| [robots.txt](https://pocketone.dev/docs/reference/javascript/robots-txt) | `$robotsTxt` |
+| [sitemap.xml](https://pocketone.dev/docs/reference/javascript/sitemap-xml) | `sitemapXml`, `$sitemapXml` |
 | [Contract hooks](https://pocketone.dev/docs/reference/javascript/contracts) | `contracts`, `onContracts`, `ContractError`, `contracts.bulkmail.v1`, `onBulkmailCount`, `onBulkmailStart`, `onBulkmailPause`, `onBulkmailResume`, and 91 more |
 

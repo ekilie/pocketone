@@ -37,6 +37,8 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## Websites
 
 - [Pages](https://pocketone.dev/docs/pages): No-build, server-rendered multi-page apps for PocketOne. Pages is built into the pocketone binary as the pages extension.
+- [robots.txt](https://pocketone.dev/docs/robots-txt): Tell crawlers what to skip with a generated /robots.txt, keep private pages and staging apps out of search, and choose whether AI training crawlers get in.
+- [sitemap.xml](https://pocketone.dev/docs/sitemap-xml): Help search engines find your pages with a generated /sitemap.xml built from your Pages, pb_public files and URLs you add.
 
 ## Email
 
@@ -50,6 +52,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 - [AI in your app](https://pocketone.dev/docs/ai): $llm gives your pages and Go code cloud models: text, pictures, speech, transcription, music, video and embeddings, from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API, on your own keys.
 - [MCP for AI agents](https://pocketone.dev/docs/mcp): Connect Claude or another MCP client to your app, sign in once, and let it work with your data and settings with exactly your rights.
+- [llms.txt](https://pocketone.dev/docs/llms-txt): Tell AI agents that visit your app what it is and how to reach it, with a generated /llms.txt you add to from Settings and pb_hooks.
 
 ## Deploy and run
 
@@ -68,6 +71,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [Use a custom domain](https://pocketone.dev/docs/guides/custom-domain-fly-cloudflare): Step-by-step process to configure DNS records, SSL certificates, and domain verification between Fly.io and Cloudflare. Includes specific settings for A/AAAA records, CNAME verification, and SSL/TLS encryption modes.
 - [Let users sign in with Google](https://pocketone.dev/docs/guides/google-oauth2): Set up Google OAuth2 sign-in for a PocketOne app with the auth plugin.
 - [Send email through Amazon SES](https://pocketone.dev/docs/guides/ses): Step-by-step configuration of AWS Simple Email Service (SES) with Google Suite, including DNS records, DKIM setup, SMTP credentials, and PocketBase integration for production email delivery.
+- [Search engines and AI agents](https://pocketone.dev/docs/guides/search-and-agents): How robots.txt, sitemap.xml and llms.txt work together in a PocketOne app, what each says out of the box, and how to keep pages private, list dynamic pages and keep a staging app out of search.
 - [Set up a mail domain in Google Workspace](https://pocketone.dev/docs/guides/gs-gmail): Complete walkthrough for configuring email domains in Google Suite, including domain verification, Gmail activation, catch-all email setup, MX record configuration, and sender account integration.
 
 ## Reference
@@ -137,6 +141,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [llm.text/v1](https://pocketone.dev/docs/contracts/llm.text/v1): Ask a language model: a prompt or a conversation in, text (or JSON matching a schema) out, whole or streamed.
 - [llm.transcribe/v1](https://pocketone.dev/docs/contracts/llm.transcribe/v1): Write down what's said in audio: an audio file in, text out.
 - [llm.video/v1](https://pocketone.dev/docs/contracts/llm.video/v1): Make video from a prompt (and a first frame), as a job: start it, follow it, fetch its files (or wait for them).
+- [llmstxt/v1](https://pocketone.dev/docs/contracts/llmstxt/v1): The app's /llms.txt for agents browsing the site, built from sections any extension or pb_hooks file adds.
 - [mail.fallback/v1](https://pocketone.dev/docs/contracts/mail.fallback/v1): Where an app's mail goes when SMTP is off: a chain of providers that send it or pass it on.
 - [mail.feedback.ses/v1](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1): Where Amazon SNS delivers SES bounce and complaint notifications; raised as mail.feedback/v1 events.
 - [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1): Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them.
@@ -146,8 +151,10 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [payments/v1](https://pocketone.dev/docs/contracts/payments/v1): What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest.
 - [remote/v1](https://pocketone.dev/docs/contracts/remote/v1): Remote control of an app: whoami, status, restart, logs. The base every client starts from.
 - [restore/v1](https://pocketone.dev/docs/contracts/restore/v1): Put an app's data back as it was at a moment: from continuous history, or the latest backup before it.
+- [robotstxt/v1](https://pocketone.dev/docs/contracts/robotstxt/v1): The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all.
 - [runtime/v1](https://pocketone.dev/docs/contracts/runtime/v1): What runs a multisite host's instances (as isolates, in containers): one per host.
 - [settings/v1](https://pocketone.dev/docs/contracts/settings/v1): The settings an app's admins change for its extensions, one API for all of them.
+- [sitemapxml/v1](https://pocketone.dev/docs/contracts/sitemapxml/v1): The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds.
 - [templates/v1](https://pocketone.dev/docs/contracts/templates/v1): An extension's own pages as Go templates a project can eject and edit.
 - [tls/v1](https://pocketone.dev/docs/contracts/tls/v1): The TLS of a multisite host's listener: automatic certificates instead of certificate files.
 - [vacuum/v1](https://pocketone.dev/docs/contracts/vacuum/v1): Compacting an app's databases so freed space goes back to the disk, and when it last happened.
@@ -187,14 +194,17 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [LLM](https://pocketone.dev/docs/extensions/llm): Cloud models for your app: text, pictures, speech, transcription, alignment, music, video and embeddings from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API.
 - [LLM Chat](https://pocketone.dev/docs/extensions/llm-chat): Stored conversations with a language model: $llm.chat.open(id).sendAsync(text), with history and summaries.
 - [LLM Search](https://pocketone.dev/docs/extensions/llm-search): RAG and hybrid search: knowledge bases (buckets) of files, folders, zips, web pages, Git repositories and collections; $llm.search, and enrich to ground $llm calls in them.
+- [llms.txt](https://pocketone.dev/docs/extensions/llms-txt): A generated /llms.txt that tells AI agents what your app is and how to reach it: your preamble plus sections extensions and pb_hooks add.
 - [MCP](https://pocketone.dev/docs/extensions/mcp): An MCP endpoint at /mcp so agents can manage your app and call its tools.
 - [Pages](https://pocketone.dev/docs/extensions/pages): Server-rendered pages from a pb_pages folder.
 - [Pages: Pages specification](https://pocketone.dev/docs/extensions/pages/spec): Pages: Pages specification
 - [PITR](https://pocketone.dev/docs/extensions/pitr): Point-in-time restore of your database with Litestream. On by default.
 - [Remotes](https://pocketone.dev/docs/extensions/remotes): Named remotes and saved logins for the pocketone command.
+- [robots.txt](https://pocketone.dev/docs/extensions/robots-txt): A generated /robots.txt that keeps crawlers out of the admin, private paths and staging apps, with rules from Settings, extensions and pb_hooks.
 - [S3 Fallback](https://pocketone.dev/docs/extensions/s3-fallback): A default bucket for uploads and backups when an instance has no S3 of its own.
 - [S3 Redirect](https://pocketone.dev/docs/extensions/s3redirect): File downloads as short-lived signed S3 redirects.
 - [Settings](https://pocketone.dev/docs/extensions/settings): One API for the settings an app's admins change for its extensions. On by default.
+- [sitemap.xml](https://pocketone.dev/docs/extensions/sitemap-xml): A generated /sitemap.xml listing your app's pages for search engines: Pages' pages, pb_public's HTML files and URLs from Settings, extensions and pb_hooks.
 - [Templates](https://pocketone.dev/docs/extensions/templates): Theme an extension's own pages (the OAuth sign-in screens): eject its templates to pb_templates and edit them.
 - [UI Cache](https://pocketone.dev/docs/extensions/uicache): Dashboard cache headers that let updates through browsers and CDNs. On by default.
 - [Upgrade](https://pocketone.dev/docs/extensions/upgrade): pocketone upgrade to the latest release, keeping the old executable.
@@ -311,6 +321,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [llm/text/v1](https://pocketone.dev/docs/reference/go/llm/text/v1): Package textv1 is the llm.text/v1 contract: a language model answers a prompt or a conversation.
 - [llm/transcribe/v1](https://pocketone.dev/docs/reference/go/llm/transcribe/v1): Package transcribev1 is the llm.transcribe/v1 contract: a model writes down what's said in audio.
 - [llm/video/v1](https://pocketone.dev/docs/reference/go/llm/video/v1): Package videov1 is the llm.video/v1 contract: a model makes a video from a prompt (and a first frame).
+- [llmstxt/v1](https://pocketone.dev/docs/reference/go/llmstxt/v1): Package llmstxtv1 is the llmstxt/v1 contract: the app's /llms.txt (llmstxt.org), the Markdown file agents read to learn what a site is and where to go.
 - [mail/fallback/v1](https://pocketone.dev/docs/reference/go/mail/fallback/v1): Package fallbackv1 is the mail.fallback/v1 contract: where an app's mail goes when its SMTP is off.
 - [mail/feedback/ses/v1](https://pocketone.dev/docs/reference/go/mail/feedback/ses/v1): Package sesv1 is the mail.feedback.ses/v1 contract: where Amazon SNS delivers SES bounce and complaint notifications for an app.
 - [mail/feedback/v1](https://pocketone.dev/docs/reference/go/mail/feedback/v1): Package feedbackv1 is the mail.feedback/v1 contract: what mail providers report back about mail an app sent (bounces, complaints, unsubscribes), raised as [Event]s that any extension can act on.
@@ -321,8 +332,10 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [remote/v1](https://pocketone.dev/docs/reference/go/remote/v1): Package remotev1 is the remote/v1 contract: remote control of an app.
 - [remote/v1/remoteclient](https://pocketone.dev/docs/reference/go/remote/v1/remoteclient): Package remoteclient is remote/v1's CLI client: the remotes a project links (.pocketone/remotes.yaml), saved logins, sign-in (an API token, a password, or OAuth in the browser or with a device code), and an authenticated HTTP client for a remote.
 - [restore/v1](https://pocketone.dev/docs/reference/go/restore/v1): Package restorev1 is the restore/v1 contract: put an app's data back as it was at a moment.
+- [robotstxt/v1](https://pocketone.dev/docs/reference/go/robotstxt/v1): Package robotstxtv1 is the robotstxt/v1 contract: the app's /robots.txt, the file crawlers read before anything else (RFC 9309).
 - [runtime/v1](https://pocketone.dev/docs/reference/go/runtime/v1): Package runtimev1 is the runtime/v1 contract: what runs a multisite host's instances (ext/pocker as isolates, ext/docker in containers).
 - [settings/v1](https://pocketone.dev/docs/reference/go/settings/v1): Package settingsv1 is the settings/v1 contract: the settings an app's admins change for its extensions (pitr's S3 bucket, bulkmail's sending limits), one API for all of them.
+- [sitemapxml/v1](https://pocketone.dev/docs/reference/go/sitemapxml/v1): Package sitemapxmlv1 is the sitemapxml/v1 contract: the app's /sitemap.xml (sitemaps.org), the list of pages the app wants search engines to find.
 - [templates/v1](https://pocketone.dev/docs/reference/go/templates/v1): Package templatesv1 is the templates/v1 contract: an extension's own pages as a set of Go html/template files that a project can override.
 - [tls/v1](https://pocketone.dev/docs/reference/go/tls/v1): Package tlsv1 is the tls/v1 contract: the TLS of a multisite host's main listener (automatic certificates).
 - [vacuum/v1](https://pocketone.dev/docs/reference/go/vacuum/v1): Package vacuumv1 is the vacuum/v1 contract: an app's databases are compacted (SQLite VACUUM) so space freed by deleted records goes back to the disk, and its admins can see when that last happened.
@@ -388,6 +401,9 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [MCP](https://pocketone.dev/docs/reference/javascript/mcp): Every function and type MCP adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [Pages](https://pocketone.dev/docs/reference/javascript/pages): Every function and type Pages adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [WASM](https://pocketone.dev/docs/reference/javascript/wasm): Every function and type WASM adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt): Every function and type llms.txt adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [robots.txt](https://pocketone.dev/docs/reference/javascript/robots-txt): Every function and type robots.txt adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
+- [sitemap.xml](https://pocketone.dev/docs/reference/javascript/sitemap-xml): Every function and type sitemap.xml adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 - [Contract hooks](https://pocketone.dev/docs/reference/javascript/contracts): Every function and type Contract hooks adds to pb_hooks and page code: signatures, parameters, what each returns, and examples. Generated from its TypeScript declarations.
 
 ## AI in your app: How it works

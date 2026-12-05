@@ -150,8 +150,11 @@ Removes a value. Deleting a name with no value is not an error.
 | [creem](/docs/extensions/creem) | works with |
 | [llm](/docs/extensions/llm) | works with |
 | [llm-search](/docs/extensions/llm-search) | works with |
+| [llms-txt](/docs/extensions/llms-txt) | works with |
 | [paddle](/docs/extensions/paddle) | works with |
+| [robots-txt](/docs/extensions/robots-txt) | works with |
 | [ses](/docs/extensions/ses) | works with |
+| [sitemap-xml](/docs/extensions/sitemap-xml) | works with |
 | [stripe](/docs/extensions/stripe) | works with |
 
 <!-- /contracts:index -->

@@ -55,7 +55,8 @@ change.
   Remotes extension". Replace Remotes and Deploy keeps working.
 - **One surface, promised.** If a client can call it, it's in a contract: named, versioned, documented and checked.
   Every extension route lives under `/api/_c/<contract id>/`; only paths a standard fixes stay at the root
-  (`/.well-known/*`, `/mcp`).
+  (`/.well-known/*`, `/mcp`, and the fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt,
+  robots-txt and sitemap-xml), which an app's own files replace).
 - **Written once, reachable everywhere.** A contract's interface is the source for everything around it. Each
   operation is at once an HTTP endpoint, a `pocketone remote` command, an MCP tool, a hook in Go and in `pb_hooks`,
   and a typed client call. Every one of those paths passes the same checks: superusers only unless the operation is

@@ -144,8 +144,11 @@ Removes a value. Deleting a name with no value is not an error.
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |
 | [llm](https://pocketone.dev/docs/extensions/llm) | works with |
 | [llm-search](https://pocketone.dev/docs/extensions/llm-search) | works with |
+| [llms-txt](https://pocketone.dev/docs/extensions/llms-txt) | works with |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |
+| [robots-txt](https://pocketone.dev/docs/extensions/robots-txt) | works with |
 | [ses](https://pocketone.dev/docs/extensions/ses) | works with |
+| [sitemap-xml](https://pocketone.dev/docs/extensions/sitemap-xml) | works with |
 | [stripe](https://pocketone.dev/docs/extensions/stripe) | works with |
 
 <!-- /contracts:index -->

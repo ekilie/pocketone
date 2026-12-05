@@ -43,6 +43,7 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 | [`llm/text/v1`](/docs/reference/go/llm/text/v1) | Package textv1 is the llm.text/v1 contract: a language model answers a prompt or a conversation. |
 | [`llm/transcribe/v1`](/docs/reference/go/llm/transcribe/v1) | Package transcribev1 is the llm.transcribe/v1 contract: a model writes down what's said in audio. |
 | [`llm/video/v1`](/docs/reference/go/llm/video/v1) | Package videov1 is the llm.video/v1 contract: a model makes a video from a prompt (and a first frame). |
+| [`llmstxt/v1`](/docs/reference/go/llmstxt/v1) | Package llmstxtv1 is the llmstxt/v1 contract: the app's /llms.txt (llmstxt.org), the Markdown file agents read to learn what a site is and where to go. |
 | [`mail/fallback/v1`](/docs/reference/go/mail/fallback/v1) | Package fallbackv1 is the mail.fallback/v1 contract: where an app's mail goes when its SMTP is off. |
 | [`mail/feedback/ses/v1`](/docs/reference/go/mail/feedback/ses/v1) | Package sesv1 is the mail.feedback.ses/v1 contract: where Amazon SNS delivers SES bounce and complaint notifications for an app. |
 | [`mail/feedback/v1`](/docs/reference/go/mail/feedback/v1) | Package feedbackv1 is the mail.feedback/v1 contract: what mail providers report back about mail an app sent (bounces, complaints, unsubscribes), raised as [Event]s that any extension can act on. |
@@ -53,8 +54,10 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 | [`remote/v1`](/docs/reference/go/remote/v1) | Package remotev1 is the remote/v1 contract: remote control of an app. |
 | [`remote/v1/remoteclient`](/docs/reference/go/remote/v1/remoteclient) | Package remoteclient is remote/v1's CLI client: the remotes a project links (.pocketone/remotes.yaml), saved logins, sign-in (an API token, a password, or OAuth in the browser or with a device code), and an authenticated HTTP client for a remote. |
 | [`restore/v1`](/docs/reference/go/restore/v1) | Package restorev1 is the restore/v1 contract: put an app's data back as it was at a moment. |
+| [`robotstxt/v1`](/docs/reference/go/robotstxt/v1) | Package robotstxtv1 is the robotstxt/v1 contract: the app's /robots.txt, the file crawlers read before anything else (RFC 9309). |
 | [`runtime/v1`](/docs/reference/go/runtime/v1) | Package runtimev1 is the runtime/v1 contract: what runs a multisite host's instances (ext/pocker as isolates, ext/docker in containers). |
 | [`settings/v1`](/docs/reference/go/settings/v1) | Package settingsv1 is the settings/v1 contract: the settings an app's admins change for its extensions (pitr's S3 bucket, bulkmail's sending limits), one API for all of them. |
+| [`sitemapxml/v1`](/docs/reference/go/sitemapxml/v1) | Package sitemapxmlv1 is the sitemapxml/v1 contract: the app's /sitemap.xml (sitemaps.org), the list of pages the app wants search engines to find. |
 | [`templates/v1`](/docs/reference/go/templates/v1) | Package templatesv1 is the templates/v1 contract: an extension's own pages as a set of Go html/template files that a project can override. |
 | [`tls/v1`](/docs/reference/go/tls/v1) | Package tlsv1 is the tls/v1 contract: the TLS of a multisite host's main listener (automatic certificates). |
 | [`vacuum/v1`](/docs/reference/go/vacuum/v1) | Package vacuumv1 is the vacuum/v1 contract: an app's databases are compacted (SQLite VACUUM) so space freed by deleted records goes back to the disk, and its admins can see when that last happened. |
