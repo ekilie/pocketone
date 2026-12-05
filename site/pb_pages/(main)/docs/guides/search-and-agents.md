@@ -32,6 +32,7 @@ With nothing set up, `/robots.txt` closes only the dashboard and MCP, and points
 
 ```
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /_/
 Disallow: /mcp
 

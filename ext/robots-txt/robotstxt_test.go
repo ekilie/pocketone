@@ -75,7 +75,7 @@ func save(t *testing.T, app core.App, s Settings) {
 func TestDefault(t *testing.T) {
 	_, h := newApp(t, nil)
 	code, body, hdr := get(t, h, http.MethodGet, "/robots.txt")
-	if code != http.StatusOK || body != "User-agent: *\nDisallow: /_/\n" {
+	if code != http.StatusOK || body != "User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nDisallow: /_/\n" {
 		t.Fatalf("%d\n%s", code, body)
 	}
 	if !strings.HasPrefix(hdr.Get("Content-Type"), "text/plain") || hdr.Get("Cache-Control") == "" {
@@ -102,7 +102,7 @@ func TestRulesSettingsAndPrivate(t *testing.T) {
 	save(t, app, Settings{Private: "/account\n\n  /admin/ ", Disallow: "/search", BlockAITraining: true})
 
 	_, body, _ := get(t, h, http.MethodGet, "/robots.txt")
-	want := "User-agent: *\nDisallow: /_/\nDisallow: /mcp\nDisallow: /account\nDisallow: /admin/\nDisallow: /search\n\n" +
+	want := "User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nDisallow: /_/\nDisallow: /mcp\nDisallow: /account\nDisallow: /admin/\nDisallow: /search\n\n" +
 		"User-agent: Googlebot\nAllow: /api/files/\n\n" +
 		"User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: Google-Extended\nUser-agent: Applebot-Extended\n" +
 		"User-agent: CCBot\nUser-agent: Bytespider\nUser-agent: meta-externalagent\nDisallow: /\n\n" +
@@ -142,6 +142,8 @@ func TestNoIndex(t *testing.T) {
 	// robots.txt still lets crawlers in, so they can see the header
 	if _, body, _ := get(t, h, http.MethodGet, "/robots.txt"); strings.Contains(body, "Disallow: /\n") {
 		t.Errorf("robots.txt closes the app:\n%s", body)
+	} else if !strings.Contains(body, "Content-Signal: search=no, ai-input=yes, ai-train=yes\n") {
+		t.Errorf("noIndex doesn't say search=no:\n%s", body)
 	}
 }
 

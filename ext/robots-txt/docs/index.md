@@ -14,6 +14,7 @@ already. Open `https://<your app>/robots.txt`:
 
 ```
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /_/
 Disallow: /mcp
 
@@ -22,6 +23,10 @@ Sitemap: https://notes.example.com/sitemap.xml
 
 The dashboard (`/_/`) and the [MCP](/docs/mcp) endpoint are closed; everything else is open. The `Sitemap` line points
 crawlers at your [sitemap](/docs/sitemap-xml), and appears when there's a page to list.
+
+The `Content-Signal` line tells crawlers what they may do with your pages: put them in a search index (`search`), use
+them to answer someone's question with AI (`ai-input`), and train AI models on them (`ai-train`). The switches below
+turn `search` and `ai-train` to `no`.
 
 **It's a request, not a lock.** Anyone can read robots.txt, and only polite crawlers follow it. To keep data private,
 use [API rules](/docs/api-rules).
@@ -58,7 +63,7 @@ A prefix covers whole path segments: `/account` covers `/account` and `/account/
 ## Keep a staging app out of search
 
 On a staging or preview copy of your app, turn on **Keep this app out of search results**. Every response then says
-`noindex` and the sitemap is empty. Apps started with `--dev` always do this.
+`noindex`, robots.txt says `search=no` and the sitemap is empty. Apps started with `--dev` always do this.
 
 robots.txt itself stays open on purpose: a crawler has to fetch a page to see its `noindex`, and that's how pages it
 already found leave search results.
@@ -67,7 +72,8 @@ already found leave search results.
 
 They're let in by default, like any other crawler. To close your app to crawlers that collect pages to train AI
 models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), turn on
-**Block AI training crawlers**. Assistants that fetch a page because someone asked about it are still let in.
+**Block AI training crawlers**. robots.txt then also says `ai-train=no`. Assistants that fetch a page because
+someone asked about it are still let in.
 
 ## Add rules from your code
 

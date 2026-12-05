@@ -16,6 +16,7 @@ dashboard:
 
 ```
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /_/
 Disallow: /mcp
 
@@ -24,6 +25,11 @@ Sitemap: https://notes.example.com/sitemap.xml
 
 `/mcp` comes from [MCP](../mcp/README.md), the `Sitemap` line from [sitemap.xml](../sitemap-xml/README.md) when the
 app has pages to list. Everything else is open, AI training crawlers included, until you say otherwise.
+
+The `Content-Signal` line ([contentsignals.org](https://contentsignals.org/)) says what crawlers may do with what they
+fetch: `search` (a search index), `ai-input` (an AI answer built from the page) and `ai-train` (training a model).
+`search` turns `no` when the app is kept out of search, `ai-train` when AI training crawlers are blocked, and
+`ai-input` stays `yes`.
 
 - **Your own file always wins.** Put `robots.txt` in `pb_public` or `pb_pages` (or serve the path from a route) and
   that answers instead, whole.

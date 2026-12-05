@@ -259,6 +259,9 @@ func (b *builder) Build(e *core.RequestEvent) (string, error) {
 		for _, a := range g.agents {
 			out.WriteString("User-agent: " + a + "\n")
 		}
+		if key == "*" {
+			out.WriteString("Content-Signal: " + b.contentSignal() + "\n")
+		}
 		if len(g.lines) == 0 {
 			out.WriteString("Disallow:\n") // an empty Disallow allows everything (RFC 9309)
 		}
@@ -273,6 +276,19 @@ func (b *builder) Build(e *core.RequestEvent) (string, error) {
 		}
 	}
 	return out.String(), nil
+}
+
+// contentSignal is the `*` group's Content-Signal line (contentsignals.org): what crawlers may do with the pages they
+// fetch. search follows Indexable, ai-train follows Block AI training crawlers, and ai-input (an assistant answering
+// from a page someone asked about) is always yes, like the fetchers AITrainingCrawlers leaves out.
+func (b *builder) contentSignal() string {
+	yn := func(ok bool) string {
+		if ok {
+			return "yes"
+		}
+		return "no"
+	}
+	return "search=" + yn(b.Indexable()) + ", ai-input=yes, ai-train=" + yn(!b.current().BlockAITraining)
 }
 
 // noIndex sets X-Robots-Tag: noindex on every response when the app isn't to be indexed, and under private prefixes.
