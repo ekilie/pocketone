@@ -1,5 +1,5 @@
-// Package mcpv1 is the mcp/v1 contract: the app's Model Context Protocol endpoint, so agents (a Claude connector,
-// Claude Code, any Streamable HTTP client) can work with it. The endpoint stays at /mcp, the one path people paste:
+// Package mcpv1 is the mcp/v1 contract: the app's Model Context Protocol endpoint, so agents (any MCP client
+// that speaks Streamable HTTP) can work with it. The endpoint stays at /mcp, the one path people paste:
 // MCP versions itself in the protocol, and OAuth tokens are bound to the resource URL.
 //
 // The contract owns what every provider serves the same way: the routes (/mcp and its protected resource metadata

@@ -1,6 +1,6 @@
 ---
 title: MCP for AI agents
-description: Connect Claude or another MCP client to your app, sign in once, and let it work with your data and settings with exactly your rights.
+description: Connect an MCP client to your app, sign in once, and let it work with your data and settings with exactly your rights.
 path: /docs/mcp
 section: AI
 discussion: "pocketone.dev/docs/features/mcp"
@@ -8,14 +8,15 @@ discussion: "pocketone.dev/docs/features/mcp"
 
 # MCP for AI agents
 
-Point Claude, or any other MCP client, at your app and sign in. The agent can then read and change your data, check on
+Point any MCP client at your app and sign in. The agent can then read and change your data, check on
 the app and run admin tasks, as you and with your rights, nothing more.
 
 Every PocketOne app serves MCP at `/mcp`. It's on by default. You don't need to set anything up.
 
-## Connect Claude
+## Connect an MCP client
 
-1. In your MCP client, add `https://<your app>/mcp` as a remote MCP server. In Claude, that's a custom connector.
+1. In your MCP client, add `https://<your app>/mcp` as a remote MCP server (Streamable HTTP). Some clients call it a
+   custom connector.
 2. A browser opens on your app's sign-in page. Sign in as an app user, or click **Sign in as a superuser**.
 3. The consent page names the client and the account it will act as. Choose **Full access**, or **Only these** and tick
    what the agent may do.
@@ -23,15 +24,8 @@ Every PocketOne app serves MCP at `/mcp`. It's on by default. You don't need to 
 
 The agent stays connected until you disconnect it.
 
-In Claude Code:
-
-```bash
-claude mcp add --transport http my-app https://<your app>/mcp
-claude mcp login my-app        # or /mcp in a session
-```
-
-Claude and Claude Code connect without any setup on your side. Other MCP clients register themselves with your app
-first.
+There's no setup on your side: clients that publish a client metadata document connect as they are, and others
+register themselves with your app first.
 
 ## What the agent can do
 
@@ -83,8 +77,8 @@ results, and a tool for each kind of account.
 - **Only for MCP:** the agent's token works on `/mcp` and nowhere else.
 - **Not tools:** sign-in endpoints that hand out a new token, and realtime subscriptions. A file download through
   `pb_download_file` is capped at 10 MB.
-- **Browsers:** a web page on another site can't call `/mcp`. Clients that send no `Origin` header, such as Claude's
-  servers and Claude Code, can.
+- **Browsers:** a web page on another site can't call `/mcp`. Clients that send no `Origin` header (hosted connectors
+  and command-line clients) can.
 
 Anyone who can sign in to your app can connect an agent, with their own rights. To give an agent less, choose
 **Only these**, or sign it in as an account with fewer rights.

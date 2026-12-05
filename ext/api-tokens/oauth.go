@@ -1,6 +1,6 @@
 // The OAuth server (oauth/v1): it makes the app an OAuth 2.1 authorization server whose access tokens are this
 // package's API tokens. `pocketone login` signs in through it in the browser (loopback redirect + PKCE) or with a device
-// code, and MCP clients (Claude, ChatGPT connectors) can register themselves and connect. It's on with tokens
+// code, and MCP clients can register themselves and connect. It's on with tokens
 // (Config.OAuth; OAuthConfig.Disabled leaves it out).
 //
 // Endpoints: /.well-known/oauth-authorization-server (RFC 8414), and under /api/_c/oauth/v1/: authorize (sign-in +

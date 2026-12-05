@@ -1,5 +1,5 @@
 // Package mcp serves a Model Context Protocol endpoint for one PocketBase app: a thin mapping of the app's REST API
-// for agents (a Claude connector, Claude Code, any Streamable HTTP client).
+// for agents (any MCP client that speaks Streamable HTTP).
 //
 //	app := pocketbase.New()
 //	mcp.MustRegister(app, mcp.Config{})
@@ -13,8 +13,8 @@
 // on [For](app); an app's pb_hooks add them with $mcp.addEndpoint (see [BindJS]). The shape is always the same:
 // write the REST endpoint, then the tool wrapper.
 //
-// Sign-in is an [Authenticator]. With the OAuth server in ext/api-tokens on the app it's [OAuth]: OAuth 2.1 the way Claude
-// connectors expect, so a user adds https://<host>/mcp to Claude and signs in in a browser. Without them it falls
+// Sign-in is an [Authenticator]. With the OAuth server in ext/api-tokens on the app it's [OAuth]: OAuth 2.1 as the MCP
+// authorization spec describes, so a user adds https://<host>/mcp to an MCP client and signs in in a browser. Without them it falls
 // back to [PocketBaseTokenAuth] (pasted PocketBase auth tokens).
 package mcp
 

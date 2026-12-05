@@ -2,7 +2,7 @@
 
 [Tokens](README.md) includes an OAuth 2.1 authorization server whose access tokens are API tokens: the
 [oauth/v1](../contracts/oauth/v1/oauth.go) contract. `pocketone login` signs in to it in the browser (or with a code on
-another device), and MCP clients such as Claude or ChatGPT connectors register themselves and connect. Superusers and
+another device), and MCP clients register themselves and connect. Superusers and
 app users sign in on your app's own pages, through PocketBase's own auth endpoints.
 
 ## Install
@@ -83,7 +83,7 @@ restyle every page, edit only `head.tpl`. See [Custom page templates](#custom-pa
 
 ### Signing in
 
-Whenever a client sends someone to your app (`pocketone login`, Claude, an app of yours), they see:
+Whenever a client sends someone to your app (`pocketone login`, an MCP client, an app of yours), they see:
 
 1. **Sign in to <app name>**: the form for app users (`users` first; with several user collections, a tab for
    each). At the bottom, **Sign in as a superuser** switches to the superuser form, which looks clearly different:
@@ -121,7 +121,8 @@ token. A client can revoke its own tokens at `POST /api/_c/oauth/v1/revoke`, whi
 
 ### Register clients
 
-Claude and the CLI need no registration, and MCP clients register themselves. For your own app:
+The CLI and clients with a trusted client metadata document need no registration, and other MCP clients register
+themselves. For your own app:
 
 ```bash
 pocketone oauth clients add --name "My app" --redirect https://myapp.example.com/callback

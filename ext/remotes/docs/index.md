@@ -11,7 +11,7 @@ Everything an extension lets you do to an app, you can do from afar, three ways:
 
 - the `pocketone` command, against any app you've signed in to;
 - the REST API, from a script or another service;
-- MCP, from an agent such as Claude.
+- MCP, from an AI agent.
 
 Nobody writes these by hand. Each extension API is a [contract](/docs/how-pocketone-fits-together): a Go interface with one method per
 operation. PocketOne generates the command, the endpoint and the tool from that interface. Install an extension, or
@@ -66,8 +66,8 @@ curl -X POST https://myapp.example.com/api/_c/restore/v1/restore \
 ## From an agent: MCP
 
 An app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)). Each operation is a tool named after its contract and
-operation (`restore_points`, `restore_restore_to`, `remote_status`). Add `https://myapp.example.com/mcp` to Claude and
-sign in.
+operation (`restore_points`, `restore_restore_to`, `remote_status`). Add `https://myapp.example.com/mcp` to an MCP client
+and sign in.
 
 ## The same checks every way
 

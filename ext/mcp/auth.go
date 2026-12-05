@@ -42,8 +42,8 @@ type Authenticator interface {
 	// must have been issued for). Return [ErrNoCredentials] or [ErrInvalidToken] (possibly wrapped) to send a 401.
 	Authenticate(e *core.RequestEvent, resource string) (*Grant, error)
 
-	// AuthorizationServers are the issuers listed in the protected resource metadata, primary first (Claude uses only
-	// the first).
+	// AuthorizationServers are the issuers listed in the protected resource metadata, primary first (some clients use
+	// only the first).
 	AuthorizationServers(e *core.RequestEvent, s *Server) []string
 }
 
@@ -108,7 +108,7 @@ func (s *Server) offeredScopes() []string {
 	return out
 }
 
-// challenge answers 401 with the WWW-Authenticate header MCP clients (Claude) need to find the sign-in.
+// challenge answers 401 with the WWW-Authenticate header MCP clients need to find the sign-in.
 func (s *Server) challenge(e *core.RequestEvent, err error) error {
 	v := fmt.Sprintf(`Bearer resource_metadata=%q`, s.MetadataURL(e))
 	msg := "Sign-in required."

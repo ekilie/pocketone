@@ -199,7 +199,7 @@ $mcp.instructions("Tasks belong to whoever is signed in. Find a task's id with t
 
 ## Try it
 
-Restart the app, connect Claude ([Connect Claude](index.md#connect-claude)), sign in as a user and ask it to add a
+Restart the app, connect an MCP client ([Connect an MCP client](index.md#connect-an-mcp-client)), sign in as a user and ask it to add a
 task and then finish it.
 
 Or call `/mcp` yourself with a user's token:

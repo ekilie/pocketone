@@ -10,8 +10,8 @@ summary: "An MCP endpoint at /mcp so agents can manage your app and call its too
 
 > Walkthrough for app owners: [MCP for AI agents](docs/index.md). This page is the technical reference.
 
-A [Model Context Protocol](https://modelcontextprotocol.io) endpoint at `/mcp`, so an agent (Claude Code, a Claude
-connector, any Streamable HTTP client) can work with your app. No sidecar process.
+A [Model Context Protocol](https://modelcontextprotocol.io) endpoint at `/mcp`, so an agent (any MCP client that
+speaks Streamable HTTP) can work with your app. No sidecar process.
 
 - **Every tool is one REST call, run as the caller.** A tool call becomes a request to your app's own API, made
   in-process as whoever signed in. API rules, request hooks, middleware and rate limits apply because it *is* the REST
@@ -24,8 +24,8 @@ connector, any Streamable HTTP client) can work with your app. No sidecar proces
   `bulkmail_start`, `remote_status`, ...), with input schemas from the contract's types, called through the contract
   so its superuser check, scopes and hooks apply. MCP provides the [mcp/v1](../contracts/mcp/v1/README.md) contract:
   another MCP server can replace this one, and serves the same contract tools.
-- **Sign-in with OAuth** through [the OAuth server](../api-tokens/OAUTH.md): add `https://<host>/mcp` to Claude and sign
-  in in a browser, as a superuser or an app user. The connection stays signed in until you revoke it.
+- **Sign-in with OAuth** through [the OAuth server](../api-tokens/OAUTH.md): add `https://<host>/mcp` to an MCP client and
+  sign in in a browser, as a superuser or an app user. The connection stays signed in until you revoke it.
 
 ## Install
 
@@ -100,24 +100,19 @@ the host, set `Config.PublicURL` in a Go build.
 
 ### Browsers
 
-Requests with an `Origin` header from another site get `403`. Clients that send no `Origin`, such as Claude's servers
-and Claude Code, pass. A Go build can allow more origins with `Config.AllowedOrigins`.
+Requests with an `Origin` header from another site get `403`. Clients that send no `Origin` (hosted connectors and
+command-line clients) pass. A Go build can allow more origins with `Config.AllowedOrigins`.
 
 ## Use
 
-### Connect Claude Code
+### Connect an MCP client
 
-```bash
-claude mcp add --transport http my-app https://<host>/mcp
-claude mcp login my-app        # or /mcp in a session
-```
+Add `https://<host>/mcp` to your MCP client as a remote MCP server (Streamable HTTP; some clients call it a custom
+connector). A browser opens on your app's sign-in page. Sign in (as an app user, or with **Sign in as a superuser**),
+check what the consent page says and click **Allow**.
 
-A browser opens on your app's sign-in page. Sign in (as an app user, or with **Sign in as a superuser**), check what
-the consent page says and click **Allow**. Claude and Claude Code can connect without registering, through their
-published client metadata documents.
-
-For a Claude connector, add `https://<host>/mcp` as a custom connector and sign in the same way. Other MCP clients
-register themselves with your app first.
+Clients that publish a client metadata document connect without registering. Others register themselves with your app
+first (dynamic registration).
 
 ### Paste a token instead
 
@@ -320,14 +315,13 @@ conformance.Run(t, newExtension, conformance.Options{Setup: func(app core.App) e
 
 ### How sign-in works
 
-With Tokens (with its OAuth server) on the app, `/mcp` uses OAuth the way Claude connectors and Claude Code expect:
+With Tokens (with its OAuth server) on the app, `/mcp` uses OAuth as the MCP authorization spec describes:
 
 1. A request without a token gets `401` with
    `WWW-Authenticate: Bearer resource_metadata="https://<host>/.well-known/oauth-protected-resource/mcp"`.
 2. The protected resource metadata names the app as its authorization server (the OAuth server's issuer). The OAuth server
    publishes the authorization server metadata, with PKCE S256, client metadata documents and dynamic registration.
-3. The client registers itself (Claude's published identity through a client metadata document, or dynamic
-   registration), and the user signs in in a browser.
+3. The client identifies itself (its published client metadata document, or dynamic registration), and the user signs in in a browser.
 4. The access token is an API token bound to `https://<host>/mcp`. It carries the account's rights but works only on
    `/mcp`. Each MCP request makes a PocketBase auth token for the same account, and tool calls reach the REST API
    with it (as Pages' `ctx.pb()` does). For a token limited to scopes, those requests carry the scopes
@@ -349,12 +343,8 @@ go run . serve
 The example registers [devusers](../devusers/devusers.go), so the logins are `admin@example.com` / `password`
 (superuser) and `user@example.com` / `password` (user). It also registers Tokens (with its OAuth server) for OAuth sign-in,
 and adds a tool over a Go route (`example_get_whoami`) and one over a JS route (`example_list_recent_users`, in
-[`pb_hooks/mcp.pb.js`](example/pb_hooks/mcp.pb.js)). Then:
-
-```bash
-claude mcp add --transport http pb-example http://127.0.0.1:8090/mcp
-claude mcp login pb-example
-```
+[`pb_hooks/mcp.pb.js`](example/pb_hooks/mcp.pb.js)). Then add `http://127.0.0.1:8090/mcp` to an MCP client as a
+remote server and sign in.
 
 ```go
 // Command example runs one PocketOne app with an MCP endpoint at /mcp: the built-in pb_* tools (the whole stock REST
@@ -364,11 +354,8 @@ claude mcp login pb-example
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
 //
-// Sign-in is OAuth (the OAuth server in ext/api-tokens): add the endpoint to Claude Code and sign in in the browser when it
-// asks. Tool calls run as whoever signed in.
-//
-//	claude mcp add --transport http pb-example http://127.0.0.1:8090/mcp
-//	claude mcp login pb-example   (or /mcp in a session)
+// Sign-in is OAuth (the OAuth server in ext/api-tokens): add http://127.0.0.1:8090/mcp to an MCP client as a remote
+// (Streamable HTTP) server and sign in in the browser when it asks. Tool calls run as whoever signed in.
 package main
 
 import (

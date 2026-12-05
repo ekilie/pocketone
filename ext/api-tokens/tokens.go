@@ -52,7 +52,7 @@ var (
 // settings).
 type Config struct {
 	// OAuth configures the OAuth server that comes with tokens (oauth/v1 at /api/_c/oauth/v1/): browser and device
-	// sign-in for the CLI, and OAuth clients such as Claude's MCP connectors. On unless OAuth.Disabled.
+	// sign-in for the CLI, and OAuth clients such as MCP clients. On unless OAuth.Disabled.
 	OAuth OAuthConfig
 
 	// Collections are the auth collections (by name) whose records may own tokens. Default (empty): every auth

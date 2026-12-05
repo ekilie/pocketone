@@ -5,11 +5,8 @@
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
 //
-// Sign-in is OAuth (the OAuth server in ext/api-tokens): add the endpoint to Claude Code and sign in in the browser when it
-// asks. Tool calls run as whoever signed in.
-//
-//	claude mcp add --transport http pb-example http://127.0.0.1:8090/mcp
-//	claude mcp login pb-example   (or /mcp in a session)
+// Sign-in is OAuth (the OAuth server in ext/api-tokens): add http://127.0.0.1:8090/mcp to an MCP client as a remote
+// (Streamable HTTP) server and sign in in the browser when it asks. Tool calls run as whoever signed in.
 package main
 
 import (

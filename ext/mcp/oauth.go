@@ -10,8 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// OAuth signs MCP requests in with access tokens from the OAuth server in ext/api-tokens (API tokens from ext/api-tokens), the way Claude
-// connectors and Claude Code expect: the client follows the 401 to the protected resource metadata, registers itself
+// OAuth signs MCP requests in with access tokens from the OAuth server in ext/api-tokens (API tokens from ext/api-tokens), as the MCP
+// authorization spec describes: the client follows the 401 to the protected resource metadata, registers itself
 // (CIMD or dynamic registration), signs the user in in a browser with PKCE, and gets a token bound to this endpoint
 // (RFC 8707 audience). The token carries the account's rights, like a PocketBase auth token, or only the scopes the
 // user ticked on the consent page; tool calls run as that account, limited to those scopes. Pasted PocketBase auth

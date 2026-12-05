@@ -39,7 +39,7 @@ func (s *Server) servesMCP() bool {
 // differ by caller) or the server's instructions (they're for a connected agent).
 func (s *Server) LLMsTxt(e *core.RequestEvent) string {
 	var b strings.Builder
-	b.WriteString("This app has an MCP server. Connect an MCP client (Claude, Claude Code, Cursor, ...) to:\n\n")
+	b.WriteString("This app has an MCP server. Connect an MCP client to:\n\n")
 	b.WriteString("    " + s.ResourceURL(e) + "\n\n")
 	switch s.cfg.Auth.(type) {
 	case OAuth:
