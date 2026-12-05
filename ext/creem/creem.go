@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
 	"pocketone.dev/ext/extkit"
@@ -74,8 +76,13 @@ func (c *Creem) Checkout(ctx context.Context, in paymentsv1.CheckoutInput) (paym
 	case in.Email != "":
 		body["customer"] = map[string]string{"email": in.Email}
 	}
-	if in.TrialDays > 0 {
-		body["trial_period_days"] = in.TrialDays
+	trial := in.TrialDays
+	if !in.FirstChargeAt.IsZero() && trial == 0 {
+		// Creem can't anchor a subscription to a day, so a set first charge is a trial until then, rounded up
+		trial = max(int(math.Ceil(time.Until(in.FirstChargeAt).Hours()/24)), 1)
+	}
+	if trial > 0 {
+		body["trial_period_days"] = trial
 	}
 	if in.Discount != "" {
 		body["discount_code"] = in.Discount

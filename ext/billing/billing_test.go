@@ -283,12 +283,12 @@ func TestCheckoutServerOptions(t *testing.T) {
 	}
 
 	_, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{SKU: "pro", Quantity: 2, Server: billingv1.CheckoutServer{
-		TrialDays: 20, AllowOffSalePurchase: true, Metadata: map[string]string{"ls_subscription_id": "123", "checkout": "spoofed"}}})
+		TrialDays: 20, FirstChargeAt: time.Unix(1798106400, 0), AllowOffSalePurchase: true, Metadata: map[string]string{"ls_subscription_id": "123", "checkout": "spoofed"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	in := e.proc.checkouts[0]
-	if in.TrialDays != 20 || in.Quantity != 2 || in.Metadata["ls_subscription_id"] != "123" || in.Metadata["checkout"] != in.Reference {
+	if in.TrialDays != 20 || in.FirstChargeAt.Unix() != 1798106400 || in.Quantity != 2 || in.Metadata["ls_subscription_id"] != "123" || in.Metadata["checkout"] != in.Reference {
 		t.Fatalf("processor got %+v", in)
 	}
 }

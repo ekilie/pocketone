@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -95,6 +96,22 @@ func TestCheckoutSubscription(t *testing.T) {
 		if got.Get(k) != v {
 			t.Errorf("%s = %q, want %q", k, got.Get(k), v)
 		}
+	}
+}
+
+// A set first charge is a billing cycle anchor without proration, never a trial: Stripe's checkout then shows no
+// "Try ...", charges nothing today and the full price on that day.
+func TestCheckoutFirstChargeAt(t *testing.T) {
+	s, f := newTest(t, configured, map[string]string{"POST /checkout/sessions": `{"id":"cs_3","url":"u"}`})
+	at := time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
+	if _, err := s.Checkout(context.Background(), paymentsv1.CheckoutInput{Price: "price_pro", Reference: "chk3",
+		SuccessURL: "https://app/ok", Recurring: true, TrialDays: 7, FirstChargeAt: at}); err != nil {
+		t.Fatal(err)
+	}
+	got := f.last()
+	if got.Get("subscription_data[billing_cycle_anchor]") != strconv.FormatInt(at.Unix(), 10) ||
+		got.Get("subscription_data[proration_behavior]") != "none" || got.Has("subscription_data[trial_period_days]") {
+		t.Fatalf("params %v", got)
 	}
 }
 

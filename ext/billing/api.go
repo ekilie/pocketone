@@ -203,7 +203,7 @@ func (x api) Checkout(ctx context.Context, a extkit.Auth, in billingv1.CheckoutI
 	out, err := p.Checkout(ctx, paymentsv1.CheckoutInput{
 		Price: price.Price, Quantity: max(in.Quantity, 1), Reference: co.Id, Email: email, Customer: customer,
 		Metadata: meta, SuccessURL: success, CancelURL: cancel, Discount: in.Discount, Recurring: sku.Recurring,
-		TrialDays: in.Server.TrialDays,
+		TrialDays: in.Server.TrialDays, FirstChargeAt: in.Server.FirstChargeAt,
 	})
 	if err != nil {
 		return billingv1.CheckoutResult{}, asError(err)

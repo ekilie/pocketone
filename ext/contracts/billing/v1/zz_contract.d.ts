@@ -148,9 +148,13 @@ declare namespace contracts.billing.v1 {
    */
   interface CheckoutServer {
     /**
-     * the first charge comes this many days after checkout; 0: charged at checkout
+     * a free trial: the first charge comes this many days after checkout; 0: charged at checkout
      */
     trialDays: number;
+    /**
+     * nothing charged at checkout, the full price on this day, not shown as a trial (moving a customer: their old plan's renewal); zero: unset
+     */
+    firstChargeAt: any;
     /**
      * copied onto the purchase at the processor (Stripe: the subscription's metadata); billing's own keys win
      */

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -67,7 +68,13 @@ func (s *Stripe) Checkout(ctx context.Context, in paymentsv1.CheckoutInput) (pay
 	if in.Recurring {
 		p["mode"] = "subscription"
 		p.meta("subscription_data[metadata]", meta)
-		if in.TrialDays > 0 {
+		switch {
+		case !in.FirstChargeAt.IsZero():
+			// a billing cycle anchor without proration: nothing due today, the full price on that day, no "Try ..." on
+			// the checkout page (Checkout can't combine an anchor with a trial)
+			p["subscription_data[billing_cycle_anchor]"] = strconv.FormatInt(in.FirstChargeAt.Unix(), 10)
+			p["subscription_data[proration_behavior]"] = "none"
+		case in.TrialDays > 0:
 			p["subscription_data[trial_period_days]"] = itoa(in.TrialDays)
 		}
 	} else {
