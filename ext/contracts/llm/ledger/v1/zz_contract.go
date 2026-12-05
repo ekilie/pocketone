@@ -35,7 +35,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledge
 		Desc:   "Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first.",
 		Method: "GET",
 		Path:   "remaining",
-		Access: "anyone",
+		Access: "signed-in",
 		In:     reflect.TypeOf(RemainingInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Ledger, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -51,7 +51,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledge
 		Desc:   "Is what the subject's calls used in a window.",
 		Method: "GET",
 		Path:   "spent",
-		Access: "anyone",
+		Access: "signed-in",
 		In:     reflect.TypeOf(SpentInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Ledger, a extkit.Auth, req extkit.OpRequest) (any, error) {

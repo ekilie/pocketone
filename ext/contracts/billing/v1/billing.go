@@ -44,37 +44,37 @@ type Billing interface {
 
 	// Portal links an owner to their processor's customer portal (cards, invoices), for one item or their latest.
 	//
-	//op: POST portal access=anyone
+	//op: POST portal access=signed-in
 	Portal(ctx context.Context, a extkit.Auth, in PortalInput) (Link, error)
 
 	// Items lists an owner's items: the caller's own, or anyone's for a superuser.
 	//
-	//op: GET items access=anyone
+	//op: GET items access=signed-in
 	Items(ctx context.Context, a extkit.Auth, in OwnerRef) (ItemList, error)
 
 	// Entitlements sums what an owner's active items grant (instances = 5), with the items each unit comes from.
 	//
-	//op: GET entitlements access=anyone
+	//op: GET entitlements access=signed-in
 	Entitlements(ctx context.Context, a extkit.Auth, in OwnerRef) (Entitlements, error)
 
 	// Cancel cancels a subscription now or at the end of its paid period.
 	//
-	//op: POST cancel access=anyone
+	//op: POST cancel access=signed-in
 	Cancel(ctx context.Context, a extkit.Auth, in CancelInput) (Item, error)
 
 	// Resume undoes a cancel scheduled for the end of the period.
 	//
-	//op: POST resume access=anyone
+	//op: POST resume access=signed-in
 	Resume(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
 
 	// Quantity changes how many units a subscription bills for.
 	//
-	//op: POST quantity access=anyone
+	//op: POST quantity access=signed-in
 	Quantity(ctx context.Context, a extkit.Auth, in QuantityInput) (Item, error)
 
 	// Plan moves a subscription to another SKU.
 	//
-	//op: POST plan access=anyone
+	//op: POST plan access=signed-in
 	Plan(ctx context.Context, a extkit.Auth, in PlanInput) (Item, error)
 
 	// Webhook takes a processor's webhook call (?provider=stripe). Point each processor's webhook here.

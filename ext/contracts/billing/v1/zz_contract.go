@@ -67,7 +67,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Links an owner to their processor's customer portal (cards, invoices), for one item or their latest.",
 		Method: "POST",
 		Path:   "portal",
-		Access: "anyone",
+		Access: "signed-in",
 		In:     reflect.TypeOf(PortalInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -83,7 +83,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Lists an owner's items: the caller's own, or anyone's for a superuser.",
 		Method: "GET",
 		Path:   "items",
-		Access: "anyone",
+		Access: "signed-in",
 		In:     reflect.TypeOf(OwnerRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -99,7 +99,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Sums what an owner's active items grant (instances = 5), with the items each unit comes from.",
 		Method: "GET",
 		Path:   "entitlements",
-		Access: "anyone",
+		Access: "signed-in",
 		In:     reflect.TypeOf(OwnerRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -115,7 +115,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Cancels a subscription now or at the end of its paid period.",
 		Method: "POST",
 		Path:   "cancel",
-		Access: "anyone",
+		Access: "signed-in",
 		In:     reflect.TypeOf(CancelInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -131,7 +131,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Undoes a cancel scheduled for the end of the period.",
 		Method: "POST",
 		Path:   "resume",
-		Access: "anyone",
+		Access: "signed-in",
 		In:     reflect.TypeOf(ItemRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -147,7 +147,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Changes how many units a subscription bills for.",
 		Method: "POST",
 		Path:   "quantity",
-		Access: "anyone",
+		Access: "signed-in",
 		In:     reflect.TypeOf(QuantityInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -163,7 +163,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Moves a subscription to another SKU.",
 		Method: "POST",
 		Path:   "plan",
-		Access: "anyone",
+		Access: "signed-in",
 		In:     reflect.TypeOf(PlanInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {

@@ -26,11 +26,11 @@ type Ledger interface {
 	// Remaining is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in
 	// its current window, the tightest first.
 	//
-	//op: GET remaining access=anyone
+	//op: GET remaining access=signed-in
 	Remaining(ctx context.Context, a extkit.Auth, in RemainingInput) (Remaining, error)
 	// Spent is what the subject's calls used in a window.
 	//
-	//op: GET spent access=anyone
+	//op: GET spent access=signed-in
 	Spent(ctx context.Context, a extkit.Auth, in SpentInput) (Totals, error)
 	// Summary is what calls used, grouped by model, kind, subject or day.
 	//

@@ -6,6 +6,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Fixed
+
+- `llm.ledger/v1` `remaining` and `spent` are `signed-in`, not `anyone`: a token now needs the `llm` scope (or `llm:read`). Before, over MCP, a superuser token scoped to anything else could read any subject's usage.
+
 ## 0.1.0 (2026-12-03)
 
 ### Upgrading

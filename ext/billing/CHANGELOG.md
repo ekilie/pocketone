@@ -34,6 +34,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   purchase, and `AllowOffSalePurchase` for a product that's off sale, to move a customer from another processor
   without charging them twice. The wire and `$billing` never carry it.
 
+### Fixed
+
+- `portal`, `items`, `entitlements`, `cancel`, `resume`, `quantity` and `plan` are `signed-in`, not `anyone`: a token now needs the `billing` scope for them (`billing:read` for `items` and `entitlements`). Before, over MCP, a superuser token scoped to anything else could read or change any owner's billing.
+
 ## 0.0.1 (2026-12-03)
 
 - New: Billing sells subscriptions and one-time purchases through any payments/v1 processor, with products,
