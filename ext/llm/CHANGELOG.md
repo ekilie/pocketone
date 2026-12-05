@@ -6,9 +6,13 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- A default Access row: every account holds `llm:usage`, so it can read its own usage and what's left of its limits. A superuser may switch it off in Settings → Access.
+
 ### Fixed
 
-- `llm.ledger/v1` `remaining` and `spent` are `signed-in`, not `anyone`: a token now needs the `llm` scope (or `llm:read`). Before, over MCP, a superuser token scoped to anything else could read any subject's usage.
+- `llm.ledger/v1` `remaining` and `spent` need the `llm:usage` scope and answer a caller about anyone else only with `llm:usage@all`. Before, over MCP, a superuser token scoped to anything else could read any subject's usage.
 
 ## 0.1.0 (2026-12-03)
 

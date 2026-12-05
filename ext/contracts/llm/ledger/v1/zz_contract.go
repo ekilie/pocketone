@@ -35,7 +35,8 @@ var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledge
 		Desc:   "Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first.",
 		Method: "GET",
 		Path:   "remaining",
-		Access: "signed-in",
+		Owned:  "subject",
+		Perm:   "usage",
 		In:     reflect.TypeOf(RemainingInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Ledger, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -51,7 +52,8 @@ var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledge
 		Desc:   "Is what the subject's calls used in a window.",
 		Method: "GET",
 		Path:   "spent",
-		Access: "signed-in",
+		Owned:  "subject",
+		Perm:   "usage",
 		In:     reflect.TypeOf(SpentInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Ledger, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -100,8 +102,13 @@ type guardLedger struct {
 	g     *extkit.Guard[Ledger]
 }
 
+// OwnerOf asks the provider who owns a thing (the access check's question, not an operation).
+func (d *guardLedger) OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error) {
+	return d.inner.OwnerOf(ctx, field, id)
+}
+
 func (d *guardLedger) Remaining(ctx context.Context, a extkit.Auth, in RemainingInput) (Remaining, error) {
-	return extkit.Run(d.g, a, "remaining", &in, func(in *RemainingInput) (Remaining, error) {
+	return extkit.Run(ctx, d.g, a, "remaining", &in, func(in *RemainingInput) (Remaining, error) {
 		return d.inner.Remaining(ctx, a, *in)
 	})
 }
@@ -115,7 +122,7 @@ func OnRemaining(owner any, fn func(e *extkit.CallEvent, in *RemainingInput) err
 }
 
 func (d *guardLedger) Spent(ctx context.Context, a extkit.Auth, in SpentInput) (Totals, error) {
-	return extkit.Run(d.g, a, "spent", &in, func(in *SpentInput) (Totals, error) {
+	return extkit.Run(ctx, d.g, a, "spent", &in, func(in *SpentInput) (Totals, error) {
 		return d.inner.Spent(ctx, a, *in)
 	})
 }
@@ -129,7 +136,7 @@ func OnSpent(owner any, fn func(e *extkit.CallEvent, in *SpentInput) error) {
 }
 
 func (d *guardLedger) Summary(ctx context.Context, a extkit.Auth, in SummaryInput) (Summary, error) {
-	return extkit.Run(d.g, a, "summary", &in, func(in *SummaryInput) (Summary, error) {
+	return extkit.Run(ctx, d.g, a, "summary", &in, func(in *SummaryInput) (Summary, error) {
 		return d.inner.Summary(ctx, a, *in)
 	})
 }
@@ -143,7 +150,7 @@ func OnSummary(owner any, fn func(e *extkit.CallEvent, in *SummaryInput) error) 
 }
 
 func (d *guardLedger) Calls(ctx context.Context, a extkit.Auth, in CallsInput) (CallList, error) {
-	return extkit.Run(d.g, a, "calls", &in, func(in *CallsInput) (CallList, error) {
+	return extkit.Run(ctx, d.g, a, "calls", &in, func(in *CallsInput) (CallList, error) {
 		return d.inner.Calls(ctx, a, *in)
 	})
 }
@@ -166,6 +173,11 @@ func NewClient(baseURL, token string, hc *http.Client) *Client {
 }
 
 var _ Ledger = (*Client)(nil)
+
+// OwnerOf is answered on the server, where the access check runs; a client never asks it.
+func (c *Client) OwnerOf(context.Context, string, string) (extkit.Principal, error) {
+	return extkit.Principal{}, &extkit.Error{Code: "server_only", Message: "OwnerOf is the server's access check"}
+}
 
 func (c *Client) Remaining(ctx context.Context, _ extkit.Auth, in RemainingInput) (Remaining, error) {
 	var out Remaining

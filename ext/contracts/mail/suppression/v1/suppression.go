@@ -40,12 +40,12 @@ type List interface {
 	// UnsubscribePage is the page an unsubscribe link opens (?t=<signed token>). It never unsubscribes by itself: link
 	// scanners open every URL in a message.
 	//
-	//op: GET unsubscribe access=anyone
+	//op: GET unsubscribe public proof=link
 	UnsubscribePage(ctx context.Context, a extkit.Auth, in Link) (extkit.RawOut, error)
 
 	// Unsubscribe confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click).
 	//
-	//op: POST unsubscribe access=anyone
+	//op: POST unsubscribe public proof=link
 	Unsubscribe(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
 
 	// ManagePage is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed.

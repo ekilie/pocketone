@@ -121,6 +121,7 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.62.0 // indirect
+	pocketone.dev/ext/access v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/api-tokens v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/backups v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/bulkmail v0.0.0-00010101000000-000000000000 // indirect
@@ -148,6 +149,8 @@ replace (
 	pocketone.dev/ext/pages => ../../ext/pages
 	pocketone.dev/ext/s3redirect => ../../ext/s3redirect
 )
+
+replace pocketone.dev/ext/access => ../../ext/access
 
 replace pocketone.dev/ext/pocker => ../../ext/pocker
 

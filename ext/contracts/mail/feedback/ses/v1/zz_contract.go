@@ -35,7 +35,8 @@ var W = extkit.NewWire(Contract, "mail_feedback_ses", func(inner Receiver, g *ex
 		Desc:   "Takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint notification (raised as mail.feedback/v1 events). Point an SNS HTTPS subscription here.",
 		Method: "POST",
 		Path:   "sns",
-		Access: "anyone",
+		Public: true,
+		Proof:  "signature",
 		RawIn:  true,
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Receiver, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -52,7 +53,7 @@ type guardReceiver struct {
 }
 
 func (d *guardReceiver) SNS(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Ack, error) {
-	return extkit.Run(d.g, a, "sns", &in, func(in *extkit.RawIn) (Ack, error) {
+	return extkit.Run(ctx, d.g, a, "sns", &in, func(in *extkit.RawIn) (Ack, error) {
 		return d.inner.SNS(ctx, a, *in)
 	})
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"pocketone.dev/ext/access"
 	"strings"
 	"sync"
 	"testing"
@@ -154,7 +155,7 @@ func setup(t *testing.T, procs ...*fakeProc) *env {
 	if len(procs) == 0 {
 		procs = []*fakeProc{newFake("fake")}
 	}
-	if _, err := extkit.Setup(app, []extkit.Extension{fakeExt{procs}, billing.New(billing.Config{})}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{access.New(), fakeExt{procs}, billing.New(billing.Config{})}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	users, err := app.FindCollectionByNameOrId("users")
@@ -449,6 +450,35 @@ func TestOwnerActions(t *testing.T) {
 	if r, err := e.api.Refund(ctx, extkit.Internal, billingv1.RefundInput{Item: id}); err != nil || r.Status != "pending" {
 		t.Fatalf("refund: %+v %v", r, err)
 	}
+	// owners hold billing on their own data, not billing:refunds or billing:admin
+	if _, err := e.api.Refund(ctx, e.auth, billingv1.RefundInput{Item: id}); !forbidden(err) {
+		t.Fatalf("owner's refund: %v", err)
+	}
+	if _, err := e.api.Grant(ctx, e.auth, billingv1.GrantInput{Owner: e.user.Id, SKU: "team", Quantity: 1}); !forbidden(err) {
+		t.Fatalf("owner's grant to themselves: %v", err)
+	}
+	// a superuser token scoped to something else reaches nobody's billing (the hole the access model closed)
+	kvTok := extkit.Auth{Kind: "token", Collection: core.CollectionNameSuperusers, RecordID: "su", Scopes: []string{"kv"}}
+	if _, err := e.api.Items(ctx, kvTok, billingv1.OwnerRef{Owner: e.user.Id}); !forbidden(err) {
+		t.Fatalf("kv token's items: %v", err)
+	}
+	if _, err := e.api.Cancel(ctx, kvTok, billingv1.CancelInput{Item: id}); !forbidden(err) {
+		t.Fatalf("kv token's cancel: %v", err)
+	}
+	// with billing's read half it reads anyone's (a superuser's grant reaches every owner), and still can't write
+	readTok := kvTok
+	readTok.Scopes = []string{"billing:read"}
+	if got, err := e.api.Items(ctx, readTok, billingv1.OwnerRef{Owner: e.user.Id}); err != nil || len(got.Items) != 1 {
+		t.Fatalf("billing:read token's items: %+v %v", got, err)
+	}
+	if _, err := e.api.Cancel(ctx, readTok, billingv1.CancelInput{Item: id}); !forbidden(err) {
+		t.Fatalf("billing:read token's cancel: %v", err)
+	}
+}
+
+func forbidden(err error) bool {
+	var xe *extkit.Error
+	return errors.As(err, &xe) && xe.Code == "forbidden"
 }
 
 // manual grants count until revoked or their end

@@ -117,7 +117,7 @@ func Generated() []Command {
 	var out []Command
 	for _, wi := range extkit.Wires() {
 		for _, op := range wi.Ops {
-			if op.Access == extkit.AccessAnyone && (op.RawIn || op.Out == extkit.OutRaw) {
+			if op.Public && (op.RawIn || op.Out == extkit.OutRaw) {
 				continue
 			}
 			out = append(out, generated(wi.ID, op))
@@ -519,11 +519,15 @@ func child(parent *cobra.Command, name string) *cobra.Command {
 
 // scopeNote says who may call op and the token scope it needs, for a command's help.
 func scopeNote(op extkit.OpInfo) string {
+	note := "token scope: " + op.Scope
 	switch {
-	case op.Access == extkit.AccessAnyone:
-		return "anyone may call it"
+	case op.Public:
+		return "anyone may call it (proof: " + op.Proof + ")"
 	case op.Read:
-		return "token scope: " + op.Scope + " or " + op.Scope + extkit.ReadSuffix
+		note += " or " + op.Scope + extkit.ReadSuffix
 	}
-	return "token scope: " + op.Scope
+	if op.Owner != "" || op.Owned != "" {
+		note += "; acts on one owner's data: another owner's needs " + op.Scope + extkit.AllSuffix
+	}
+	return note
 }

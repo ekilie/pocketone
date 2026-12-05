@@ -31,10 +31,9 @@ import (
 	_ "pocketone.dev/ext/contracts/vacuum/v1"
 )
 
-// anyoneOps are the only operations that take no credential, and why each is safe that way. An anyone op skips the
-// token's scopes: over MCP its handler sees the caller as they are, so a superuser token scoped to anything else would
-// pass any a.Superuser() check inside. An op whose handler needs a caller is signed-in, never anyone. Adding one here
-// means saying why it's safe for a stranger, or a token scoped to something else, to call it.
+// anyoneOps are the only public operations (no caller, no scope), and why each is safe that way. contractgen makes
+// every public op name its proof; this list makes adding one a reviewed decision. An op whose handler needs a caller
+// is never public: give it a scope (and owner= or owned= when it acts on one owner's data).
 var anyoneOps = map[string]string{
 	"billing/v1 checkout":                  "pay-first checkout works signed out; signed in, it only buys for the caller",
 	"billing/v1 pay":                       "the processor's checkout page, by checkout id",
@@ -49,13 +48,13 @@ func TestAnyoneOpsAreJustified(t *testing.T) {
 	seen := map[string]bool{}
 	for _, w := range extkit.Wires() {
 		for _, op := range w.Ops {
-			if op.Access != extkit.AccessAnyone {
+			if !op.Public {
 				continue
 			}
 			key := string(w.ID) + " " + op.Name
 			seen[key] = true
 			if _, ok := anyoneOps[key]; !ok {
-				t.Errorf("%s is access=anyone: make it signed-in, or add it to anyoneOps with why it's safe", key)
+				t.Errorf("%s is public: give it a scope, or add it to anyoneOps with why it's safe", key)
 			}
 		}
 	}
@@ -67,6 +66,6 @@ func TestAnyoneOpsAreJustified(t *testing.T) {
 	}
 	sort.Strings(stale)
 	for _, k := range stale {
-		t.Errorf("anyoneOps lists %s, which isn't access=anyone (or isn't linked here)", k)
+		t.Errorf("anyoneOps lists %s, which isn't public (or isn't linked here)", k)
 	}
 }

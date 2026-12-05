@@ -6,9 +6,10 @@
 // SKUs and items are records in the provider's collections (edited with PocketBase's records API, or the Billing
 // page in the dashboard); this contract runs the actions around them.
 //
-// A wire contract at /api/_c/billing/v1. Operations a customer calls (checkout, portal, their own items) are public:
-// the provider lets a signed-in owner act on their own items and a superuser act on anyone's. The webhook is public
-// and checked by its processor's signature.
+// A wire contract at /api/_c/billing/v1. Checkout and pay are public; the webhook is public and checked by its
+// processor's signature. The rest need a billing scope: an owner's own items with "billing", anyone's with
+// "billing@all"; refunds "billing:refunds", the admin operations "billing:admin". The app's policy (access/v1) says
+// who holds them.
 package billingv1
 
 //go:generate go run pocketone.dev/ext/contracts/cmd/contractgen
@@ -34,89 +35,92 @@ type Billing interface {
 	// app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim
 	// lets the browser claim it.
 	//
-	//op: POST checkout access=anyone
+	//op: POST checkout public proof=none
 	Checkout(ctx context.Context, a extkit.Auth, in CheckoutInput) (CheckoutResult, error)
 
 	// Pay serves the checkout page for processors whose checkout must run on a page of the app's.
 	//
-	//op: GET pay access=anyone
+	//op: GET pay public proof=none
 	Pay(ctx context.Context, a extkit.Auth, in PayInput) (extkit.RawOut, error)
 
 	// Portal links an owner to their processor's customer portal (cards, invoices), for one item or their latest.
 	//
-	//op: POST portal access=signed-in
+	//op: POST portal owned=item
 	Portal(ctx context.Context, a extkit.Auth, in PortalInput) (Link, error)
 
-	// Items lists an owner's items: the caller's own, or anyone's for a superuser.
+	// Items lists an owner's items: the caller's own, or anyone's with a grant reaching every owner (billing@all).
 	//
-	//op: GET items access=signed-in
+	//op: GET items owner=owner
 	Items(ctx context.Context, a extkit.Auth, in OwnerRef) (ItemList, error)
 
 	// Entitlements sums what an owner's active items grant (instances = 5), with the items each unit comes from.
 	//
-	//op: GET entitlements access=signed-in
+	//op: GET entitlements owner=owner
 	Entitlements(ctx context.Context, a extkit.Auth, in OwnerRef) (Entitlements, error)
 
 	// Cancel cancels a subscription now or at the end of its paid period.
 	//
-	//op: POST cancel access=signed-in
+	//op: POST cancel owned=item
 	Cancel(ctx context.Context, a extkit.Auth, in CancelInput) (Item, error)
 
 	// Resume undoes a cancel scheduled for the end of the period.
 	//
-	//op: POST resume access=signed-in
+	//op: POST resume owned=item
 	Resume(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
 
 	// Quantity changes how many units a subscription bills for.
 	//
-	//op: POST quantity access=signed-in
+	//op: POST quantity owned=item
 	Quantity(ctx context.Context, a extkit.Auth, in QuantityInput) (Item, error)
 
 	// Plan moves a subscription to another SKU.
 	//
-	//op: POST plan access=signed-in
+	//op: POST plan owned=item
 	Plan(ctx context.Context, a extkit.Auth, in PlanInput) (Item, error)
 
 	// Webhook takes a processor's webhook call (?provider=stripe). Point each processor's webhook here.
 	//
-	//op: POST webhook access=anyone
+	//op: POST webhook public proof=signature
 	Webhook(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Ack, error)
 
 	// Refund asks the item's processor to refund it (in full, or Amount). The item changes when the refund arrives.
 	//
-	//op: POST refund
+	//op: POST refund perm=refunds
 	Refund(ctx context.Context, a extkit.Auth, in RefundInput) (RefundResult, error)
 
 	// Grant gives an owner a manual item: units of a SKU with no processor (comps, migrations, support).
 	//
-	//op: POST grant
+	//op: POST grant perm=admin
 	Grant(ctx context.Context, a extkit.Auth, in GrantInput) (Item, error)
 
 	// Revoke ends a manual item.
 	//
-	//op: POST revoke
+	//op: POST revoke perm=admin
 	Revoke(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
 
 	// Sync re-reads one item from its processor and writes what it finds.
 	//
-	//op: POST sync
+	//op: POST sync perm=admin
 	Sync(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
 
 	// Reconcile re-reads every item that hasn't ended from its processor; DryRun reports what would change.
 	//
-	//op: POST reconcile
+	//op: POST reconcile perm=admin
 	Reconcile(ctx context.Context, a extkit.Auth, in ReconcileInput) (ReconcileResult, error)
 
 	// Check looks up the prices that sell a SKU at each installed processor, so an admin can check the ids.
 	//
-	//op: POST check read
+	//op: POST check perm=admin read
 	Check(ctx context.Context, a extkit.Auth, in SKURef) (CheckResult, error)
 
 	// Processors lists the installed payment processors: which takes checkouts, whether each is set up, and the
 	// webhook URL to give it.
 	//
-	//op: GET processors
+	//op: GET processors perm=admin
 	Processors(ctx context.Context, a extkit.Auth) (ProcessorList, error)
+
+	// OwnerOf reports who owns an item (field "item"), for the access check of its owned ops.
+	OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error)
 }
 
 // Item kinds.
@@ -335,8 +339,9 @@ type ProcessorInfo struct {
 	SKUCollection    string `json:"skuCollection,omitempty"` // where its prices for each SKU are edited ("_stripe_skus")
 }
 
-// ErrNotOwner: the caller isn't the item's owner (or a superuser).
-var ErrNotOwner = &extkit.Error{Code: "not_owner", Message: "that item isn't yours", Status: 403}
+// ErrNotOwner: the caller acted on another owner's item or items without a grant reaching every owner (billing@all).
+// The access check returns it.
+var ErrNotOwner = extkit.ErrNotOwner
 
 // ErrSignIn: signed-out checkout is off on this app.
 var ErrSignIn = &extkit.Error{Code: "sign_in", Message: "sign in to buy", Status: 401}

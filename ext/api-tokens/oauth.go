@@ -10,6 +10,8 @@
 package apitokens
 
 import (
+	"context"
+
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -19,6 +21,7 @@ import (
 	"net/url"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
 	templatesv1 "pocketone.dev/ext/contracts/templates/v1"
+	"pocketone.dev/ext/extkit"
 	"slices"
 	"strings"
 	"sync"
@@ -298,8 +301,19 @@ func (s *OAuthServer) resolveScopes(raw string, owner *core.Collection) ([]Scope
 }
 
 // scopeChoices are the scopes the consent page lets the user pick from: the ones the client asked for (ticked), then
-// every other registered scope the account may hold, except infrastructure ones ([Scope.Infrastructure]).
-func (s *OAuthServer) scopeChoices(requested []ScopeInfo, owner *core.Collection) []ScopeInfo {
+// every other registered scope the account may hold: an app scope its collection may hold, and a contract scope
+// ([Scope.Infrastructure]) when the app's policy grants it to the account (extkit.GrantsOf), so a user is never offered
+// what they couldn't use. Superusers hold every contract scope, so they aren't listed for them: a client that needs
+// one asks for it.
+func (s *OAuthServer) scopeChoices(ctx context.Context, requested []ScopeInfo, user *core.Record) []ScopeInfo {
+	var owner *core.Collection
+	var held extkit.Grants
+	if user != nil {
+		owner = user.Collection()
+		if !user.IsSuperuser() {
+			held, _ = extkit.GrantsOf(ctx, s.app, extkit.Auth{Kind: "record", ID: user.Id, Collection: owner.Name, RecordID: user.Id})
+		}
+	}
 	out := make([]ScopeInfo, 0, len(requested))
 	seen := map[string]bool{}
 	for _, r := range requested {
@@ -308,8 +322,13 @@ func (s *OAuthServer) scopeChoices(requested []ScopeInfo, owner *core.Collection
 		seen[r.Name] = true
 	}
 	for _, sc := range s.tokens().Scopes() {
-		if seen[sc.Name] || sc.Infrastructure() {
+		if seen[sc.Name] {
 			continue
+		}
+		if sc.Infrastructure() {
+			if ok, _ := held.Allows(sc.Name, false); !ok {
+				continue
+			}
 		}
 		if owner != nil && len(sc.Collections) > 0 && !slices.Contains(sc.Collections, owner.Name) {
 			continue

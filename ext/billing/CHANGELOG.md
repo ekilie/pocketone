@@ -24,6 +24,13 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Changed
 
+- Who may call billing/v1 is the app's policy (Settings → Access), not the contract. A default row lets the owners
+  collection manage their own items (checkout, portal, cancel, plan, entitlements); acting on someone else's needs
+  `billing@all`. Refunds need `billing:refunds`; grant, revoke, sync, reconcile, check and processors need
+  `billing:admin`. Superusers hold all of it. Give a role refunds with a row such as
+  `users where role = 'billing_admin' => billing:refunds` ([Access](../access/README.md)).
+
+
 - Products are **SKUs** (Billing → SKUs). Each processor keeps its own prices for them, where a SKU can have several:
   the one marked `sells` takes new checkouts, older ones keep mapping their renewals. Billing → SKUs checks every
   price when it opens and links to each processor's prices.

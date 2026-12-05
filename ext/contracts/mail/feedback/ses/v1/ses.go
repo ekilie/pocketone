@@ -22,7 +22,7 @@ type Receiver interface {
 	// SNS takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint
 	// notification (raised as mail.feedback/v1 events). Point an SNS HTTPS subscription here.
 	//
-	//op: POST sns access=anyone
+	//op: POST sns public proof=signature
 	SNS(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Ack, error)
 }
 

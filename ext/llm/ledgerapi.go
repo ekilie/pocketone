@@ -22,26 +22,27 @@ var _ ledgerv1.Ledger = ledgerService{}
 
 const ledgerTime = "2006-01-02 15:04:05.000Z"
 
-var errForbiddenSubject = &extkit.Error{Code: "forbidden", Status: 403, Message: "a signed-in user may ask only about themselves"}
-
-// subjectFor is whom Remaining and Spent answer about. Page code and superusers (and tokens a superuser owns) may
-// name any subject; without one they get the call's own (from $llm.for). A signed-in user, or a token they own, gets
-// themselves. Anyone else is refused.
+// subjectFor is whom Remaining and Spent answer about. The access check already decided the caller may ask about
+// asked (its own subject, or any with llm:usage@all); without one, superusers and page code get the call's own subject
+// (from $llm.for), anyone else themselves.
 func subjectFor(ctx context.Context, a extkit.Auth, asked string) (subject string, err error) {
-	if a.Superuser() {
-		if asked != "" {
-			return asked, nil
-		}
+	switch {
+	case asked != "":
+		return asked, nil
+	case a.Superuser():
 		return llmc.SubjectOf(ctx), nil
-	}
-	if (a.Kind == "record" || a.Kind == "token") && a.Collection != "" && a.RecordID != "" {
-		own := llmc.UserSubject(a.Collection, a.RecordID)
-		if asked != "" && asked != own {
-			return "", errForbiddenSubject
-		}
-		return own, nil
+	case a.Collection != "" && a.RecordID != "":
+		return llmc.UserSubject(a.Collection, a.RecordID), nil
 	}
 	return "", extkit.ErrUnauthorized
+}
+
+// OwnerOf implements ledgerv1.Ledger: a user subject is that auth record's; a guest's or a team's is nobody's.
+func (s ledgerService) OwnerOf(_ context.Context, _ string, subject string) (extkit.Principal, error) {
+	if p := llmc.ParseSubject(subject); p.Kind == "user" {
+		return extkit.Principal{Collection: p.Collection, ID: p.ID}, nil
+	}
+	return extkit.Principal{}, nil
 }
 
 // span turns a window ("day", "month") or since/until into a time range; zero times are open ends.

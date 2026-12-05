@@ -53,9 +53,10 @@ func (x api) caller(a extkit.Auth) (coll, id string) {
 	return col.Id, a.RecordID
 }
 
-// owner is the owner a call is about: the caller, or anyone a superuser names.
+// owner is the owner a call is about: the one it names, or the caller. The access check already decided the caller
+// may act on a named owner (its own, or any with billing@all).
 func (x api) owner(a extkit.Auth, in billingv1.OwnerRef) (coll, id string, err error) {
-	if a.Superuser() && in.Owner != "" {
+	if in.Owner != "" && in.Owner != a.RecordID {
 		name := in.Collection
 		if name == "" {
 			s, err := x.b.Settings()
@@ -72,34 +73,31 @@ func (x api) owner(a extkit.Auth, in billingv1.OwnerRef) (coll, id string, err e
 	}
 	coll, id = x.caller(a)
 	if id == "" {
-		if a.Kind == "" {
-			return "", "", extkit.ErrUnauthorized
-		}
 		return "", "", badRequest("name an owner")
-	}
-	if in.Owner != "" && in.Owner != id {
-		return "", "", billingv1.ErrNotOwner
 	}
 	return coll, id, nil
 }
 
-// item finds an item the caller may act on: their own, or any for a superuser.
-func (x api) item(a extkit.Auth, id string) (*core.Record, error) {
+// item finds an item. The access check already decided the caller may act on it (OwnerOf).
+func (x api) item(_ extkit.Auth, id string) (*core.Record, error) {
 	rec, err := x.b.app.FindRecordById(ItemsCollection, id)
 	if err != nil {
 		return nil, errNoItem
 	}
-	if a.Superuser() {
-		return rec, nil
-	}
-	coll, owner := x.caller(a)
-	if owner == "" {
-		return nil, extkit.ErrUnauthorized
-	}
-	if rec.GetString("owner") != owner || rec.GetString("owner_collection") != coll {
-		return nil, billingv1.ErrNotOwner
-	}
 	return rec, nil
+}
+
+// OwnerOf implements billingv1.Billing: an item's owner, for the access check of its owned operations.
+func (x api) OwnerOf(_ context.Context, _ string, id string) (extkit.Principal, error) {
+	rec, err := x.b.app.FindRecordById(ItemsCollection, id)
+	if err != nil {
+		return extkit.Principal{}, errNoItem
+	}
+	col, err := x.b.app.FindCachedCollectionByNameOrId(rec.GetString("owner_collection"))
+	if err != nil {
+		return extkit.Principal{}, nil // its owner's collection is gone: nobody's, so only billing@all reaches it
+	}
+	return extkit.Principal{Collection: col.Name, ID: rec.GetString("owner")}, nil
 }
 
 // subscription finds a subscription item the caller may act on, and its processor.

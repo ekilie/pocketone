@@ -149,11 +149,12 @@ func (s *Server) dispatch(e *core.RequestEvent, grant *Grant, msg *rpcRequest) e
 			}
 			list = append(list, toolDef(t))
 		}
+		held, err := extkit.GrantsOf(e.Request.Context(), s.app, grantAuth(grant))
+		if err != nil {
+			return e.JSON(http.StatusOK, rpcError(id, codeInternal, err.Error()))
+		}
 		for _, t := range s.contractTools() {
-			if !roleSees(grant, t.SuperuserOnly, t.Roles) {
-				continue
-			}
-			if !scopeAllows(grant, t.Scope, t.ReadOnly) {
+			if !lists(grant, held, t) {
 				continue
 			}
 			list = append(list, contractToolDef(t))
@@ -266,7 +267,20 @@ func contractToolDef(t mcpv1.Tool) map[string]any {
 	return def
 }
 
-// scopeAllows: a connection limited to scopes sees a contract tool only when it holds the tool's scope, or for a
+// lists: tools/list shows an mcp/v1 tool. A contract operation's tool when it's public or the caller's grants (the
+// app's policy, narrowed by the connection's scopes) hold its scope; an extension's tool by its roles and scope.
+func lists(g *Grant, held extkit.Grants, t mcpv1.Tool) bool {
+	if t.Contract == "" {
+		return roleSees(g, t.SuperuserOnly, t.Roles) && scopeAllows(g, t.Scope, t.ReadOnly)
+	}
+	if t.Public {
+		return true
+	}
+	ok, _ := held.Allows(t.Scope, t.ReadOnly)
+	return ok
+}
+
+// scopeAllows: a connection limited to scopes sees an extension's tool only when it holds the tool's scope, or for a
 // read-only tool the scope's read half.
 func scopeAllows(g *Grant, scope string, readOnly bool) bool {
 	if g == nil || len(g.Scopes) == 0 || scope == "" {
@@ -369,7 +383,7 @@ func (s *Server) hidesByRole(g *Grant) bool {
 		}
 	}
 	for _, t := range s.contractTools() {
-		if !roleSees(g, t.SuperuserOnly, t.Roles) {
+		if t.Contract == "" && !roleSees(g, t.SuperuserOnly, t.Roles) {
 			return true
 		}
 	}

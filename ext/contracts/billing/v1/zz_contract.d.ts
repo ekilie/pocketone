@@ -196,7 +196,7 @@ declare function onBillingPay(handler: (e: contracts.CallEvent<contracts.billing
  */
 declare function onBillingPortal(handler: (e: contracts.CallEvent<contracts.billing.v1.PortalInput>) => void): void;
 /**
- * Items lists an owner's items: the caller's own, or anyone's for a superuser.
+ * Items lists an owner's items: the caller's own, or anyone's with a grant reaching every owner (billing@all).
  *
  * Runs on every items call to billing/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.

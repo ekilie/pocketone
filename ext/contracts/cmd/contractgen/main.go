@@ -26,9 +26,14 @@
 //	contract:host                     a multisite host may provide it for its instances
 //	contract:js closed|hooks|open     what an app's pb_hooks may do with it (default closed)
 //
-// A wire method's //op: line is `METHOD [path] [access=superuser|signed-in|anyone] [perm=<group>] [read]`. access says
-// who may call it (default superuser); its token scope is the namespace, or "<namespace>:<group>" with perm; read marks
-// a POST that only reads (a GET always does), so the scope's ":read" half also passes.
+// A wire method's //op: line is `METHOD [path] [perm=<group>] [read] [owner=<field>|owned=<field>]` or
+// `METHOD [path] public proof=signature|link|none [identity]`. Contracts speak only scopes and owners (ext/extkit's
+// access.go): an op's token scope is the namespace, or "<namespace>:<group>" with perm; read marks a POST that only
+// reads (a GET always does), so the scope's ":read" half also passes. owner= names the input field holding the owner's
+// record id, owned= the one holding a thing's id, making it an owned op: a caller acting on another owner needs a grant
+// reaching @all. An interface with owned= ops declares `OwnerOf(ctx context.Context, field, id string)
+// (extkit.Principal, error)`, which reports who owns a thing. public ops need no caller and name how they prove the
+// request; identity keeps a token scoped elsewhere visible to a discovery op.
 //
 // Methods take ctx first; a wire contract's take extkit.Auth second; then at most one input value. They return error,
 // or one value and error. The generated files are zz_contract.go and, for a contract pb_hooks can touch (contract:js
@@ -64,9 +69,13 @@ type method struct {
 	// wire operations
 	HTTPMethod string // GET, POST, PUT, DELETE
 	Path       string // under the contract's prefix ("" = the prefix)
-	Access     string // "" (superuser), "signed-in" or "anyone"
 	Perm       string // "" = the namespace itself
 	Read       bool   // a POST that only reads
+	Public     bool   // needs no caller
+	Proof      string // public: how it proves the request
+	Identity   bool   // public: a discovery op that sees any token's identity
+	Owner      string // owned: the input field holding the owner's record id
+	Owned      string // owned: the input field holding a thing's id
 	RawIn      bool   // In is extkit.RawIn: the request body
 	QueryIn    bool   // In comes from query parameters (GET, DELETE)
 	OutKind    string // OutJSON, OutRaw, OutStream
@@ -80,6 +89,7 @@ type contract struct {
 	Cardinality string // One, Many, Keyed
 	Key         string
 	NS          string // wire: the namespace of its token scopes
+	OwnerOf     bool   // wire: declares OwnerOf, for its owned= ops
 	Host        bool
 	JS          string // JSClosed, JSHooks, JSOpen
 	Methods     []method
@@ -263,7 +273,7 @@ func build(pkg, iface string, d map[string]string, it *ast.InterfaceType) (*cont
 			return nil, fmt.Errorf("wire contracts are one: there'd be no single provider to answer")
 		}
 		if d["scope"] != "" {
-			return nil, fmt.Errorf("contract:scope is gone: ops say access= and perm=; the namespace is the id's name or //contract:perm")
+			return nil, fmt.Errorf("contract:scope is gone: ops say perm=; the namespace is the id's name or //contract:perm")
 		}
 		if c.NS == "" {
 			c.NS = strings.NewReplacer(".", "_", "-", "_").Replace(strings.SplitN(c.ID, "/", 2)[0])
@@ -287,6 +297,13 @@ func build(pkg, iface string, d map[string]string, it *ast.InterfaceType) (*cont
 		if name == c.Key {
 			continue
 		}
+		if c.Wire && name == "OwnerOf" {
+			if len(ft.Params.List) != 2 || ft.Results == nil || len(ft.Results.List) != 2 {
+				return nil, fmt.Errorf("OwnerOf is OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error)")
+			}
+			c.OwnerOf = true
+			continue
+		}
 		m, err := buildMethod(name, ft, c.Wire)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
@@ -307,6 +324,16 @@ func build(pkg, iface string, d map[string]string, it *ast.InterfaceType) (*cont
 	}
 	if len(c.Methods) == 0 {
 		return nil, fmt.Errorf("no methods")
+	}
+	owned := false
+	for _, m := range c.Methods {
+		owned = owned || m.Owned != ""
+	}
+	if owned && !c.OwnerOf {
+		return nil, fmt.Errorf("an owned= op needs the interface to declare OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error)")
+	}
+	if c.OwnerOf && !owned {
+		return nil, fmt.Errorf("OwnerOf is only for contracts with owned= ops")
 	}
 	c.NeedsJSON = c.Wire || c.JS == "JSOpen"
 	return c, nil
@@ -337,14 +364,23 @@ func wireOp(m *method, op string) error {
 		m.HTTPMethod = strings.ToUpper(f[0])
 		m.Path = ""
 		for _, x := range f[1:] {
-			if v, ok := strings.CutPrefix(x, "access="); ok {
+			if strings.HasPrefix(x, "access=") {
+				return fmt.Errorf("//op: %q: access= is gone: contracts speak scopes and owners; say public proof=..., owner=<field> or owned=<field>, and the app's policy says who holds the scope", op)
+			} else if x == "public" {
+				m.Public = true
+			} else if v, ok := strings.CutPrefix(x, "proof="); ok {
 				switch v {
-				case "superuser":
-				case "signed-in", "anyone":
-					m.Access = v
+				case "signature", "link", "none":
+					m.Proof = v
 				default:
-					return fmt.Errorf("//op: %q: access %q: want superuser, signed-in or anyone", op, v)
+					return fmt.Errorf("//op: %q: proof %q: want signature, link or none", op, v)
 				}
+			} else if x == "identity" {
+				m.Identity = true
+			} else if v, ok := strings.CutPrefix(x, "owner="); ok {
+				m.Owner = v
+			} else if v, ok := strings.CutPrefix(x, "owned="); ok {
+				m.Owned = v
 			} else if v, ok := strings.CutPrefix(x, "perm="); ok {
 				if !validScope(v) || strings.HasSuffix(v, ":read") {
 					return fmt.Errorf("//op: %q: perm %q: lower-case letters, digits, \":\" and \"_\"; read halves come from the method and the read flag", op, v)
@@ -353,7 +389,7 @@ func wireOp(m *method, op string) error {
 			} else if x == "read" {
 				m.Read = true
 			} else if strings.HasPrefix(x, "scope=") {
-				return fmt.Errorf("//op: %q: scope= is gone: say access= (who) and perm= (which group); reads come from the method or the read flag", op)
+				return fmt.Errorf("//op: %q: scope= is gone: say perm= (which group); reads come from the method or the read flag", op)
 			} else if m.Path == "" {
 				m.Path = strings.Trim(x, "/")
 			} else {
@@ -365,6 +401,16 @@ func wireOp(m *method, op string) error {
 		default:
 			return fmt.Errorf("//op: %q: method %s", op, m.HTTPMethod)
 		}
+	}
+	switch {
+	case m.Public && m.Proof == "":
+		return fmt.Errorf("//op: %q: a public op names how it proves the request: proof=signature, proof=link or proof=none", op)
+	case !m.Public && (m.Proof != "" || m.Identity):
+		return fmt.Errorf("//op: %q: proof= and identity are for public ops", op)
+	case m.Public && (m.Perm != "" || m.Owner != "" || m.Owned != "" || m.Read):
+		return fmt.Errorf("//op: %q: a public op has no scope or owner: drop perm=, owner=, owned= and read", op)
+	case (m.Owner != "" || m.Owned != "") && (m.In == "" || m.In == "extkit.RawIn"):
+		return fmt.Errorf("//op: %q: owner= and owned= name a field of the op's input; it has none", op)
 	}
 	switch m.In {
 	case "extkit.RawIn":
@@ -536,8 +582,18 @@ var W = extkit.NewWire(Contract, "{{.NS}}", func(inner {{.Iface}}, g *extkit.Gua
 		Desc:   {{printf "%q" .Desc}},
 		Method: "{{.HTTPMethod}}",
 		Path:   "{{.Path}}",
-		{{- if .Access}}
-		Access: "{{.Access}}",
+		{{- if .Public}}
+		Public: true,
+		Proof:  "{{.Proof}}",
+		{{- end}}
+		{{- if .Identity}}
+		Identity: true,
+		{{- end}}
+		{{- if .Owner}}
+		Owner:  "{{.Owner}}",
+		{{- end}}
+		{{- if .Owned}}
+		Owned:  "{{.Owned}}",
 		{{- end}}
 		{{- if .Perm}}
 		Perm:   "{{.Perm}}",
@@ -580,12 +636,19 @@ type guard{{.Iface}} struct {
 	inner {{.Iface}}
 	g     *extkit.Guard[{{.Iface}}]
 }
+{{- if .OwnerOf}}
+
+// OwnerOf asks the provider who owns a thing (the access check's question, not an operation).
+func (d *guard{{.Iface}}) OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error) {
+	return d.inner.OwnerOf(ctx, field, id)
+}
+{{- end}}
 {{range .Methods}}
 func (d *guard{{$.Iface}}) {{.Name}}(ctx context.Context, a extkit.Auth{{if .In}}, in {{.In}}{{end}}) ({{if .Out}}{{.Out}}, {{end}}error) {
 {{- if not .In}}
 	in := struct{}{}
 {{- end}}
-	{{if .Out}}return{{else}}_, err :={{end}} extkit.Run(d.g, a, "{{.Op}}", &in, func(in *{{if .In}}{{.In}}{{else}}struct{}{{end}}) ({{if .Out}}{{.Out}}{{else}}struct{}{{end}}, error) {
+	{{if .Out}}return{{else}}_, err :={{end}} extkit.Run(ctx, d.g, a, "{{.Op}}", &in, func(in *{{if .In}}{{.In}}{{else}}struct{}{{end}}) ({{if .Out}}{{.Out}}{{else}}struct{}{{end}}, error) {
 		{{if .Out}}return d.inner.{{.Name}}(ctx, a{{if .In}}, *in{{end}}){{else}}return struct{}{}, d.inner.{{.Name}}(ctx, a{{if .In}}, *in{{end}}){{end}}
 	})
 {{- if not .Out}}
@@ -611,6 +674,13 @@ func NewClient(baseURL, token string, hc *http.Client) *Client {
 }
 
 var _ {{.Iface}} = (*Client)(nil)
+{{- if .OwnerOf}}
+
+// OwnerOf is answered on the server, where the access check runs; a client never asks it.
+func (c *Client) OwnerOf(context.Context, string, string) (extkit.Principal, error) {
+	return extkit.Principal{}, &extkit.Error{Code: "server_only", Message: "OwnerOf is the server's access check"}
+}
+{{- end}}
 {{range .Methods}}
 func (c *Client) {{.Name}}(ctx context.Context, _ extkit.Auth{{if .In}}, in {{.In}}{{end}}) ({{if .Out}}{{.Out}}, {{end}}error) {
 {{- if eq .OutKind "OutRaw"}}

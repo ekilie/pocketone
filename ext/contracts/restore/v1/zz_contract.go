@@ -65,7 +65,7 @@ type guardRestorer struct {
 
 func (d *guardRestorer) Points(ctx context.Context, a extkit.Auth) (Points, error) {
 	in := struct{}{}
-	return extkit.Run(d.g, a, "points", &in, func(in *struct{}) (Points, error) {
+	return extkit.Run(ctx, d.g, a, "points", &in, func(in *struct{}) (Points, error) {
 		return d.inner.Points(ctx, a)
 	})
 }
@@ -79,7 +79,7 @@ func OnPoints(owner any, fn func(e *extkit.CallEvent) error) {
 }
 
 func (d *guardRestorer) RestoreTo(ctx context.Context, a extkit.Auth, in RestoreInput) (RestoreResult, error) {
-	return extkit.Run(d.g, a, "restore_to", &in, func(in *RestoreInput) (RestoreResult, error) {
+	return extkit.Run(ctx, d.g, a, "restore_to", &in, func(in *RestoreInput) (RestoreResult, error) {
 		return d.inner.RestoreTo(ctx, a, *in)
 	})
 }

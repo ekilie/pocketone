@@ -86,7 +86,7 @@ type guardSpeech struct {
 }
 
 func (d *guardSpeech) Speak(ctx context.Context, a extkit.Auth, in SpeakInput) (Result, error) {
-	return extkit.Run(d.g, a, "speak", &in, func(in *SpeakInput) (Result, error) {
+	return extkit.Run(ctx, d.g, a, "speak", &in, func(in *SpeakInput) (Result, error) {
 		return d.inner.Speak(ctx, a, *in)
 	})
 }
@@ -100,7 +100,7 @@ func OnSpeak(owner any, fn func(e *extkit.CallEvent, in *SpeakInput) error) {
 }
 
 func (d *guardSpeech) Voices(ctx context.Context, a extkit.Auth, in VoicesInput) (VoiceList, error) {
-	return extkit.Run(d.g, a, "voices", &in, func(in *VoicesInput) (VoiceList, error) {
+	return extkit.Run(ctx, d.g, a, "voices", &in, func(in *VoicesInput) (VoiceList, error) {
 		return d.inner.Voices(ctx, a, *in)
 	})
 }
@@ -114,7 +114,7 @@ func OnVoices(owner any, fn func(e *extkit.CallEvent, in *VoicesInput) error) {
 }
 
 func (d *guardSpeech) Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error) {
-	return extkit.Run(d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
+	return extkit.Run(ctx, d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
 		return d.inner.Models(ctx, a, *in)
 	})
 }

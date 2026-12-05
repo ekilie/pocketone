@@ -80,7 +80,8 @@ var W = extkit.NewWire(Contract, "mail_suppression", func(inner List, g *extkit.
 		Desc:   "Is the page an unsubscribe link opens (?t=<signed token>). It never unsubscribes by itself: link scanners open every URL in a message.",
 		Method: "GET",
 		Path:   "unsubscribe",
-		Access: "anyone",
+		Public: true,
+		Proof:  "link",
 		In:     reflect.TypeOf(Link{}),
 		Out:    extkit.OutRaw,
 		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -96,7 +97,8 @@ var W = extkit.NewWire(Contract, "mail_suppression", func(inner List, g *extkit.
 		Desc:   "Confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click).",
 		Method: "POST",
 		Path:   "unsubscribe",
-		Access: "anyone",
+		Public: true,
+		Proof:  "link",
 		RawIn:  true,
 		Out:    extkit.OutRaw,
 		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -142,7 +144,7 @@ type guardList struct {
 }
 
 func (d *guardList) Check(ctx context.Context, a extkit.Auth, in Address) (Status, error) {
-	return extkit.Run(d.g, a, "check", &in, func(in *Address) (Status, error) {
+	return extkit.Run(ctx, d.g, a, "check", &in, func(in *Address) (Status, error) {
 		return d.inner.Check(ctx, a, *in)
 	})
 }
@@ -156,7 +158,7 @@ func OnCheck(owner any, fn func(e *extkit.CallEvent, in *Address) error) {
 }
 
 func (d *guardList) Suppress(ctx context.Context, a extkit.Auth, in SuppressInput) (Status, error) {
-	return extkit.Run(d.g, a, "suppress", &in, func(in *SuppressInput) (Status, error) {
+	return extkit.Run(ctx, d.g, a, "suppress", &in, func(in *SuppressInput) (Status, error) {
 		return d.inner.Suppress(ctx, a, *in)
 	})
 }
@@ -170,7 +172,7 @@ func OnSuppress(owner any, fn func(e *extkit.CallEvent, in *SuppressInput) error
 }
 
 func (d *guardList) Unsuppress(ctx context.Context, a extkit.Auth, in Address) (Status, error) {
-	return extkit.Run(d.g, a, "unsuppress", &in, func(in *Address) (Status, error) {
+	return extkit.Run(ctx, d.g, a, "unsuppress", &in, func(in *Address) (Status, error) {
 		return d.inner.Unsuppress(ctx, a, *in)
 	})
 }
@@ -184,7 +186,7 @@ func OnUnsuppress(owner any, fn func(e *extkit.CallEvent, in *Address) error) {
 }
 
 func (d *guardList) UnsubscribePage(ctx context.Context, a extkit.Auth, in Link) (extkit.RawOut, error) {
-	return extkit.Run(d.g, a, "unsubscribe_page", &in, func(in *Link) (extkit.RawOut, error) {
+	return extkit.Run(ctx, d.g, a, "unsubscribe_page", &in, func(in *Link) (extkit.RawOut, error) {
 		return d.inner.UnsubscribePage(ctx, a, *in)
 	})
 }
@@ -198,7 +200,7 @@ func OnUnsubscribePage(owner any, fn func(e *extkit.CallEvent, in *Link) error) 
 }
 
 func (d *guardList) Unsubscribe(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error) {
-	return extkit.Run(d.g, a, "unsubscribe", &in, func(in *extkit.RawIn) (extkit.RawOut, error) {
+	return extkit.Run(ctx, d.g, a, "unsubscribe", &in, func(in *extkit.RawIn) (extkit.RawOut, error) {
 		return d.inner.Unsubscribe(ctx, a, *in)
 	})
 }

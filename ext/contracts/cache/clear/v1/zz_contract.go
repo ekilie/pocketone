@@ -48,7 +48,7 @@ type guardClearer struct {
 }
 
 func (d *guardClearer) Clear(ctx context.Context, a extkit.Auth, in ClearInput) (ClearResult, error) {
-	return extkit.Run(d.g, a, "clear", &in, func(in *ClearInput) (ClearResult, error) {
+	return extkit.Run(ctx, d.g, a, "clear", &in, func(in *ClearInput) (ClearResult, error) {
 		return d.inner.Clear(ctx, a, *in)
 	})
 }

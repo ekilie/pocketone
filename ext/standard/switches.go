@@ -1,6 +1,7 @@
 package standard
 
 import (
+	"pocketone.dev/ext/access"
 	"pocketone.dev/ext/extkit"
 	robotstxt "pocketone.dev/ext/robots-txt"
 )
@@ -30,6 +31,12 @@ func init() {
 // ConfiguredSwitches is the settings layer a single app reads from pocketone.yaml: each switch section's `enabled`.
 // RegisterWith uses it; Pocker passes its isolate_config section, then each instance's own `extensions.<name>`.
 func ConfiguredSwitches(name string) extkit.Config {
+	if name == access.Name { // its own section, which also holds the policy's rows
+		if v, found := access.Section.Get(); found && v.Enabled != nil {
+			return extkit.Config{{"enabled": *v.Enabled}}
+		}
+		return nil
+	}
 	if name == robotstxt.Name { // its own section, which also holds the Content-Signal defaults
 		if v, found := robotstxt.Section.Get(); found && v.Enabled != nil {
 			return extkit.Config{{"enabled": *v.Enabled}}

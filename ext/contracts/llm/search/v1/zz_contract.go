@@ -345,7 +345,7 @@ type guardSearch struct {
 
 func (d *guardSearch) Status(ctx context.Context, a extkit.Auth) (Status, error) {
 	in := struct{}{}
-	return extkit.Run(d.g, a, "status", &in, func(in *struct{}) (Status, error) {
+	return extkit.Run(ctx, d.g, a, "status", &in, func(in *struct{}) (Status, error) {
 		return d.inner.Status(ctx, a)
 	})
 }
@@ -359,7 +359,7 @@ func OnStatus(owner any, fn func(e *extkit.CallEvent) error) {
 }
 
 func (d *guardSearch) SetModel(ctx context.Context, a extkit.Auth, in ModelInput) (Status, error) {
-	return extkit.Run(d.g, a, "set_model", &in, func(in *ModelInput) (Status, error) {
+	return extkit.Run(ctx, d.g, a, "set_model", &in, func(in *ModelInput) (Status, error) {
 		return d.inner.SetModel(ctx, a, *in)
 	})
 }
@@ -374,7 +374,7 @@ func OnSetModel(owner any, fn func(e *extkit.CallEvent, in *ModelInput) error) {
 
 func (d *guardSearch) Buckets(ctx context.Context, a extkit.Auth) (BucketList, error) {
 	in := struct{}{}
-	return extkit.Run(d.g, a, "buckets", &in, func(in *struct{}) (BucketList, error) {
+	return extkit.Run(ctx, d.g, a, "buckets", &in, func(in *struct{}) (BucketList, error) {
 		return d.inner.Buckets(ctx, a)
 	})
 }
@@ -388,7 +388,7 @@ func OnBuckets(owner any, fn func(e *extkit.CallEvent) error) {
 }
 
 func (d *guardSearch) Bucket(ctx context.Context, a extkit.Auth, in Ref) (Bucket, error) {
-	return extkit.Run(d.g, a, "bucket", &in, func(in *Ref) (Bucket, error) {
+	return extkit.Run(ctx, d.g, a, "bucket", &in, func(in *Ref) (Bucket, error) {
 		return d.inner.Bucket(ctx, a, *in)
 	})
 }
@@ -402,7 +402,7 @@ func OnBucket(owner any, fn func(e *extkit.CallEvent, in *Ref) error) {
 }
 
 func (d *guardSearch) Ensure(ctx context.Context, a extkit.Auth, in EnsureInput) (Bucket, error) {
-	return extkit.Run(d.g, a, "ensure", &in, func(in *EnsureInput) (Bucket, error) {
+	return extkit.Run(ctx, d.g, a, "ensure", &in, func(in *EnsureInput) (Bucket, error) {
 		return d.inner.Ensure(ctx, a, *in)
 	})
 }
@@ -416,7 +416,7 @@ func OnEnsure(owner any, fn func(e *extkit.CallEvent, in *EnsureInput) error) {
 }
 
 func (d *guardSearch) Update(ctx context.Context, a extkit.Auth, in UpdateInput) (Bucket, error) {
-	return extkit.Run(d.g, a, "update", &in, func(in *UpdateInput) (Bucket, error) {
+	return extkit.Run(ctx, d.g, a, "update", &in, func(in *UpdateInput) (Bucket, error) {
 		return d.inner.Update(ctx, a, *in)
 	})
 }
@@ -430,7 +430,7 @@ func OnUpdate(owner any, fn func(e *extkit.CallEvent, in *UpdateInput) error) {
 }
 
 func (d *guardSearch) Delete(ctx context.Context, a extkit.Auth, in Ref) (Removed, error) {
-	return extkit.Run(d.g, a, "delete", &in, func(in *Ref) (Removed, error) {
+	return extkit.Run(ctx, d.g, a, "delete", &in, func(in *Ref) (Removed, error) {
 		return d.inner.Delete(ctx, a, *in)
 	})
 }
@@ -444,7 +444,7 @@ func OnDelete(owner any, fn func(e *extkit.CallEvent, in *Ref) error) {
 }
 
 func (d *guardSearch) Sources(ctx context.Context, a extkit.Auth, in BucketRef) (SourceList, error) {
-	return extkit.Run(d.g, a, "sources", &in, func(in *BucketRef) (SourceList, error) {
+	return extkit.Run(ctx, d.g, a, "sources", &in, func(in *BucketRef) (SourceList, error) {
 		return d.inner.Sources(ctx, a, *in)
 	})
 }
@@ -458,7 +458,7 @@ func OnSources(owner any, fn func(e *extkit.CallEvent, in *BucketRef) error) {
 }
 
 func (d *guardSearch) Add(ctx context.Context, a extkit.Auth, in AddInput) (Source, error) {
-	return extkit.Run(d.g, a, "add", &in, func(in *AddInput) (Source, error) {
+	return extkit.Run(ctx, d.g, a, "add", &in, func(in *AddInput) (Source, error) {
 		return d.inner.Add(ctx, a, *in)
 	})
 }
@@ -472,7 +472,7 @@ func OnAdd(owner any, fn func(e *extkit.CallEvent, in *AddInput) error) {
 }
 
 func (d *guardSearch) Upload(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Source, error) {
-	return extkit.Run(d.g, a, "upload", &in, func(in *extkit.RawIn) (Source, error) {
+	return extkit.Run(ctx, d.g, a, "upload", &in, func(in *extkit.RawIn) (Source, error) {
 		return d.inner.Upload(ctx, a, *in)
 	})
 }
@@ -486,7 +486,7 @@ func OnUpload(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error) {
 }
 
 func (d *guardSearch) Put(ctx context.Context, a extkit.Auth, in PutInput) (Document, error) {
-	return extkit.Run(d.g, a, "put", &in, func(in *PutInput) (Document, error) {
+	return extkit.Run(ctx, d.g, a, "put", &in, func(in *PutInput) (Document, error) {
 		return d.inner.Put(ctx, a, *in)
 	})
 }
@@ -500,7 +500,7 @@ func OnPut(owner any, fn func(e *extkit.CallEvent, in *PutInput) error) {
 }
 
 func (d *guardSearch) Prune(ctx context.Context, a extkit.Auth, in PruneInput) (Source, error) {
-	return extkit.Run(d.g, a, "prune", &in, func(in *PruneInput) (Source, error) {
+	return extkit.Run(ctx, d.g, a, "prune", &in, func(in *PruneInput) (Source, error) {
 		return d.inner.Prune(ctx, a, *in)
 	})
 }
@@ -514,7 +514,7 @@ func OnPrune(owner any, fn func(e *extkit.CallEvent, in *PruneInput) error) {
 }
 
 func (d *guardSearch) AddURL(ctx context.Context, a extkit.Auth, in URLInput) (Source, error) {
-	return extkit.Run(d.g, a, "add_url", &in, func(in *URLInput) (Source, error) {
+	return extkit.Run(ctx, d.g, a, "add_url", &in, func(in *URLInput) (Source, error) {
 		return d.inner.AddURL(ctx, a, *in)
 	})
 }
@@ -528,7 +528,7 @@ func OnAddURL(owner any, fn func(e *extkit.CallEvent, in *URLInput) error) {
 }
 
 func (d *guardSearch) AddFolder(ctx context.Context, a extkit.Auth, in FolderInput) (Source, error) {
-	return extkit.Run(d.g, a, "add_folder", &in, func(in *FolderInput) (Source, error) {
+	return extkit.Run(ctx, d.g, a, "add_folder", &in, func(in *FolderInput) (Source, error) {
 		return d.inner.AddFolder(ctx, a, *in)
 	})
 }
@@ -542,7 +542,7 @@ func OnAddFolder(owner any, fn func(e *extkit.CallEvent, in *FolderInput) error)
 }
 
 func (d *guardSearch) DetectURL(ctx context.Context, a extkit.Auth, in URLRef) (URLKind, error) {
-	return extkit.Run(d.g, a, "detect_url", &in, func(in *URLRef) (URLKind, error) {
+	return extkit.Run(ctx, d.g, a, "detect_url", &in, func(in *URLRef) (URLKind, error) {
 		return d.inner.DetectURL(ctx, a, *in)
 	})
 }
@@ -556,7 +556,7 @@ func OnDetectURL(owner any, fn func(e *extkit.CallEvent, in *URLRef) error) {
 }
 
 func (d *guardSearch) Follow(ctx context.Context, a extkit.Auth, in FollowInput) (Source, error) {
-	return extkit.Run(d.g, a, "follow", &in, func(in *FollowInput) (Source, error) {
+	return extkit.Run(ctx, d.g, a, "follow", &in, func(in *FollowInput) (Source, error) {
 		return d.inner.Follow(ctx, a, *in)
 	})
 }
@@ -570,7 +570,7 @@ func OnFollow(owner any, fn func(e *extkit.CallEvent, in *FollowInput) error) {
 }
 
 func (d *guardSearch) Refresh(ctx context.Context, a extkit.Auth, in SourceRef) (Source, error) {
-	return extkit.Run(d.g, a, "refresh", &in, func(in *SourceRef) (Source, error) {
+	return extkit.Run(ctx, d.g, a, "refresh", &in, func(in *SourceRef) (Source, error) {
 		return d.inner.Refresh(ctx, a, *in)
 	})
 }
@@ -584,7 +584,7 @@ func OnRefresh(owner any, fn func(e *extkit.CallEvent, in *SourceRef) error) {
 }
 
 func (d *guardSearch) Remove(ctx context.Context, a extkit.Auth, in RemoveInput) (Removed, error) {
-	return extkit.Run(d.g, a, "remove", &in, func(in *RemoveInput) (Removed, error) {
+	return extkit.Run(ctx, d.g, a, "remove", &in, func(in *RemoveInput) (Removed, error) {
 		return d.inner.Remove(ctx, a, *in)
 	})
 }
@@ -598,7 +598,7 @@ func OnRemove(owner any, fn func(e *extkit.CallEvent, in *RemoveInput) error) {
 }
 
 func (d *guardSearch) Documents(ctx context.Context, a extkit.Auth, in DocumentsInput) (DocumentList, error) {
-	return extkit.Run(d.g, a, "documents", &in, func(in *DocumentsInput) (DocumentList, error) {
+	return extkit.Run(ctx, d.g, a, "documents", &in, func(in *DocumentsInput) (DocumentList, error) {
 		return d.inner.Documents(ctx, a, *in)
 	})
 }
@@ -612,7 +612,7 @@ func OnDocuments(owner any, fn func(e *extkit.CallEvent, in *DocumentsInput) err
 }
 
 func (d *guardSearch) Search(ctx context.Context, a extkit.Auth, in SearchInput) (Results, error) {
-	return extkit.Run(d.g, a, "search", &in, func(in *SearchInput) (Results, error) {
+	return extkit.Run(ctx, d.g, a, "search", &in, func(in *SearchInput) (Results, error) {
 		return d.inner.Search(ctx, a, *in)
 	})
 }
@@ -626,7 +626,7 @@ func OnSearch(owner any, fn func(e *extkit.CallEvent, in *SearchInput) error) {
 }
 
 func (d *guardSearch) Sample(ctx context.Context, a extkit.Auth, in SampleInput) (Results, error) {
-	return extkit.Run(d.g, a, "sample", &in, func(in *SampleInput) (Results, error) {
+	return extkit.Run(ctx, d.g, a, "sample", &in, func(in *SampleInput) (Results, error) {
 		return d.inner.Sample(ctx, a, *in)
 	})
 }

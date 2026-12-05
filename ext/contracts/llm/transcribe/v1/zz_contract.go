@@ -70,7 +70,7 @@ type guardTranscribe struct {
 }
 
 func (d *guardTranscribe) Transcribe(ctx context.Context, a extkit.Auth, in TranscribeInput) (Result, error) {
-	return extkit.Run(d.g, a, "transcribe", &in, func(in *TranscribeInput) (Result, error) {
+	return extkit.Run(ctx, d.g, a, "transcribe", &in, func(in *TranscribeInput) (Result, error) {
 		return d.inner.Transcribe(ctx, a, *in)
 	})
 }
@@ -84,7 +84,7 @@ func OnTranscribe(owner any, fn func(e *extkit.CallEvent, in *TranscribeInput) e
 }
 
 func (d *guardTranscribe) Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error) {
-	return extkit.Run(d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
+	return extkit.Run(ctx, d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
 		return d.inner.Models(ctx, a, *in)
 	})
 }

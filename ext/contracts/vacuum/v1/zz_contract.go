@@ -44,7 +44,7 @@ type guardVacuum struct {
 
 func (d *guardVacuum) Status(ctx context.Context, a extkit.Auth) (Status, error) {
 	in := struct{}{}
-	return extkit.Run(d.g, a, "status", &in, func(in *struct{}) (Status, error) {
+	return extkit.Run(ctx, d.g, a, "status", &in, func(in *struct{}) (Status, error) {
 		return d.inner.Status(ctx, a)
 	})
 }

@@ -70,7 +70,7 @@ type guardImage struct {
 }
 
 func (d *guardImage) Generate(ctx context.Context, a extkit.Auth, in GenerateInput) (Result, error) {
-	return extkit.Run(d.g, a, "generate", &in, func(in *GenerateInput) (Result, error) {
+	return extkit.Run(ctx, d.g, a, "generate", &in, func(in *GenerateInput) (Result, error) {
 		return d.inner.Generate(ctx, a, *in)
 	})
 }
@@ -84,7 +84,7 @@ func OnGenerate(owner any, fn func(e *extkit.CallEvent, in *GenerateInput) error
 }
 
 func (d *guardImage) Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error) {
-	return extkit.Run(d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
+	return extkit.Run(ctx, d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
 		return d.inner.Models(ctx, a, *in)
 	})
 }

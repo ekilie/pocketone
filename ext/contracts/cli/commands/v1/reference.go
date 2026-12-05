@@ -73,8 +73,10 @@ type OpRef struct {
 	Name     string     `json:"name"`
 	Desc     string     `json:"desc,omitempty"`
 	Method   string     `json:"method"`
-	REST     string     `json:"rest"`            // METHOD's path: /api/_c/<id>/<path>
-	Access   string     `json:"access"`          // superuser, signed-in or anyone
+	REST     string     `json:"rest"`             // METHOD's path: /api/_c/<id>/<path>
+	Public   bool       `json:"public,omitempty"` // needs no caller; Proof says how it proves the request
+	Proof    string     `json:"proof,omitempty"`
+	Owned    bool       `json:"owned,omitempty"` // acts on one owner's data; another owner's needs scope + "@all"
 	Scope    string     `json:"scope,omitempty"` // the token scope; a readOnly op also takes scope + ":read"
 	Out      string     `json:"out"`             // json, stream or raw
 	RawIn    bool       `json:"rawIn,omitempty"`
@@ -116,12 +118,12 @@ func BuildReference(app core.App, root *cobra.Command) Reference {
 	for _, api := range extkit.APIs(app) {
 		cr := ContractRef{ID: string(api.ID), Prefix: api.Prefix, Routed: api.Routed, Provider: api.Provider, Provided: api.Provided}
 		for _, op := range api.Ops {
-			or := OpRef{Name: op.Name, Desc: op.Desc, Method: op.Method, REST: api.Prefix, Access: op.Access, Scope: op.Scope,
+			or := OpRef{Name: op.Name, Desc: op.Desc, Method: op.Method, REST: api.Prefix, Public: op.Public, Proof: op.Proof, Owned: op.Owner != "" || op.Owned != "", Scope: op.Scope,
 				Out: outName(op.Out), RawIn: op.RawIn, ReadOnly: op.Read}
 			if op.Path != "" {
 				or.REST += "/" + op.Path
 			}
-			if !(op.Access == extkit.AccessAnyone && (op.RawIn || op.Out == extkit.OutRaw)) {
+			if !(op.Public && (op.RawIn || op.Out == extkit.OutRaw)) {
 				or.Command = PathOf(api.ID, op.Name)
 			}
 			if op.HasTool() {

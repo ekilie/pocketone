@@ -95,7 +95,7 @@ type guardSettings struct {
 
 func (d *guardSettings) List(ctx context.Context, a extkit.Auth) (List, error) {
 	in := struct{}{}
-	return extkit.Run(d.g, a, "list", &in, func(in *struct{}) (List, error) {
+	return extkit.Run(ctx, d.g, a, "list", &in, func(in *struct{}) (List, error) {
 		return d.inner.List(ctx, a)
 	})
 }
@@ -109,7 +109,7 @@ func OnList(owner any, fn func(e *extkit.CallEvent) error) {
 }
 
 func (d *guardSettings) Get(ctx context.Context, a extkit.Auth, in Ref) (Values, error) {
-	return extkit.Run(d.g, a, "get", &in, func(in *Ref) (Values, error) {
+	return extkit.Run(ctx, d.g, a, "get", &in, func(in *Ref) (Values, error) {
 		return d.inner.Get(ctx, a, *in)
 	})
 }
@@ -123,7 +123,7 @@ func OnGet(owner any, fn func(e *extkit.CallEvent, in *Ref) error) {
 }
 
 func (d *guardSettings) Save(ctx context.Context, a extkit.Auth, in Change) (Values, error) {
-	return extkit.Run(d.g, a, "save", &in, func(in *Change) (Values, error) {
+	return extkit.Run(ctx, d.g, a, "save", &in, func(in *Change) (Values, error) {
 		return d.inner.Save(ctx, a, *in)
 	})
 }
@@ -137,7 +137,7 @@ func OnSave(owner any, fn func(e *extkit.CallEvent, in *Change) error) {
 }
 
 func (d *guardSettings) Test(ctx context.Context, a extkit.Auth, in Change) (TestResult, error) {
-	return extkit.Run(d.g, a, "test", &in, func(in *Change) (TestResult, error) {
+	return extkit.Run(ctx, d.g, a, "test", &in, func(in *Change) (TestResult, error) {
 		return d.inner.Test(ctx, a, *in)
 	})
 }

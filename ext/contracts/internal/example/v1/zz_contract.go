@@ -65,7 +65,7 @@ type guardDeployer struct {
 
 func (d *guardDeployer) Manifest(ctx context.Context, a extkit.Auth) (Manifest, error) {
 	in := struct{}{}
-	return extkit.Run(d.g, a, "manifest", &in, func(in *struct{}) (Manifest, error) {
+	return extkit.Run(ctx, d.g, a, "manifest", &in, func(in *struct{}) (Manifest, error) {
 		return d.inner.Manifest(ctx, a)
 	})
 }
@@ -79,7 +79,7 @@ func OnManifest(owner any, fn func(e *extkit.CallEvent) error) {
 }
 
 func (d *guardDeployer) Upload(ctx context.Context, a extkit.Auth, in UploadInput) (UploadResult, error) {
-	return extkit.Run(d.g, a, "upload", &in, func(in *UploadInput) (UploadResult, error) {
+	return extkit.Run(ctx, d.g, a, "upload", &in, func(in *UploadInput) (UploadResult, error) {
 		return d.inner.Upload(ctx, a, *in)
 	})
 }

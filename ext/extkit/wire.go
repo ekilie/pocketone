@@ -26,13 +26,6 @@ import (
 // ContractPrefix is where wire contracts are served: /api/_c/<id>/<path>.
 const ContractPrefix = "/api/_c/"
 
-// Who may call an operation at all (its Access). The token scope it needs comes on top, except for AccessAnyone.
-const (
-	AccessSuperuser = "superuser" // the default: a superuser, or a token a superuser owns
-	AccessSignedIn  = "signed-in" // any credential: an auth record, a token, a superuser
-	AccessAnyone    = "anyone"    // no credential needed, no scope checked
-)
-
 // ReadSuffix ends the read-only half of a scope: "kv:read" may call kv's read operations, "kv" all of them.
 const ReadSuffix = ":read"
 
@@ -40,7 +33,7 @@ const ReadSuffix = ":read"
 type Auth struct {
 	Kind   string   // "superuser", "record", "token", "host", or "" (anonymous)
 	ID     string   // record or token id
-	Scopes []string // a token's scopes; nil means every scope (superuser, record JWT, host)
+	Scopes []string // a token's (or a scoped MCP connection's) scopes, narrowing what its principal holds; nil: no narrowing
 	Via    string   // "http", "mcp", "go", "host": for logs only, never for checks
 
 	// Collection, RecordID and Email are the auth record the credential acts as (a token's owner), when there is one.
@@ -57,31 +50,10 @@ type Auth struct {
 var Internal = Auth{Kind: "superuser", Via: "internal"}
 
 // Superuser reports whether a acts as a superuser: a superuser's JWT, an API token a superuser owns, or a call a
-// multisite host authenticated for its instance. Contract operations other than public ones need it.
+// multisite host authenticated for its instance. Superusers hold every grant ([Everything]); a token's scopes still
+// narrow it.
 func (a Auth) Superuser() bool {
 	return a.Kind == "superuser" || a.host || (a.Kind == "token" && a.Collection == core.CollectionNameSuperusers)
-}
-
-// Has reports whether a holds scope. Anonymous holds none; nil Scopes hold all.
-func (a Auth) Has(scope string) bool {
-	if a.Kind == "" {
-		return false
-	}
-	if a.Scopes == nil || scope == "" {
-		return true
-	}
-	for _, s := range a.Scopes {
-		if s == scope {
-			return true
-		}
-	}
-	return false
-}
-
-// Can reports whether a may call an operation needing scope: a read operation also passes with scope's read-only
-// half (scope + ReadSuffix), a write operation only with scope itself.
-func (a Auth) Can(scope string, read bool) bool {
-	return a.Has(scope) || (read && a.Kind != "" && a.Has(scope+ReadSuffix))
 }
 
 // Error is a contract's typed error. Each surface maps it: HTTP status, MCP tool error, CLI message.
@@ -92,6 +64,13 @@ type Error struct {
 }
 
 func (e *Error) Error() string { return e.Code + ": " + e.Message }
+
+// Is matches any *Error with the same code, so errors.Is(err, ErrForbidden) holds for a forbidden error with its own
+// message.
+func (e *Error) Is(target error) bool {
+	t, ok := target.(*Error)
+	return ok && t.Code == e.Code
+}
 
 // Errors every contract can return.
 var (
@@ -161,11 +140,21 @@ type OpRequest struct {
 type Op[T any] struct {
 	Name   string // operation name: the hook's (OnUpload), the tool's (deploy_upload)
 	Desc   string
-	Method string       // default POST
-	Path   string       // under the contract's prefix; "" is the prefix itself
-	Access string       // who may call it: AccessSuperuser (""), AccessSignedIn or AccessAnyone
-	Perm   string       // its permission group: the scope is "<namespace>:<Perm>" ("": the namespace itself)
-	Read   bool         // it only reads, though not a GET; a GET always reads
+	Method string // default POST
+	Path   string // under the contract's prefix; "" is the prefix itself
+	Perm   string // its permission group: the scope is "<namespace>:<Perm>" ("": the namespace itself)
+	Read   bool   // it only reads, though not a GET; a GET always reads
+	// Public operations need no caller and no scope: they prove the request themselves (Proof: ProofSignature,
+	// ProofLink, ProofNone). A token holding nothing in the contract's namespace reaches one as anonymous, unless
+	// Identity (discovery: it reports the caller's own identity).
+	Public   bool
+	Proof    string
+	Identity bool
+	// Owner and Owned make it an owned operation, acting on one owner's data: Owner names the input field holding the
+	// owner's record id ("" in it: the caller), Owned the one holding a thing's id, whose owner the provider reports
+	// ([Owners]). A target other than the caller needs a grant reaching @all.
+	Owner  string
+	Owned  string
 	RawIn  bool         // the input is the request body (RawIn)
 	In     reflect.Type // the input's type (nil: none, or RawIn), for clients that build it (the CLI's flags)
 	Out    OutKind
@@ -203,8 +192,16 @@ func NewWire[T any](c *Contract[T], ns string, guarded func(inner T, g *Guard[T]
 	if c.card != One {
 		panic("extkit: wire contracts are One")
 	}
+	for _, op := range ops {
+		if err := op.checkOwned(); err != nil {
+			panic(fmt.Sprintf("extkit: %s %s: %v", c.id, op.Name, err))
+		}
+		if op.Owned != "" && !reflect.TypeFor[T]().Implements(reflect.TypeFor[Owners]()) {
+			panic(fmt.Sprintf("extkit: %s %s is owned=%s, so the contract must declare OwnerOf", c.id, op.Name, op.Owned))
+		}
+	}
 	w := &Wire[T]{C: c, NS: ns, Ops: ops, hooks: map[any]map[string]*hook.Hook[*CallEvent]{}}
-	c.guard = func(owner any, inner T) T { return guarded(inner, &Guard[T]{w: w, owner: owner}) }
+	c.guard = func(owner any, inner T) T { return guarded(inner, &Guard[T]{w: w, owner: owner, impl: inner}) }
 	wiresMu.Lock()
 	wires = append(wires, w)
 	wiresMu.Unlock()
@@ -233,11 +230,21 @@ func (w *Wire[T]) scopeOf(op *Op[T]) string {
 	return w.NS
 }
 
-func (op *Op[T]) access() string {
-	if op.Access == "" {
-		return AccessSuperuser
+// checkOwned refuses an owner or owned field that isn't a string field of the input: a misnamed one would read as
+// "the caller's own" and let any owner through.
+func (op *Op[T]) checkOwned() error {
+	for _, f := range []string{op.Owner, op.Owned} {
+		if f == "" {
+			continue
+		}
+		if op.In == nil || op.In.Kind() != reflect.Struct {
+			return fmt.Errorf("owner field %q: the op has no input struct", f)
+		}
+		if _, ok := inputField(reflect.New(op.In).Interface(), f); !ok {
+			return fmt.Errorf("owner field %q: %s has no string field with that json name", f, op.In)
+		}
 	}
-	return op.Access
+	return nil
 }
 
 func (op *Op[T]) reads() bool { return op.Read || op.method() == http.MethodGet }
@@ -349,9 +356,9 @@ func (w *Wire[T]) info() WireInfo {
 	wi := WireInfo{ID: w.C.id, Ops: make([]OpInfo, len(w.Ops))}
 	for i := range w.Ops {
 		op := &w.Ops[i]
-		wi.Ops[i] = OpInfo{Name: op.Name, Desc: op.Desc, Method: op.method(), Path: op.Path, Access: op.access(),
-			Read: op.reads(), RawIn: op.RawIn, In: op.In, Out: op.Out}
-		if op.access() != AccessAnyone {
+		wi.Ops[i] = OpInfo{Name: op.Name, Desc: op.Desc, Method: op.method(), Path: op.Path, Public: op.Public,
+			Proof: op.Proof, Owner: op.Owner, Owned: op.Owned, Read: op.reads(), RawIn: op.RawIn, In: op.In, Out: op.Out}
+		if !op.Public {
 			wi.Ops[i].Scope = w.scopeOf(op)
 		}
 	}
@@ -370,8 +377,11 @@ type OpInfo struct {
 	Desc   string
 	Method string
 	Path   string
-	Access string // AccessSuperuser, AccessSignedIn or AccessAnyone
-	Scope  string // the token scope it needs ("" for AccessAnyone); a Read op also takes Scope + ReadSuffix
+	Public bool // needs no caller; Proof says how it proves the request
+	Proof  string
+	Owner  string // owned: the input field holding the owner's record id
+	Owned  string // owned: the input field holding a thing's id (the provider reports its owner)
+	Scope  string // the token scope it needs ("" when Public); a Read op also takes Scope + ReadSuffix
 	Read   bool
 	RawIn  bool
 	In     reflect.Type // nil: no input (or RawIn)
@@ -461,7 +471,7 @@ func (w *Wire[T]) scopes() []WireScope {
 	}
 	for i := range w.Ops {
 		op := &w.Ops[i]
-		if op.access() == AccessAnyone {
+		if op.Public {
 			continue
 		}
 		name, path := w.scopeOf(op), opPath(w.C.id, op.Path)
@@ -635,29 +645,30 @@ func EncodeQuery(in any) url.Values {
 	return q
 }
 
-// Guard is handed to a contract's guarded wrapper; [Run] does the scope check and action hooks.
+// Guard is handed to a contract's guarded wrapper; [Run] does the access check and action hooks.
 type Guard[T any] struct {
 	w     *Wire[T]
-	owner any
+	owner any // the app (core.App), or a host's scope
+	impl  T   // the provider, for owned operations' OwnerOf
 }
 
-// Run is the outermost layer of every call: scope check, then the op's action hooks, then call (the next layer).
-func Run[T, In, Out any](g *Guard[T], a Auth, op string, in *In, call func(*In) (Out, error)) (Out, error) {
+// Run is the outermost layer of every call: the access check, then the op's action hooks, then call (the next layer).
+//
+// The access check: a public operation lets anyone through (a token holding nothing in the contract's namespace as
+// anonymous, unless the op reports identities). Any other needs a caller whose grants ([GrantsOf]) hold its scope; an
+// owned one, when the owner it targets isn't the caller, a grant reaching @all. Providers only see calls it allowed.
+func Run[T, In, Out any](ctx context.Context, g *Guard[T], a Auth, op string, in *In, call func(*In) (Out, error)) (Out, error) {
 	var out Out
 	o := g.w.op(op)
 	if o == nil {
 		return out, &Error{Code: "unknown_op", Message: string(g.w.C.id) + " has no operation " + op, Status: http.StatusNotFound}
 	}
-	if acc := o.access(); acc != AccessAnyone {
-		if a.Kind == "" {
-			return out, ErrUnauthorized
+	if o.Public {
+		if a.Kind != "" && a.Scopes != nil && !o.Identity && !holdsNamespace(a.Scopes, g.w.NS) {
+			a = Auth{Via: a.Via}
 		}
-		if acc == AccessSuperuser && !a.Superuser() {
-			return out, ErrNotSuperuser
-		}
-		if !a.Can(g.w.scopeOf(o), o.reads()) {
-			return out, ErrForbidden
-		}
+	} else if err := g.check(ctx, a, o, in); err != nil {
+		return out, err
 	}
 	e := &CallEvent{Contract: g.w.C.id, Op: op, Auth: a, Input: in}
 	err := g.w.On(g.owner, op).Trigger(e, func(e *CallEvent) error {
@@ -666,6 +677,58 @@ func Run[T, In, Out any](g *Guard[T], a Auth, op string, in *In, call func(*In) 
 		return err
 	})
 	return out, err
+}
+
+func holdsNamespace(scopes []string, ns string) bool {
+	for _, s := range scopes {
+		if s == ns || strings.HasPrefix(s, ns+":") {
+			return true
+		}
+	}
+	return false
+}
+
+// check is the access check of a non-public operation.
+func (g *Guard[T]) check(ctx context.Context, a Auth, o *Op[T], in any) error {
+	if a.Kind == "" {
+		return ErrUnauthorized
+	}
+	app, _ := g.owner.(core.App)
+	gs, err := GrantsOf(ctx, app, a)
+	if err != nil {
+		return err
+	}
+	ok, all := gs.Allows(g.w.scopeOf(o), o.reads())
+	if !ok {
+		return &Error{Code: "forbidden", Message: "this credential lacks the scope " + g.w.scopeOf(o), Status: http.StatusForbidden}
+	}
+	if all || (o.Owner == "" && o.Owned == "") {
+		return nil
+	}
+	me := a.Principal()
+	if o.Owner != "" {
+		if id, _ := inputField(in, o.Owner); id != "" && id != me.ID {
+			return ErrNotOwner
+		}
+	}
+	if o.Owned != "" {
+		id, _ := inputField(in, o.Owned)
+		if id == "" {
+			return nil // the provider picks the caller's own (their latest item, their own subject)
+		}
+		owners, isOwners := any(g.impl).(Owners)
+		if !isOwners {
+			return &Error{Code: "no_owner_lookup", Message: string(g.w.C.id) + "'s provider can't say who owns a " + o.Owned, Status: http.StatusInternalServerError}
+		}
+		p, err := owners.OwnerOf(ctx, o.Owned, id)
+		if err != nil {
+			return err
+		}
+		if p.IsZero() || p.ID != me.ID || (p.Collection != "" && me.Collection != "" && p.Collection != me.Collection) {
+			return ErrNotOwner
+		}
+	}
+	return nil
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1094,8 +1157,8 @@ type Tool struct {
 	Contract    ContractID // the contract it calls
 	Op          string     // the operation's name; an MCP server names the tool from both (mcp/v1's ToolName)
 	Description string
-	Access      string         // AccessSuperuser, AccessSignedIn or AccessAnyone
-	Scope       string         // the token scope it needs ("" for AccessAnyone); ReadOnly tools also take its read half
+	Public      bool           // needs no caller
+	Scope       string         // the token scope it needs ("" when Public); ReadOnly tools also take its read half
 	ReadOnly    bool           // it only reads
 	InputSchema map[string]any // JSON Schema of its arguments, from the operation's input type
 	Call        func(ctx context.Context, a Auth, args json.RawMessage) (any, error)
@@ -1111,14 +1174,14 @@ func (w *Wire[T]) Tools(app core.App) []Tool {
 			continue
 		}
 		scope := ""
-		if op.access() != AccessAnyone {
+		if !op.Public {
 			scope = w.scopeOf(&op)
 		}
 		out = append(out, Tool{
 			Contract:    w.C.id,
 			Op:          op.Name,
 			Description: op.Desc,
-			Access:      op.access(),
+			Public:      op.Public,
 			Scope:       scope,
 			ReadOnly:    op.reads(),
 			InputSchema: SchemaOf(op.In),

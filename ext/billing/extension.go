@@ -6,6 +6,7 @@
 package billing
 
 import (
+	accessv1 "pocketone.dev/ext/contracts/access/v1"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -55,6 +56,15 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 	b := &Billing{app: app, cfg: cfg}
 	app.Store().Set(storeKey, b)
 	billingv1.Contract.ProvideDefault(app, api{b})
+	// owners manage their own billing; a superuser may switch it off in Settings → Access
+	accessv1.AddDefault(app, Name, accessv1.Default{Name: "owners", Grant: []string{"billing"},
+		WhoOf: func() string {
+			if s, err := b.Settings(); err == nil && s.OwnerCollection != "" {
+				return s.OwnerCollection
+			}
+			return "users"
+		},
+		Description: "The accounts that buy (billing's owner collection) manage their own subscriptions and see their own items."})
 	// its settings section lists the installed processors, which are known only once every extension registered
 	app.OnBootstrap().BindFunc(func(e *core.BootstrapEvent) error {
 		if err := e.Next(); err != nil {

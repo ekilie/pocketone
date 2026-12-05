@@ -149,13 +149,26 @@ func TestLedgerAPI(t *testing.T) {
 		t.Fatalf("calls: %+v %v", page, err)
 	}
 
-	// a signed-in user is answered about themselves only; anonymous callers not at all
+	// a signed-in user is answered about themselves only (llm's default row: every account holds llm:usage on its own
+	// data); anonymous callers not at all
 	user := extkit.Auth{Kind: "record", Collection: "users", RecordID: "u1", Via: "http"}
 	if mine, err := l.Spent(ctx, user, ledgerv1.SpentInput{Window: "day"}); err != nil || mine.Calls != 2 {
 		t.Fatalf("user's own spend: %+v %v", mine, err)
 	}
-	if _, err := l.Spent(ctx, user, ledgerv1.SpentInput{Subject: "user:users/u2"}); !errorCode(err, "forbidden") {
+	if _, err := l.Spent(ctx, user, ledgerv1.SpentInput{Subject: "user:users/u2"}); !errorCode(err, "not_owner") {
 		t.Fatalf("another user's spend: %v", err)
+	}
+	if _, err := l.Spent(ctx, user, ledgerv1.SpentInput{Subject: "guest:abc"}); !errorCode(err, "not_owner") {
+		t.Fatalf("a guest's spend: %v", err)
+	}
+	// a token scoped elsewhere is refused even for its own usage; the ledger's other ops need llm itself
+	tok := user
+	tok.Kind, tok.Scopes = "token", []string{"kv"}
+	if _, err := l.Spent(ctx, tok, ledgerv1.SpentInput{}); !errorCode(err, "forbidden") {
+		t.Fatalf("a kv token's spend: %v", err)
+	}
+	if _, err := l.Summary(ctx, user, ledgerv1.SummaryInput{By: "subject"}); !errorCode(err, "forbidden") {
+		t.Fatalf("a user's summary of everyone: %v", err)
 	}
 	if _, err := l.Remaining(ctx, extkit.Auth{Via: "http"}, ledgerv1.RemainingInput{}); err == nil {
 		t.Fatal("anonymous remaining")

@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"pocketone.dev/ext/access"
 	"strings"
 	"sync"
 	"testing"
@@ -105,7 +106,7 @@ func setup(t *testing.T) (core.App, *fakeCloud) {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	if _, err := extkit.Setup(app, []extkit.Extension{llm.New()}, nil, nil); err != nil {
+	if _, err := extkit.Setup(app, []extkit.Extension{access.New(), llm.New()}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	return app, withFakeCloud(t, app)

@@ -93,7 +93,7 @@ type guardStore struct {
 }
 
 func (d *guardStore) List(ctx context.Context, a extkit.Auth, in ListInput) (Listing, error) {
-	return extkit.Run(d.g, a, "list", &in, func(in *ListInput) (Listing, error) {
+	return extkit.Run(ctx, d.g, a, "list", &in, func(in *ListInput) (Listing, error) {
 		return d.inner.List(ctx, a, *in)
 	})
 }
@@ -107,7 +107,7 @@ func OnList(owner any, fn func(e *extkit.CallEvent, in *ListInput) error) {
 }
 
 func (d *guardStore) Get(ctx context.Context, a extkit.Auth, in Key) (Entry, error) {
-	return extkit.Run(d.g, a, "get", &in, func(in *Key) (Entry, error) {
+	return extkit.Run(ctx, d.g, a, "get", &in, func(in *Key) (Entry, error) {
 		return d.inner.Get(ctx, a, *in)
 	})
 }
@@ -121,7 +121,7 @@ func OnGet(owner any, fn func(e *extkit.CallEvent, in *Key) error) {
 }
 
 func (d *guardStore) Set(ctx context.Context, a extkit.Auth, in SetInput) (Entry, error) {
-	return extkit.Run(d.g, a, "set", &in, func(in *SetInput) (Entry, error) {
+	return extkit.Run(ctx, d.g, a, "set", &in, func(in *SetInput) (Entry, error) {
 		return d.inner.Set(ctx, a, *in)
 	})
 }
@@ -135,7 +135,7 @@ func OnSet(owner any, fn func(e *extkit.CallEvent, in *SetInput) error) {
 }
 
 func (d *guardStore) Delete(ctx context.Context, a extkit.Auth, in Key) error {
-	_, err := extkit.Run(d.g, a, "delete", &in, func(in *Key) (struct{}, error) {
+	_, err := extkit.Run(ctx, d.g, a, "delete", &in, func(in *Key) (struct{}, error) {
 		return struct{}{}, d.inner.Delete(ctx, a, *in)
 	})
 	return err

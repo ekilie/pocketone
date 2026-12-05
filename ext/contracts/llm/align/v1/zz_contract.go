@@ -70,7 +70,7 @@ type guardAlign struct {
 }
 
 func (d *guardAlign) Align(ctx context.Context, a extkit.Auth, in AlignInput) (Result, error) {
-	return extkit.Run(d.g, a, "align", &in, func(in *AlignInput) (Result, error) {
+	return extkit.Run(ctx, d.g, a, "align", &in, func(in *AlignInput) (Result, error) {
 		return d.inner.Align(ctx, a, *in)
 	})
 }
@@ -84,7 +84,7 @@ func OnAlign(owner any, fn func(e *extkit.CallEvent, in *AlignInput) error) {
 }
 
 func (d *guardAlign) Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error) {
-	return extkit.Run(d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
+	return extkit.Run(ctx, d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
 		return d.inner.Models(ctx, a, *in)
 	})
 }

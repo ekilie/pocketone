@@ -101,7 +101,7 @@ type guardText struct {
 }
 
 func (d *guardText) Complete(ctx context.Context, a extkit.Auth, in CompleteInput) (CompleteResult, error) {
-	return extkit.Run(d.g, a, "complete", &in, func(in *CompleteInput) (CompleteResult, error) {
+	return extkit.Run(ctx, d.g, a, "complete", &in, func(in *CompleteInput) (CompleteResult, error) {
 		return d.inner.Complete(ctx, a, *in)
 	})
 }
@@ -115,7 +115,7 @@ func OnComplete(owner any, fn func(e *extkit.CallEvent, in *CompleteInput) error
 }
 
 func (d *guardText) Stream(ctx context.Context, a extkit.Auth, in CompleteInput) (extkit.Stream, error) {
-	return extkit.Run(d.g, a, "stream", &in, func(in *CompleteInput) (extkit.Stream, error) {
+	return extkit.Run(ctx, d.g, a, "stream", &in, func(in *CompleteInput) (extkit.Stream, error) {
 		return d.inner.Stream(ctx, a, *in)
 	})
 }
@@ -129,7 +129,7 @@ func OnStream(owner any, fn func(e *extkit.CallEvent, in *CompleteInput) error) 
 }
 
 func (d *guardText) Count(ctx context.Context, a extkit.Auth, in CountInput) (CountResult, error) {
-	return extkit.Run(d.g, a, "count", &in, func(in *CountInput) (CountResult, error) {
+	return extkit.Run(ctx, d.g, a, "count", &in, func(in *CountInput) (CountResult, error) {
 		return d.inner.Count(ctx, a, *in)
 	})
 }
@@ -143,7 +143,7 @@ func OnCount(owner any, fn func(e *extkit.CallEvent, in *CountInput) error) {
 }
 
 func (d *guardText) Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error) {
-	return extkit.Run(d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
+	return extkit.Run(ctx, d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
 		return d.inner.Models(ctx, a, *in)
 	})
 }

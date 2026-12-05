@@ -77,6 +77,7 @@ helpers read and write it directly.
 | Extension | |
 |---|---|
 | [kv](../../../../ext/kv/README.md) | provides (default) |
+| [access](../../../../ext/access/README.md) | works with |
 | [api-tokens](../../../../ext/api-tokens/README.md) | works with |
 | [billing](../../../../ext/billing/README.md) | works with |
 | [bulkmail](../../../../ext/bulkmail/README.md) | works with |

@@ -26,11 +26,11 @@ type Ledger interface {
 	// Remaining is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in
 	// its current window, the tightest first.
 	//
-	//op: GET remaining access=signed-in
+	//op: GET remaining perm=usage owned=subject
 	Remaining(ctx context.Context, a extkit.Auth, in RemainingInput) (Remaining, error)
 	// Spent is what the subject's calls used in a window.
 	//
-	//op: GET spent access=signed-in
+	//op: GET spent perm=usage owned=subject
 	Spent(ctx context.Context, a extkit.Auth, in SpentInput) (Totals, error)
 	// Summary is what calls used, grouped by model, kind, subject or day.
 	//
@@ -40,6 +40,10 @@ type Ledger interface {
 	//
 	//op: GET calls
 	Calls(ctx context.Context, a extkit.Auth, in CallsInput) (CallList, error)
+
+	// OwnerOf reports whose a subject is (field "subject"): a "user:<collection>/<id>" subject is that auth record's;
+	// a guest's or a team's is nobody's, so only a grant reaching every owner (llm:usage@all) reads it.
+	OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error)
 }
 
 // RemainingInput names the subject.

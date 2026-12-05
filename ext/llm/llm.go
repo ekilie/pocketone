@@ -9,6 +9,7 @@ package llm
 import (
 	"embed"
 	"io/fs"
+	accessv1 "pocketone.dev/ext/contracts/access/v1"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
@@ -68,6 +69,9 @@ func (*Extension) Register(app core.App, _ extkit.Config) error {
 		return se.Next()
 	})
 	settingsv1.Add(app, settingsSection{r: r})
+	// every signed-in account may see its own usage (llm.ledger/v1 remaining and spent); a superuser may switch it off
+	accessv1.AddDefault(app, Name, accessv1.Default{Name: "usage", Who: accessv1.EveryCollection, Grant: []string{"llm:usage"},
+		Description: "Every signed-in account can see its own LLM usage and what's left of its limits."})
 	// the limits in Settings → LLM: the built-in limits middleware, after custom handlers
 	llmc.OnCall(app).Bind(&hook.Handler[*llmc.CallEvent]{Id: llmc.LimitsHandlerID, Priority: llmc.LimitsPriority, Func: r.limitsHandler})
 	// the ledger keeps 13 months

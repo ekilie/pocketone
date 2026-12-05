@@ -102,7 +102,11 @@ type Tool struct {
 	Scope string
 	// Contract is the contract whose operation it calls ("" for a tool an extension added).
 	Contract extkit.ContractID
-	// SuperuserOnly hides it from other callers in tools/list (presentation: Call still decides).
+	// Public: a contract tool that needs no caller (Scope is ""). A contract tool is listed to callers whose grants
+	// (extkit.GrantsOf) hold its Scope; Call decides either way.
+	Public bool
+	// SuperuserOnly hides an extension's tool from other callers in tools/list (presentation: Call still decides).
+	// Contract tools don't use it: their scope and the app's policy decide.
 	SuperuserOnly bool
 	// Roles, when not empty, hides it in tools/list from callers who hold none of these roles (presentation: Call
 	// still decides). Every auth collection is a role of the same name: {"users"} is a tool for users,
@@ -167,7 +171,7 @@ func Tools(app core.App) []Tool {
 	for _, t := range extkit.ProvidedTools(app) {
 		name := ToolName(t.Contract, t.Op)
 		byName[name] = Tool{Name: name, Description: t.Description, InputSchema: t.InputSchema, ReadOnly: t.ReadOnly,
-			Scope: t.Scope, Contract: t.Contract, SuperuserOnly: t.Access == extkit.AccessSuperuser, Call: t.Call}
+			Scope: t.Scope, Contract: t.Contract, Public: t.Public, Call: t.Call}
 	}
 	r := registryOf(app)
 	r.mu.Lock()

@@ -35,7 +35,8 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Starts a purchase of a SKU. Signed in, it's for the caller; signed out, it's pay-first when the app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim lets the browser claim it.",
 		Method: "POST",
 		Path:   "checkout",
-		Access: "anyone",
+		Public: true,
+		Proof:  "none",
 		In:     reflect.TypeOf(CheckoutInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -51,7 +52,8 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Serves the checkout page for processors whose checkout must run on a page of the app's.",
 		Method: "GET",
 		Path:   "pay",
-		Access: "anyone",
+		Public: true,
+		Proof:  "none",
 		In:     reflect.TypeOf(PayInput{}),
 		Out:    extkit.OutRaw,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -67,7 +69,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Links an owner to their processor's customer portal (cards, invoices), for one item or their latest.",
 		Method: "POST",
 		Path:   "portal",
-		Access: "signed-in",
+		Owned:  "item",
 		In:     reflect.TypeOf(PortalInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -80,10 +82,10 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 	},
 	extkit.Op[Billing]{
 		Name:   "items",
-		Desc:   "Lists an owner's items: the caller's own, or anyone's for a superuser.",
+		Desc:   "Lists an owner's items: the caller's own, or anyone's with a grant reaching every owner (billing@all).",
 		Method: "GET",
 		Path:   "items",
-		Access: "signed-in",
+		Owner:  "owner",
 		In:     reflect.TypeOf(OwnerRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -99,7 +101,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Sums what an owner's active items grant (instances = 5), with the items each unit comes from.",
 		Method: "GET",
 		Path:   "entitlements",
-		Access: "signed-in",
+		Owner:  "owner",
 		In:     reflect.TypeOf(OwnerRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -115,7 +117,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Cancels a subscription now or at the end of its paid period.",
 		Method: "POST",
 		Path:   "cancel",
-		Access: "signed-in",
+		Owned:  "item",
 		In:     reflect.TypeOf(CancelInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -131,7 +133,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Undoes a cancel scheduled for the end of the period.",
 		Method: "POST",
 		Path:   "resume",
-		Access: "signed-in",
+		Owned:  "item",
 		In:     reflect.TypeOf(ItemRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -147,7 +149,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Changes how many units a subscription bills for.",
 		Method: "POST",
 		Path:   "quantity",
-		Access: "signed-in",
+		Owned:  "item",
 		In:     reflect.TypeOf(QuantityInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -163,7 +165,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Moves a subscription to another SKU.",
 		Method: "POST",
 		Path:   "plan",
-		Access: "signed-in",
+		Owned:  "item",
 		In:     reflect.TypeOf(PlanInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -179,7 +181,8 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Takes a processor's webhook call (?provider=stripe). Point each processor's webhook here.",
 		Method: "POST",
 		Path:   "webhook",
-		Access: "anyone",
+		Public: true,
+		Proof:  "signature",
 		RawIn:  true,
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -192,6 +195,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Asks the item's processor to refund it (in full, or Amount). The item changes when the refund arrives.",
 		Method: "POST",
 		Path:   "refund",
+		Perm:   "refunds",
 		In:     reflect.TypeOf(RefundInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -207,6 +211,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Gives an owner a manual item: units of a SKU with no processor (comps, migrations, support).",
 		Method: "POST",
 		Path:   "grant",
+		Perm:   "admin",
 		In:     reflect.TypeOf(GrantInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -222,6 +227,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Ends a manual item.",
 		Method: "POST",
 		Path:   "revoke",
+		Perm:   "admin",
 		In:     reflect.TypeOf(ItemRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -237,6 +243,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Re-reads one item from its processor and writes what it finds.",
 		Method: "POST",
 		Path:   "sync",
+		Perm:   "admin",
 		In:     reflect.TypeOf(ItemRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -252,6 +259,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Re-reads every item that hasn't ended from its processor; DryRun reports what would change.",
 		Method: "POST",
 		Path:   "reconcile",
+		Perm:   "admin",
 		In:     reflect.TypeOf(ReconcileInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -267,6 +275,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Looks up the prices that sell a SKU at each installed processor, so an admin can check the ids.",
 		Method: "POST",
 		Path:   "check",
+		Perm:   "admin",
 		Read:   true,
 		In:     reflect.TypeOf(SKURef{}),
 		Out:    extkit.OutJSON,
@@ -283,6 +292,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Lists the installed payment processors: which takes checkouts, whether each is set up, and the webhook URL to give it.",
 		Method: "GET",
 		Path:   "processors",
+		Perm:   "admin",
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Processors(ctx, a)
@@ -296,8 +306,13 @@ type guardBilling struct {
 	g     *extkit.Guard[Billing]
 }
 
+// OwnerOf asks the provider who owns a thing (the access check's question, not an operation).
+func (d *guardBilling) OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error) {
+	return d.inner.OwnerOf(ctx, field, id)
+}
+
 func (d *guardBilling) Checkout(ctx context.Context, a extkit.Auth, in CheckoutInput) (CheckoutResult, error) {
-	return extkit.Run(d.g, a, "checkout", &in, func(in *CheckoutInput) (CheckoutResult, error) {
+	return extkit.Run(ctx, d.g, a, "checkout", &in, func(in *CheckoutInput) (CheckoutResult, error) {
 		return d.inner.Checkout(ctx, a, *in)
 	})
 }
@@ -311,7 +326,7 @@ func OnCheckout(owner any, fn func(e *extkit.CallEvent, in *CheckoutInput) error
 }
 
 func (d *guardBilling) Pay(ctx context.Context, a extkit.Auth, in PayInput) (extkit.RawOut, error) {
-	return extkit.Run(d.g, a, "pay", &in, func(in *PayInput) (extkit.RawOut, error) {
+	return extkit.Run(ctx, d.g, a, "pay", &in, func(in *PayInput) (extkit.RawOut, error) {
 		return d.inner.Pay(ctx, a, *in)
 	})
 }
@@ -325,7 +340,7 @@ func OnPay(owner any, fn func(e *extkit.CallEvent, in *PayInput) error) {
 }
 
 func (d *guardBilling) Portal(ctx context.Context, a extkit.Auth, in PortalInput) (Link, error) {
-	return extkit.Run(d.g, a, "portal", &in, func(in *PortalInput) (Link, error) {
+	return extkit.Run(ctx, d.g, a, "portal", &in, func(in *PortalInput) (Link, error) {
 		return d.inner.Portal(ctx, a, *in)
 	})
 }
@@ -339,7 +354,7 @@ func OnPortal(owner any, fn func(e *extkit.CallEvent, in *PortalInput) error) {
 }
 
 func (d *guardBilling) Items(ctx context.Context, a extkit.Auth, in OwnerRef) (ItemList, error) {
-	return extkit.Run(d.g, a, "items", &in, func(in *OwnerRef) (ItemList, error) {
+	return extkit.Run(ctx, d.g, a, "items", &in, func(in *OwnerRef) (ItemList, error) {
 		return d.inner.Items(ctx, a, *in)
 	})
 }
@@ -353,7 +368,7 @@ func OnItems(owner any, fn func(e *extkit.CallEvent, in *OwnerRef) error) {
 }
 
 func (d *guardBilling) Entitlements(ctx context.Context, a extkit.Auth, in OwnerRef) (Entitlements, error) {
-	return extkit.Run(d.g, a, "entitlements", &in, func(in *OwnerRef) (Entitlements, error) {
+	return extkit.Run(ctx, d.g, a, "entitlements", &in, func(in *OwnerRef) (Entitlements, error) {
 		return d.inner.Entitlements(ctx, a, *in)
 	})
 }
@@ -367,7 +382,7 @@ func OnEntitlements(owner any, fn func(e *extkit.CallEvent, in *OwnerRef) error)
 }
 
 func (d *guardBilling) Cancel(ctx context.Context, a extkit.Auth, in CancelInput) (Item, error) {
-	return extkit.Run(d.g, a, "cancel", &in, func(in *CancelInput) (Item, error) {
+	return extkit.Run(ctx, d.g, a, "cancel", &in, func(in *CancelInput) (Item, error) {
 		return d.inner.Cancel(ctx, a, *in)
 	})
 }
@@ -381,7 +396,7 @@ func OnCancel(owner any, fn func(e *extkit.CallEvent, in *CancelInput) error) {
 }
 
 func (d *guardBilling) Resume(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error) {
-	return extkit.Run(d.g, a, "resume", &in, func(in *ItemRef) (Item, error) {
+	return extkit.Run(ctx, d.g, a, "resume", &in, func(in *ItemRef) (Item, error) {
 		return d.inner.Resume(ctx, a, *in)
 	})
 }
@@ -395,7 +410,7 @@ func OnResume(owner any, fn func(e *extkit.CallEvent, in *ItemRef) error) {
 }
 
 func (d *guardBilling) Quantity(ctx context.Context, a extkit.Auth, in QuantityInput) (Item, error) {
-	return extkit.Run(d.g, a, "quantity", &in, func(in *QuantityInput) (Item, error) {
+	return extkit.Run(ctx, d.g, a, "quantity", &in, func(in *QuantityInput) (Item, error) {
 		return d.inner.Quantity(ctx, a, *in)
 	})
 }
@@ -409,7 +424,7 @@ func OnQuantity(owner any, fn func(e *extkit.CallEvent, in *QuantityInput) error
 }
 
 func (d *guardBilling) Plan(ctx context.Context, a extkit.Auth, in PlanInput) (Item, error) {
-	return extkit.Run(d.g, a, "plan", &in, func(in *PlanInput) (Item, error) {
+	return extkit.Run(ctx, d.g, a, "plan", &in, func(in *PlanInput) (Item, error) {
 		return d.inner.Plan(ctx, a, *in)
 	})
 }
@@ -423,7 +438,7 @@ func OnPlan(owner any, fn func(e *extkit.CallEvent, in *PlanInput) error) {
 }
 
 func (d *guardBilling) Webhook(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Ack, error) {
-	return extkit.Run(d.g, a, "webhook", &in, func(in *extkit.RawIn) (Ack, error) {
+	return extkit.Run(ctx, d.g, a, "webhook", &in, func(in *extkit.RawIn) (Ack, error) {
 		return d.inner.Webhook(ctx, a, *in)
 	})
 }
@@ -437,7 +452,7 @@ func OnWebhook(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error) 
 }
 
 func (d *guardBilling) Refund(ctx context.Context, a extkit.Auth, in RefundInput) (RefundResult, error) {
-	return extkit.Run(d.g, a, "refund", &in, func(in *RefundInput) (RefundResult, error) {
+	return extkit.Run(ctx, d.g, a, "refund", &in, func(in *RefundInput) (RefundResult, error) {
 		return d.inner.Refund(ctx, a, *in)
 	})
 }
@@ -451,7 +466,7 @@ func OnRefund(owner any, fn func(e *extkit.CallEvent, in *RefundInput) error) {
 }
 
 func (d *guardBilling) Grant(ctx context.Context, a extkit.Auth, in GrantInput) (Item, error) {
-	return extkit.Run(d.g, a, "grant", &in, func(in *GrantInput) (Item, error) {
+	return extkit.Run(ctx, d.g, a, "grant", &in, func(in *GrantInput) (Item, error) {
 		return d.inner.Grant(ctx, a, *in)
 	})
 }
@@ -465,7 +480,7 @@ func OnGrant(owner any, fn func(e *extkit.CallEvent, in *GrantInput) error) {
 }
 
 func (d *guardBilling) Revoke(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error) {
-	return extkit.Run(d.g, a, "revoke", &in, func(in *ItemRef) (Item, error) {
+	return extkit.Run(ctx, d.g, a, "revoke", &in, func(in *ItemRef) (Item, error) {
 		return d.inner.Revoke(ctx, a, *in)
 	})
 }
@@ -479,7 +494,7 @@ func OnRevoke(owner any, fn func(e *extkit.CallEvent, in *ItemRef) error) {
 }
 
 func (d *guardBilling) Sync(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error) {
-	return extkit.Run(d.g, a, "sync", &in, func(in *ItemRef) (Item, error) {
+	return extkit.Run(ctx, d.g, a, "sync", &in, func(in *ItemRef) (Item, error) {
 		return d.inner.Sync(ctx, a, *in)
 	})
 }
@@ -493,7 +508,7 @@ func OnSync(owner any, fn func(e *extkit.CallEvent, in *ItemRef) error) {
 }
 
 func (d *guardBilling) Reconcile(ctx context.Context, a extkit.Auth, in ReconcileInput) (ReconcileResult, error) {
-	return extkit.Run(d.g, a, "reconcile", &in, func(in *ReconcileInput) (ReconcileResult, error) {
+	return extkit.Run(ctx, d.g, a, "reconcile", &in, func(in *ReconcileInput) (ReconcileResult, error) {
 		return d.inner.Reconcile(ctx, a, *in)
 	})
 }
@@ -507,7 +522,7 @@ func OnReconcile(owner any, fn func(e *extkit.CallEvent, in *ReconcileInput) err
 }
 
 func (d *guardBilling) Check(ctx context.Context, a extkit.Auth, in SKURef) (CheckResult, error) {
-	return extkit.Run(d.g, a, "check", &in, func(in *SKURef) (CheckResult, error) {
+	return extkit.Run(ctx, d.g, a, "check", &in, func(in *SKURef) (CheckResult, error) {
 		return d.inner.Check(ctx, a, *in)
 	})
 }
@@ -522,7 +537,7 @@ func OnCheck(owner any, fn func(e *extkit.CallEvent, in *SKURef) error) {
 
 func (d *guardBilling) Processors(ctx context.Context, a extkit.Auth) (ProcessorList, error) {
 	in := struct{}{}
-	return extkit.Run(d.g, a, "processors", &in, func(in *struct{}) (ProcessorList, error) {
+	return extkit.Run(ctx, d.g, a, "processors", &in, func(in *struct{}) (ProcessorList, error) {
 		return d.inner.Processors(ctx, a)
 	})
 }
@@ -545,6 +560,11 @@ func NewClient(baseURL, token string, hc *http.Client) *Client {
 }
 
 var _ Billing = (*Client)(nil)
+
+// OwnerOf is answered on the server, where the access check runs; a client never asks it.
+func (c *Client) OwnerOf(context.Context, string, string) (extkit.Principal, error) {
+	return extkit.Principal{}, &extkit.Error{Code: "server_only", Message: "OwnerOf is the server's access check"}
+}
 
 func (c *Client) Checkout(ctx context.Context, _ extkit.Auth, in CheckoutInput) (CheckoutResult, error) {
 	var out CheckoutResult

@@ -95,19 +95,39 @@ lowered (`maxTokens`); a JS provider gets JSON, so fields carry their json names
 
 ## Access and scopes
 
-A wire operation says what its API allows, nothing about MCP, OAuth or consent screens. Its `//op:` line is
-`METHOD [path] [access=...] [perm=...] [read]`:
+A contract speaks only **scopes** and **owners**. It never names a role, a collection or "superuser": who holds a
+scope is the app's policy ([access/v1](access/v1/README.md), provided by [Access](../access/README.md)). Every
+operation's `//op:` line is one of:
 
-- `access=` is who may call it at all: `superuser` (the default), `signed-in` (any auth record or token; the operation
-  checks whose data it touches) or `anyone` (no credential, no scope: webhooks, unsubscribe links, checkout).
-- Its token scope is the contract's namespace: the id's name with dots and dashes as `_` (`mail.suppression/v1` →
-  `mail_suppression`). `perm=<group>` gives it a group of its own (`perm=refunds` → `billing:refunds`).
+```
+//op: METHOD [path] [perm=<group>] [read] [owner=<field> | owned=<field>]
+//op: METHOD [path] public proof=signature|link|none [identity]
+```
+
+- **Its scope** is the contract's namespace: the id's name with dots and dashes as `_` (`mail.suppression/v1` →
+  `mail_suppression`). `perm=<group>` gives it a group of its own (`perm=refunds` → `billing:refunds`): put admin
+  operations in their own group so a default that gives owners the namespace doesn't reach them.
   `//contract:perm <namespace>` shares one namespace on purpose (the `llm.*` contracts share `llm`).
-- A GET only reads; `read` marks a POST that only reads. A read operation also passes with the scope's `:read` half
-  (`mail_suppression:read`), a write operation only with the scope itself, which covers its reads too.
+- **Reads.** A GET only reads; `read` marks a POST that only reads. A read operation also passes with the scope's
+  `:read` half, a write operation only with the scope itself, which covers its reads too.
+- **Owners.** An operation that acts on one owner's data says where the owner is: `owner=<field>` when an input field
+  holds the owner's record id, `owned=<field>` when it holds the id of a thing the provider looks up
+  (`OwnerOf(ctx, field, id)`, which the contract then declares). When that owner isn't the caller, the caller's grant
+  must reach every owner (`billing@all`). Without either, the operation isn't about anyone's data, and the scope is
+  enough.
+- **Public** operations take no credential and prove the request another way, which the provider checks:
+  `proof=signature` (a webhook signed by a processor or AWS), `proof=link` (a signed link from an email or page) or
+  `proof=none` (only public facts, such as a checkout page by id). A scoped token that holds nothing in the contract's
+  namespace calls a public operation as anonymous; `identity` lets it through as itself (whoami).
+
+The gate in `extkit.Run` enforces all of this before the provider runs: a provider may check more (a signature, a
+state), never less. Superusers hold `*@all`, fixed. A token never does more than its scopes: its principal's grants,
+narrowed to the scopes the token was given.
 
 Token services register the scopes from these declarations (`<scope>`, and `<scope>:read` when the group has reads);
-MCP names the tools (`<namespace>_<op>`) and decides who sees them. Neither is declared in the contract.
+MCP names the tools (`<namespace>_<op>`) and lists a caller only the ones its grants allow. Neither is declared in
+the contract. An extension that wants its users to hold a scope out of the box ships a default row
+(`accessv1.AddDefault`); a superuser may switch it off.
 
 After changing a contract interface, run `go generate ./...` in `ext/contracts`, then
 `go run ./.github/extensions contracts` and `go run ./.github/extensions check`.

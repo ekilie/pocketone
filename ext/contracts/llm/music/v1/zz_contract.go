@@ -102,7 +102,7 @@ type guardMusic struct {
 }
 
 func (d *guardMusic) Create(ctx context.Context, a extkit.Auth, in CreateInput) (llm.Job, error) {
-	return extkit.Run(d.g, a, "create", &in, func(in *CreateInput) (llm.Job, error) {
+	return extkit.Run(ctx, d.g, a, "create", &in, func(in *CreateInput) (llm.Job, error) {
 		return d.inner.Create(ctx, a, *in)
 	})
 }
@@ -116,7 +116,7 @@ func OnCreate(owner any, fn func(e *extkit.CallEvent, in *CreateInput) error) {
 }
 
 func (d *guardMusic) Get(ctx context.Context, a extkit.Auth, in llm.JobRef) (llm.Job, error) {
-	return extkit.Run(d.g, a, "get", &in, func(in *llm.JobRef) (llm.Job, error) {
+	return extkit.Run(ctx, d.g, a, "get", &in, func(in *llm.JobRef) (llm.Job, error) {
 		return d.inner.Get(ctx, a, *in)
 	})
 }
@@ -130,7 +130,7 @@ func OnGet(owner any, fn func(e *extkit.CallEvent, in *llm.JobRef) error) {
 }
 
 func (d *guardMusic) Content(ctx context.Context, a extkit.Auth, in llm.ContentInput) (llm.File, error) {
-	return extkit.Run(d.g, a, "content", &in, func(in *llm.ContentInput) (llm.File, error) {
+	return extkit.Run(ctx, d.g, a, "content", &in, func(in *llm.ContentInput) (llm.File, error) {
 		return d.inner.Content(ctx, a, *in)
 	})
 }
@@ -144,7 +144,7 @@ func OnContent(owner any, fn func(e *extkit.CallEvent, in *llm.ContentInput) err
 }
 
 func (d *guardMusic) Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error) {
-	return extkit.Run(d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
+	return extkit.Run(ctx, d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
 		return d.inner.Models(ctx, a, *in)
 	})
 }

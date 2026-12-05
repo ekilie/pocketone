@@ -78,7 +78,7 @@ type guardWatcher struct {
 }
 
 func (d *guardWatcher) Stream(ctx context.Context, a extkit.Auth, in StreamInput) (extkit.Stream, error) {
-	return extkit.Run(d.g, a, "stream", &in, func(in *StreamInput) (extkit.Stream, error) {
+	return extkit.Run(ctx, d.g, a, "stream", &in, func(in *StreamInput) (extkit.Stream, error) {
 		return d.inner.Stream(ctx, a, *in)
 	})
 }
@@ -92,7 +92,7 @@ func OnStream(owner any, fn func(e *extkit.CallEvent, in *StreamInput) error) {
 }
 
 func (d *guardWatcher) Watch(ctx context.Context, a extkit.Auth, in WatchInput) (WatchResult, error) {
-	return extkit.Run(d.g, a, "watch", &in, func(in *WatchInput) (WatchResult, error) {
+	return extkit.Run(ctx, d.g, a, "watch", &in, func(in *WatchInput) (WatchResult, error) {
 		return d.inner.Watch(ctx, a, *in)
 	})
 }
@@ -106,7 +106,7 @@ func OnWatch(owner any, fn func(e *extkit.CallEvent, in *WatchInput) error) {
 }
 
 func (d *guardWatcher) Unwatch(ctx context.Context, a extkit.Auth, in UnwatchInput) (UnwatchResult, error) {
-	return extkit.Run(d.g, a, "unwatch", &in, func(in *UnwatchInput) (UnwatchResult, error) {
+	return extkit.Run(ctx, d.g, a, "unwatch", &in, func(in *UnwatchInput) (UnwatchResult, error) {
 		return d.inner.Unwatch(ctx, a, *in)
 	})
 }

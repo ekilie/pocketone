@@ -31,12 +31,14 @@ var W = extkit.NewWire(Contract, "remote", func(inner Remote, g *extkit.Guard[Re
 	return &guardRemote{inner, g}
 },
 	extkit.Op[Remote]{
-		Name:   "whoami",
-		Desc:   "Says who the credential is, the app's name and URL, and the contracts it offers.",
-		Method: "GET",
-		Path:   "",
-		Access: "anyone",
-		Out:    extkit.OutJSON,
+		Name:     "whoami",
+		Desc:     "Says who the credential is, the app's name and URL, and the contracts it offers.",
+		Method:   "GET",
+		Path:     "",
+		Public:   true,
+		Proof:    "none",
+		Identity: true,
+		Out:      extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Remote, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Whoami(ctx, a)
 		},
@@ -86,7 +88,7 @@ type guardRemote struct {
 
 func (d *guardRemote) Whoami(ctx context.Context, a extkit.Auth) (Whoami, error) {
 	in := struct{}{}
-	return extkit.Run(d.g, a, "whoami", &in, func(in *struct{}) (Whoami, error) {
+	return extkit.Run(ctx, d.g, a, "whoami", &in, func(in *struct{}) (Whoami, error) {
 		return d.inner.Whoami(ctx, a)
 	})
 }
@@ -101,7 +103,7 @@ func OnWhoami(owner any, fn func(e *extkit.CallEvent) error) {
 
 func (d *guardRemote) Status(ctx context.Context, a extkit.Auth) (Status, error) {
 	in := struct{}{}
-	return extkit.Run(d.g, a, "status", &in, func(in *struct{}) (Status, error) {
+	return extkit.Run(ctx, d.g, a, "status", &in, func(in *struct{}) (Status, error) {
 		return d.inner.Status(ctx, a)
 	})
 }
@@ -116,7 +118,7 @@ func OnStatus(owner any, fn func(e *extkit.CallEvent) error) {
 
 func (d *guardRemote) Restart(ctx context.Context, a extkit.Auth) (RestartResult, error) {
 	in := struct{}{}
-	return extkit.Run(d.g, a, "restart", &in, func(in *struct{}) (RestartResult, error) {
+	return extkit.Run(ctx, d.g, a, "restart", &in, func(in *struct{}) (RestartResult, error) {
 		return d.inner.Restart(ctx, a)
 	})
 }
@@ -130,7 +132,7 @@ func OnRestart(owner any, fn func(e *extkit.CallEvent) error) {
 }
 
 func (d *guardRemote) Logs(ctx context.Context, a extkit.Auth, in LogsInput) (extkit.Stream, error) {
-	return extkit.Run(d.g, a, "logs", &in, func(in *LogsInput) (extkit.Stream, error) {
+	return extkit.Run(ctx, d.g, a, "logs", &in, func(in *LogsInput) (extkit.Stream, error) {
 		return d.inner.Logs(ctx, a, *in)
 	})
 }

@@ -325,11 +325,11 @@ func TestSameHooksOnHTTPMCPAndGo(t *testing.T) {
 	if _, err := upload.Call(ctx, extkit.Auth{Kind: "token", Collection: "_superusers", Scopes: []string{"example"}}, []byte(`{"files":[{},{},{}]}`)); !errors.Is(err, examplev1.ErrQuota) {
 		t.Fatalf("mcp over quota: %v", err)
 	}
-	// a signed-in app user who isn't a superuser can't call a contract operation, whatever its scopes
-	if _, err := upload.Call(ctx, extkit.Auth{Kind: "record", Collection: "users"}, []byte(`{}`)); !errors.Is(err, extkit.ErrNotSuperuser) {
+	// a signed-in app user the app's policy grants nothing can't call a contract operation, whatever its token's scopes
+	if _, err := upload.Call(ctx, extkit.Auth{Kind: "record", Collection: "users", RecordID: "u1"}, []byte(`{}`)); !errors.Is(err, extkit.ErrForbidden) {
 		t.Fatalf("record user: %v", err)
 	}
-	if _, err := upload.Call(ctx, extkit.Auth{Kind: "token", Collection: "users"}, []byte(`{}`)); !errors.Is(err, extkit.ErrNotSuperuser) {
+	if _, err := upload.Call(ctx, extkit.Auth{Kind: "token", Collection: "users", RecordID: "u1", Scopes: []string{"example"}}, []byte(`{}`)); !errors.Is(err, extkit.ErrForbidden) {
 		t.Fatalf("a user's token: %v", err)
 	}
 	// a token without the deploy scope can't call it, whatever the surface

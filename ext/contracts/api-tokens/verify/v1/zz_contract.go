@@ -48,7 +48,7 @@ type guardVerifier struct {
 }
 
 func (d *guardVerifier) Verify(ctx context.Context, a extkit.Auth, in Input) (Result, error) {
-	return extkit.Run(d.g, a, "verify", &in, func(in *Input) (Result, error) {
+	return extkit.Run(ctx, d.g, a, "verify", &in, func(in *Input) (Result, error) {
 		return d.inner.Verify(ctx, a, *in)
 	})
 }

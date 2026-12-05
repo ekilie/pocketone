@@ -379,7 +379,7 @@ func (s *OAuthServer) consentPage(e *core.RequestEvent, ar *authRequest, d PageD
 		return s.render(e, http.StatusForbidden, d)
 	}
 	d.Page, d.Email, d.Scopes, d.FullAccess = PageConsent, accountName(user), scopes, len(scopes) == 0
-	d.ScopeChoices = s.scopeChoices(scopes, user.Collection())
+	d.ScopeChoices = s.scopeChoices(e.Request.Context(), scopes, user)
 	if d.Error != "" && e.Request.PostFormValue("access") == "limited" {
 		// keep what the user ticked when the form comes back with an error
 		d.FullAccess = false
@@ -401,7 +401,7 @@ func (s *OAuthServer) decide(e *core.RequestEvent, ar *authRequest, d PageData, 
 	}
 	scopes := requested
 	if allow {
-		if scopes, err = chosenScopes(e, requested, s.scopeChoices(requested, user.Collection())); err != nil {
+		if scopes, err = chosenScopes(e, requested, s.scopeChoices(e.Request.Context(), requested, user)); err != nil {
 			d.Error = err.Error()
 			return s.consentPage(e, ar, d, user)
 		}

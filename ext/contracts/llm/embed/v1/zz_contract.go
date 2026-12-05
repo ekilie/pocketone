@@ -70,7 +70,7 @@ type guardEmbed struct {
 }
 
 func (d *guardEmbed) Embed(ctx context.Context, a extkit.Auth, in EmbedInput) (Result, error) {
-	return extkit.Run(d.g, a, "embed", &in, func(in *EmbedInput) (Result, error) {
+	return extkit.Run(ctx, d.g, a, "embed", &in, func(in *EmbedInput) (Result, error) {
 		return d.inner.Embed(ctx, a, *in)
 	})
 }
@@ -84,7 +84,7 @@ func OnEmbed(owner any, fn func(e *extkit.CallEvent, in *EmbedInput) error) {
 }
 
 func (d *guardEmbed) Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error) {
-	return extkit.Run(d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
+	return extkit.Run(ctx, d.g, a, "models", &in, func(in *llm.ModelsInput) (llm.Models, error) {
 		return d.inner.Models(ctx, a, *in)
 	})
 }

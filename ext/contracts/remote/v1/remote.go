@@ -22,7 +22,7 @@ import (
 type Remote interface {
 	// Whoami says who the credential is, the app's name and URL, and the contracts it offers.
 	//
-	//op: GET / access=anyone
+	//op: GET / public proof=none identity
 	Whoami(ctx context.Context, a extkit.Auth) (Whoami, error)
 
 	// Status reports whether the app is running, its versions, uptime and mode.

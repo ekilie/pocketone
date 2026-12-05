@@ -161,7 +161,7 @@ type guardCampaigns struct {
 }
 
 func (d *guardCampaigns) Count(ctx context.Context, a extkit.Auth, in CountInput) (CountResult, error) {
-	return extkit.Run(d.g, a, "count", &in, func(in *CountInput) (CountResult, error) {
+	return extkit.Run(ctx, d.g, a, "count", &in, func(in *CountInput) (CountResult, error) {
 		return d.inner.Count(ctx, a, *in)
 	})
 }
@@ -175,7 +175,7 @@ func OnCount(owner any, fn func(e *extkit.CallEvent, in *CountInput) error) {
 }
 
 func (d *guardCampaigns) Start(ctx context.Context, a extkit.Auth, in StartInput) (Campaign, error) {
-	return extkit.Run(d.g, a, "start", &in, func(in *StartInput) (Campaign, error) {
+	return extkit.Run(ctx, d.g, a, "start", &in, func(in *StartInput) (Campaign, error) {
 		return d.inner.Start(ctx, a, *in)
 	})
 }
@@ -189,7 +189,7 @@ func OnStart(owner any, fn func(e *extkit.CallEvent, in *StartInput) error) {
 }
 
 func (d *guardCampaigns) Pause(ctx context.Context, a extkit.Auth, in Ref) (Campaign, error) {
-	return extkit.Run(d.g, a, "pause", &in, func(in *Ref) (Campaign, error) {
+	return extkit.Run(ctx, d.g, a, "pause", &in, func(in *Ref) (Campaign, error) {
 		return d.inner.Pause(ctx, a, *in)
 	})
 }
@@ -203,7 +203,7 @@ func OnPause(owner any, fn func(e *extkit.CallEvent, in *Ref) error) {
 }
 
 func (d *guardCampaigns) Resume(ctx context.Context, a extkit.Auth, in Ref) (Campaign, error) {
-	return extkit.Run(d.g, a, "resume", &in, func(in *Ref) (Campaign, error) {
+	return extkit.Run(ctx, d.g, a, "resume", &in, func(in *Ref) (Campaign, error) {
 		return d.inner.Resume(ctx, a, *in)
 	})
 }
@@ -217,7 +217,7 @@ func OnResume(owner any, fn func(e *extkit.CallEvent, in *Ref) error) {
 }
 
 func (d *guardCampaigns) Cancel(ctx context.Context, a extkit.Auth, in Ref) (Campaign, error) {
-	return extkit.Run(d.g, a, "cancel", &in, func(in *Ref) (Campaign, error) {
+	return extkit.Run(ctx, d.g, a, "cancel", &in, func(in *Ref) (Campaign, error) {
 		return d.inner.Cancel(ctx, a, *in)
 	})
 }
@@ -231,7 +231,7 @@ func OnCancel(owner any, fn func(e *extkit.CallEvent, in *Ref) error) {
 }
 
 func (d *guardCampaigns) Preview(ctx context.Context, a extkit.Auth, in PreviewInput) (Preview, error) {
-	return extkit.Run(d.g, a, "preview", &in, func(in *PreviewInput) (Preview, error) {
+	return extkit.Run(ctx, d.g, a, "preview", &in, func(in *PreviewInput) (Preview, error) {
 		return d.inner.Preview(ctx, a, *in)
 	})
 }
@@ -245,7 +245,7 @@ func OnPreview(owner any, fn func(e *extkit.CallEvent, in *PreviewInput) error) 
 }
 
 func (d *guardCampaigns) Test(ctx context.Context, a extkit.Auth, in TestInput) (Sent, error) {
-	return extkit.Run(d.g, a, "test", &in, func(in *TestInput) (Sent, error) {
+	return extkit.Run(ctx, d.g, a, "test", &in, func(in *TestInput) (Sent, error) {
 		return d.inner.Test(ctx, a, *in)
 	})
 }

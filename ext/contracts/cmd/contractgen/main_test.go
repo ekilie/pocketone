@@ -67,12 +67,62 @@ type X interface{
 	//op: GET a scope=x:read
 	A(ctx context.Context, a extkit.Auth) error
 }`,
-		"access \"admin\"": `//contract:id x/v1
+		"access= is gone": `//contract:id x/v1
 //contract:kind wire
 type X interface{
 	// A does a.
-	//op: GET a access=admin
+	//op: GET a access=anyone
 	A(ctx context.Context, a extkit.Auth) error
+}`,
+		"names how it proves the request": `//contract:id x/v1
+//contract:kind wire
+type X interface{
+	// A does a.
+	//op: POST a public
+	A(ctx context.Context, a extkit.Auth) error
+}`,
+		"proof \"maybe\"": `//contract:id x/v1
+//contract:kind wire
+type X interface{
+	// A does a.
+	//op: POST a public proof=maybe
+	A(ctx context.Context, a extkit.Auth) error
+}`,
+		"a public op has no scope or owner": `//contract:id x/v1
+//contract:kind wire
+type X interface{
+	// A does a.
+	//op: POST a public proof=none perm=x
+	A(ctx context.Context, a extkit.Auth) error
+}`,
+		"proof= and identity are for public ops": `//contract:id x/v1
+//contract:kind wire
+type X interface{
+	// A does a.
+	//op: POST a proof=link
+	A(ctx context.Context, a extkit.Auth) error
+}`,
+		"name a field of the op's input": `//contract:id x/v1
+//contract:kind wire
+type X interface{
+	// A does a.
+	//op: POST a owner=owner
+	A(ctx context.Context, a extkit.Auth) error
+}`,
+		"needs the interface to declare OwnerOf": `//contract:id x/v1
+//contract:kind wire
+type X interface{
+	// A does a.
+	//op: POST a owned=item
+	A(ctx context.Context, a extkit.Auth, in In) error
+}
+type In struct{ Item string }`,
+		"OwnerOf is only for contracts with owned= ops": `//contract:id x/v1
+//contract:kind wire
+type X interface{
+	// A does a.
+	A(ctx context.Context, a extkit.Auth) error
+	OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error)
 }`,
 		"read halves come from the method": `//contract:id x/v1
 //contract:kind wire

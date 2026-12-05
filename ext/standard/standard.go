@@ -14,6 +14,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"pocketone.dev/ext/access"
 	clicmdv1 "pocketone.dev/ext/contracts/cli/commands/v1"
 	"strings"
 	"time"
@@ -51,6 +52,7 @@ import (
 // Set is the standard members, then the host's extras, registered on every app in that order (contracts reorder them
 // so providers come first).
 type Set struct {
+	Access     *access.Extension
 	Settings   *settings.Extension
 	Templates  *templates.Extension
 	Cache      *cache.Extension
@@ -90,6 +92,7 @@ var _ extkit.AppSet = (*Set)(nil)
 // New returns every standard member with its defaults.
 func New() *Set {
 	return &Set{
+		Access:     access.New(),
 		Settings:   settings.New(),
 		Templates:  templates.New(templates.Config{}),
 		Cache:      cache.New(cache.Config{}),
@@ -139,7 +142,7 @@ type member struct {
 
 func (s *Set) members() []member {
 	m := []member{
-		{"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
+		{"Access", s.Access}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
 		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"PITR", s.PITR}, {"Backups", s.Backups}, {"BulkMail", s.BulkMail}, {"Deploy", s.Deploy}, {"WASM", s.WASM}, {"UICache", s.UICache}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
 	}
 	for i := range m { // a typed nil pointer in an interface isn't nil
@@ -152,6 +155,8 @@ func (s *Set) members() []member {
 
 func isNil(e extkit.Extension) bool {
 	switch v := e.(type) {
+	case *access.Extension:
+		return v == nil
 	case *settings.Extension:
 		return v == nil
 	case *templates.Extension:

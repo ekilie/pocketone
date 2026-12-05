@@ -177,7 +177,7 @@ type guardChats struct {
 }
 
 func (d *guardChats) New(ctx context.Context, a extkit.Auth, in NewInput) (Chat, error) {
-	return extkit.Run(d.g, a, "new", &in, func(in *NewInput) (Chat, error) {
+	return extkit.Run(ctx, d.g, a, "new", &in, func(in *NewInput) (Chat, error) {
 		return d.inner.New(ctx, a, *in)
 	})
 }
@@ -191,7 +191,7 @@ func OnNew(owner any, fn func(e *extkit.CallEvent, in *NewInput) error) {
 }
 
 func (d *guardChats) Send(ctx context.Context, a extkit.Auth, in SendInput) (SendResult, error) {
-	return extkit.Run(d.g, a, "send", &in, func(in *SendInput) (SendResult, error) {
+	return extkit.Run(ctx, d.g, a, "send", &in, func(in *SendInput) (SendResult, error) {
 		return d.inner.Send(ctx, a, *in)
 	})
 }
@@ -205,7 +205,7 @@ func OnSend(owner any, fn func(e *extkit.CallEvent, in *SendInput) error) {
 }
 
 func (d *guardChats) SendStream(ctx context.Context, a extkit.Auth, in SendInput) (extkit.Stream, error) {
-	return extkit.Run(d.g, a, "send_stream", &in, func(in *SendInput) (extkit.Stream, error) {
+	return extkit.Run(ctx, d.g, a, "send_stream", &in, func(in *SendInput) (extkit.Stream, error) {
 		return d.inner.SendStream(ctx, a, *in)
 	})
 }
@@ -219,7 +219,7 @@ func OnSendStream(owner any, fn func(e *extkit.CallEvent, in *SendInput) error) 
 }
 
 func (d *guardChats) Get(ctx context.Context, a extkit.Auth, in Ref) (Chat, error) {
-	return extkit.Run(d.g, a, "get", &in, func(in *Ref) (Chat, error) {
+	return extkit.Run(ctx, d.g, a, "get", &in, func(in *Ref) (Chat, error) {
 		return d.inner.Get(ctx, a, *in)
 	})
 }
@@ -233,7 +233,7 @@ func OnGet(owner any, fn func(e *extkit.CallEvent, in *Ref) error) {
 }
 
 func (d *guardChats) History(ctx context.Context, a extkit.Auth, in HistoryInput) (History, error) {
-	return extkit.Run(d.g, a, "history", &in, func(in *HistoryInput) (History, error) {
+	return extkit.Run(ctx, d.g, a, "history", &in, func(in *HistoryInput) (History, error) {
 		return d.inner.History(ctx, a, *in)
 	})
 }
@@ -247,7 +247,7 @@ func OnHistory(owner any, fn func(e *extkit.CallEvent, in *HistoryInput) error) 
 }
 
 func (d *guardChats) Update(ctx context.Context, a extkit.Auth, in UpdateInput) (Chat, error) {
-	return extkit.Run(d.g, a, "update", &in, func(in *UpdateInput) (Chat, error) {
+	return extkit.Run(ctx, d.g, a, "update", &in, func(in *UpdateInput) (Chat, error) {
 		return d.inner.Update(ctx, a, *in)
 	})
 }
@@ -261,7 +261,7 @@ func OnUpdate(owner any, fn func(e *extkit.CallEvent, in *UpdateInput) error) {
 }
 
 func (d *guardChats) List(ctx context.Context, a extkit.Auth, in ListInput) (ChatList, error) {
-	return extkit.Run(d.g, a, "list", &in, func(in *ListInput) (ChatList, error) {
+	return extkit.Run(ctx, d.g, a, "list", &in, func(in *ListInput) (ChatList, error) {
 		return d.inner.List(ctx, a, *in)
 	})
 }
@@ -275,7 +275,7 @@ func OnList(owner any, fn func(e *extkit.CallEvent, in *ListInput) error) {
 }
 
 func (d *guardChats) Forget(ctx context.Context, a extkit.Auth, in Ref) (Forgotten, error) {
-	return extkit.Run(d.g, a, "forget", &in, func(in *Ref) (Forgotten, error) {
+	return extkit.Run(ctx, d.g, a, "forget", &in, func(in *Ref) (Forgotten, error) {
 		return d.inner.Forget(ctx, a, *in)
 	})
 }
@@ -289,7 +289,7 @@ func OnForget(owner any, fn func(e *extkit.CallEvent, in *Ref) error) {
 }
 
 func (d *guardChats) ForgetWhere(ctx context.Context, a extkit.Auth, in ListInput) (Forgotten, error) {
-	return extkit.Run(d.g, a, "forget_where", &in, func(in *ListInput) (Forgotten, error) {
+	return extkit.Run(ctx, d.g, a, "forget_where", &in, func(in *ListInput) (Forgotten, error) {
 		return d.inner.ForgetWhere(ctx, a, *in)
 	})
 }
