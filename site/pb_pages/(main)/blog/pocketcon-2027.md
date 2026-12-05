@@ -14,7 +14,7 @@ I wanted a day where the PocketBase community gets together and shows what it's 
 
 The first community talks are in:
 
-- **Karlo M**, creator of PB-Offline-Sync: using PocketBase (or PocketOne) for offline-first apps that keep data in sync
+- **Karlo M**, creator of [pb-offline-sync](https://github.com/karlomac/pb-offline-sync): using PocketBase (or PocketOne) for offline-first apps that keep data in sync
 - **Samuel Wyndham**, creator of Sign365: PocketBase is enterprise ready, but...
 - **Octav**: a hooks debugger for PocketOne, and EDI with WebAssembly, as a live demo
 - **Vaughan Ling**, creator of HEAVYPAINT: the painting app and how it's built
