@@ -24,12 +24,23 @@ import (
 
 func newApp(t *testing.T, setup func(app core.App), more ...extkit.Extension) (*tests.TestApp, http.Handler) {
 	t.Helper()
+	return newAppWith(t, nil, setup, more...)
+}
+
+// newAppWith is newApp with a host's settings layers for this extension.
+func newAppWith(t *testing.T, layer extkit.Config, setup func(app core.App), more ...extkit.Extension) (*tests.TestApp, http.Handler) {
+	t.Helper()
 	app, err := tests.NewTestApp()
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Cleanup)
-	if _, err := extkit.Setup(app, append([]extkit.Extension{New()}, more...), nil, nil); err != nil {
+	if _, err := extkit.Setup(app, append([]extkit.Extension{New()}, more...), func(name string) extkit.Config {
+		if name == Name {
+			return layer
+		}
+		return nil
+	}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if setup != nil {
@@ -75,7 +86,7 @@ func save(t *testing.T, app core.App, s Settings) {
 func TestDefault(t *testing.T) {
 	_, h := newApp(t, nil)
 	code, body, hdr := get(t, h, http.MethodGet, "/robots.txt")
-	if code != http.StatusOK || body != "User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nDisallow: /_/\n" {
+	if code != http.StatusOK || body != "User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nDisallow: /_/\n" {
 		t.Fatalf("%d\n%s", code, body)
 	}
 	if !strings.HasPrefix(hdr.Get("Content-Type"), "text/plain") || hdr.Get("Cache-Control") == "" {
@@ -142,7 +153,7 @@ func TestNoIndex(t *testing.T) {
 	// robots.txt still lets crawlers in, so they can see the header
 	if _, body, _ := get(t, h, http.MethodGet, "/robots.txt"); strings.Contains(body, "Disallow: /\n") {
 		t.Errorf("robots.txt closes the app:\n%s", body)
-	} else if !strings.Contains(body, "Content-Signal: search=no, ai-input=yes, ai-train=yes\n") {
+	} else if !strings.Contains(body, "Content-Signal: search=no, ai-input=yes, ai-train=no\n") {
 		t.Errorf("noIndex doesn't say search=no:\n%s", body)
 	}
 }
@@ -238,4 +249,94 @@ func jsVM(t testing.TB, bind func(js.Runtime)) *jsvm.VM {
 		t.Fatal(err)
 	}
 	return vm
+}
+
+// jsonSource stands in for pocketone.yaml (the section has json tags beside its yaml ones).
+type jsonSource map[string]string
+
+func (s jsonSource) DecodeSection(name string, out any) (bool, error) {
+	src, ok := s[name]
+	if !ok {
+		return false, nil
+	}
+	return true, json.Unmarshal([]byte(src), out)
+}
+
+func signalLine(t *testing.T, body string) string {
+	t.Helper()
+	for _, l := range strings.Split(body, "\n") {
+		if strings.HasPrefix(l, "Content-Signal: ") {
+			return strings.TrimPrefix(l, "Content-Signal: ")
+		}
+	}
+	t.Fatalf("no Content-Signal line:\n%s", body)
+	return ""
+}
+
+func boolp(b bool) *bool { return &b }
+
+// Built-in defaults, then pocketone.yaml, then the host's layers, then the admin's settings.
+func TestContentSignalLayers(t *testing.T) {
+	extkit.SetSectionSource(jsonSource{Name: `{"content_signal": {"ai_train": true, "ai_input": false}}`})
+	defer extkit.SetSectionSource(nil)
+
+	_, h := newApp(t, nil)
+	if _, body, _ := get(t, h, http.MethodGet, "/robots.txt"); signalLine(t, body) != "search=yes, ai-input=no, ai-train=yes" {
+		t.Errorf("yaml:\n%s", body)
+	}
+
+	app, h := newAppWith(t, extkit.Config{{"content_signal": map[string]any{"ai_input": true}}}, nil)
+	if _, body, _ := get(t, h, http.MethodGet, "/robots.txt"); signalLine(t, body) != "search=yes, ai-input=yes, ai-train=yes" {
+		t.Errorf("host layer over yaml:\n%s", body)
+	}
+
+	// the form shows what applies now; saving it unchanged stores no override
+	sec, _ := settingsv1.SectionOf(app, Name)
+	raw, _ := sec.Get(context.Background())
+	var form Settings
+	_ = json.Unmarshal(raw, &form)
+	if form.SignalUserAgents == nil || *form.SignalUserAgents != "*" || !*form.Search || !*form.AIInput || !*form.AITrain {
+		t.Fatalf("form: %s", raw)
+	}
+	if _, err := sec.(settingsv1.Saver).Save(context.Background(), raw); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := LoadSettings(app); s.SignalUserAgents != nil || s.Search != nil || s.AIInput != nil || s.AITrain != nil {
+		t.Errorf("an unchanged form stored overrides: %+v", s)
+	}
+
+	// the admin wins
+	form.AITrain = boolp(false)
+	save(t, app, form)
+	if _, body, _ := get(t, h, http.MethodGet, "/robots.txt"); signalLine(t, body) != "search=yes, ai-input=yes, ai-train=no" {
+		t.Errorf("admin over host:\n%s", body)
+	}
+	if s, _ := LoadSettings(app); s.AITrain == nil || *s.AITrain || s.Search != nil {
+		t.Errorf("stored: %+v", s)
+	}
+}
+
+// A blocked AI training group or a noindex app never says yes to what the file closes.
+func TestContentSignalFollowsSwitches(t *testing.T) {
+	app, h := newApp(t, nil)
+	save(t, app, Settings{BlockAITraining: true, NoIndex: true, AITrain: boolp(true)})
+	if _, body, _ := get(t, h, http.MethodGet, "/robots.txt"); signalLine(t, body) != "search=no, ai-input=yes, ai-train=no" {
+		t.Errorf("%s", body)
+	}
+}
+
+// Agents other than * get a group of their own, with every crawler's rules copied in, since a crawler that finds its
+// own group skips the * one.
+func TestContentSignalUserAgents(t *testing.T) {
+	app, h := newApp(t, nil)
+	agents := "Googlebot\n  Bingbot \n\nGooglebot"
+	save(t, app, Settings{SignalUserAgents: &agents, Search: boolp(true)})
+	_, body, _ := get(t, h, http.MethodGet, "/robots.txt")
+	want := "User-agent: *\nDisallow: /_/\n\nUser-agent: Googlebot\nUser-agent: Bingbot\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nDisallow: /_/\n"
+	if body != want {
+		t.Errorf("got\n%s\nwant\n%s", body, want)
+	}
+	if s, _ := LoadSettings(app); s.SignalUserAgents == nil || *s.SignalUserAgents != "Googlebot\nBingbot" || s.Search != nil {
+		t.Errorf("stored: %+v", s)
+	}
 }

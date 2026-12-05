@@ -16,7 +16,7 @@ dashboard:
 
 ```
 User-agent: *
-Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Disallow: /_/
 Disallow: /mcp
 
@@ -28,8 +28,8 @@ app has pages to list. Everything else is open, AI training crawlers included, u
 
 The `Content-Signal` line ([contentsignals.org](https://contentsignals.org/)) says what crawlers may do with what they
 fetch: `search` (a search index), `ai-input` (an AI answer built from the page) and `ai-train` (training a model).
-`search` turns `no` when the app is kept out of search, `ai-train` when AI training crawlers are blocked, and
-`ai-input` stays `yes`.
+Out of the box every crawler may index pages and use them in AI answers, not train on them. `search` is always `no`
+while the app is kept out of search, and `ai-train` while AI training crawlers are blocked.
 
 - **Your own file always wins.** Put `robots.txt` in `pb_public` or `pb_pages` (or serve the path from a route) and
   that answers instead, whole.
@@ -65,8 +65,25 @@ The module is `pocketone.dev/ext/robots-txt`.
 | **Block AI training crawlers** | Adds a group closing the app to crawlers that collect pages to train AI models: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent. Assistants fetching a page because someone asked are still let in. |
 | **Private paths** | One prefix per line (`/account`): `Disallow`, left out of the sitemap and llms.txt, `noindex`. |
 | **Extra disallow** | One prefix per line crawlers shouldn't fetch. Unlike private paths, a page there may still show up in search if it's linked from elsewhere. |
+| **Content signals: user agents** | The crawlers the `Content-Signal` line is for, one per line. Default `*`. Other agents get a group of their own, with every crawler's rules copied in. |
+| **search**, **ai-input**, **ai-train** | Each signal's `yes` or `no`. |
 
 They're kept in the [key-value store](../kv/README.md) as `_robots-txt/settings`, so they ride along in backups.
+
+The Content-Signal fields have defaults in `pocketone.yaml` too. What an admin saves wins; the form stores only values
+that differ from the file, so a later change to the file still reaches the app:
+
+```yaml
+robots-txt:
+  content_signal:
+    user_agents: ["*"]
+    search: true
+    ai_input: true
+    ai_train: false
+```
+
+Each key is optional; unset ones keep the defaults above. On a multisite host the same keys go in pocker's
+`isolate_config` or an instance's `extensions.robots-txt`, which win over the host's file.
 When the app serves its own `robots.txt`, the form says so: the fields then only change the `noindex` header and
 what the sitemap and llms.txt leave out.
 

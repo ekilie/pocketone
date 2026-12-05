@@ -91,3 +91,13 @@ func TestRobotsAndSitemapYAMLSwitches(t *testing.T) {
 		}
 	}
 }
+
+// pocketone.yaml's `robots-txt: content_signal:` sets the Content-Signal line's defaults.
+func TestRobotsContentSignalYAML(t *testing.T) {
+	extkit.SetSectionSource(yamlSource{"robots-txt": "content_signal:\n  user_agents: [\"*\"]\n  ai_train: true"})
+	defer extkit.SetSectionSource(nil)
+	_, h := newApp(t, standard.New(), nil)
+	if _, body, _ := get(t, h, "/robots.txt"); !strings.Contains(body, "Content-Signal: search=yes, ai-input=yes, ai-train=yes\n") {
+		t.Errorf("robots.txt:\n%s", body)
+	}
+}

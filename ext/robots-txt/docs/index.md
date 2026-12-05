@@ -14,7 +14,7 @@ already. Open `https://<your app>/robots.txt`:
 
 ```
 User-agent: *
-Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Disallow: /_/
 Disallow: /mcp
 
@@ -25,8 +25,8 @@ The dashboard (`/_/`) and the [MCP](/docs/mcp) endpoint are closed; everything e
 crawlers at your [sitemap](/docs/sitemap-xml), and appears when there's a page to list.
 
 The `Content-Signal` line tells crawlers what they may do with your pages: put them in a search index (`search`), use
-them to answer someone's question with AI (`ai-input`), and train AI models on them (`ai-train`). The switches below
-turn `search` and `ai-train` to `no`.
+them to answer someone's question with AI (`ai-input`), and train AI models on them (`ai-train`). Out of the box the
+first two are `yes` and training is `no`. See [Content signals](#content-signals) to change them.
 
 **It's a request, not a lock.** Anyone can read robots.txt, and only polite crawlers follow it. To keep data private,
 use [API rules](/docs/api-rules).
@@ -74,6 +74,22 @@ They're let in by default, like any other crawler. To close your app to crawlers
 models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), turn on
 **Block AI training crawlers**. robots.txt then also says `ai-train=no`. Assistants that fetch a page because
 someone asked about it are still let in.
+
+## Content signals
+
+In **Settings → Extensions → robots.txt**, tick or untick **search**, **ai-input** and **ai-train**, and list the
+crawlers the line is for under **Content signals: user agents** (`*` is every crawler).
+
+To set them for the app in `pocketone.yaml` instead:
+
+```yaml
+robots-txt:
+  content_signal:
+    ai_train: true
+```
+
+What you save in Settings wins over the file. While the app is kept out of search, `search` is always `no`; while AI
+training crawlers are blocked, `ai-train` is always `no`.
 
 ## Add rules from your code
 

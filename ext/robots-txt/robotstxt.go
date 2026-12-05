@@ -80,8 +80,15 @@ func (x *Extension) Contracts() extkit.Contracts {
 }
 
 // Register implements [extkit.Extension].
-func (x *Extension) Register(app core.App, _ extkit.Config) error {
+func (x *Extension) Register(app core.App, cfg extkit.Config) error {
+	base, err := baseSignal(cfg)
+	if err != nil {
+		return fmt.Errorf("robots-txt: %w", err)
+	}
 	b := builderFor(app)
+	b.mu.Lock()
+	b.base = base
+	b.mu.Unlock()
 	robotstxtv1.Contract.ProvideDefault(app, b)
 	robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: AdminPath, Source: Name})
 	robotstxtv1.AddFunc(app, b.settingsRules)
@@ -106,6 +113,24 @@ type Settings struct {
 	Private string `json:"private"`
 	// Disallow is extra Disallow prefixes for every crawler, one per line.
 	Disallow string `json:"disallow"`
+
+	// The Content-Signal line, each overriding pocketone.yaml's `content_signal` and the host's layers when set. Nil
+	// keeps what those say; the form saves only what differs from them.
+
+	// SignalUserAgents is the User-agent lines the Content-Signal line is for, one per line.
+	SignalUserAgents *string `json:"signalUserAgents,omitempty"`
+	Search           *bool   `json:"search,omitempty"`
+	AIInput          *bool   `json:"aiInput,omitempty"`
+	AITrain          *bool   `json:"aiTrain,omitempty"`
+}
+
+// over applies the admin's Content-Signal settings onto base.
+func (s Settings) over(base ContentSignal) ContentSignal {
+	c := ContentSignalConfig{Search: s.Search, AIInput: s.AIInput, AITrain: s.AITrain}
+	if s.SignalUserAgents != nil {
+		c.UserAgents = lines(*s.SignalUserAgents)
+	}
+	return base.apply(c)
 }
 
 // LoadSettings reads the app's robots.txt settings (kv/v1, private name `_robots-txt/settings`).
@@ -133,13 +158,14 @@ type builder struct {
 	file *extkit.Fallback
 
 	mu       sync.Mutex
+	base     ContentSignal // defaults, pocketone.yaml and the host's layers; the admin's settings go on top
 	settings *Settings
 	js       []robotstxtv1.Rule
 }
 
 func builderFor(app core.App) *builder {
 	return app.Store().GetOrSet(storeKey, func() any {
-		b := &builder{app: app}
+		b := &builder{app: app, base: DefaultContentSignal}
 		b.file = &extkit.Fallback{Path: robotstxtv1.Path, ContentType: "text/plain; charset=utf-8",
 			CacheControl: "public, max-age=300", // settings and contributions change
 			Build: func(e *core.RequestEvent) (string, bool, error) {
@@ -196,6 +222,7 @@ func (b *builder) Indexable() bool { return !b.app.IsDev() && !b.current().NoInd
 func (b *builder) Build(e *core.RequestEvent) (string, error) {
 	type group struct {
 		agents []string
+		signal string // the Content-Signal line's value
 		lines  []string
 		seen   map[string]bool
 	}
@@ -241,6 +268,20 @@ func (b *builder) Build(e *core.RequestEvent) (string, error) {
 		}
 		addSitemap(r.Sitemap)
 	}
+	sig := b.signal()
+	var others []string
+	for _, a := range sig.UserAgents {
+		if a == "*" {
+			groups["*"].signal = sig.value()
+		} else {
+			others = append(others, a)
+		}
+	}
+	if len(others) > 0 { // their own group: the line, and what every crawler is told, which they'd otherwise skip
+		star := groups["*"]
+		groups["\x00signal"] = &group{agents: others, signal: sig.value(), lines: append([]string(nil), star.lines...)}
+		order = append(order, "\x00signal")
+	}
 	if b.current().BlockAITraining {
 		g := &group{agents: AITrainingCrawlers, lines: []string{"Disallow: /"}}
 		groups["\x00ai"] = g
@@ -259,8 +300,8 @@ func (b *builder) Build(e *core.RequestEvent) (string, error) {
 		for _, a := range g.agents {
 			out.WriteString("User-agent: " + a + "\n")
 		}
-		if key == "*" {
-			out.WriteString("Content-Signal: " + b.contentSignal() + "\n")
+		if g.signal != "" {
+			out.WriteString("Content-Signal: " + g.signal + "\n")
 		}
 		if len(g.lines) == 0 {
 			out.WriteString("Disallow:\n") // an empty Disallow allows everything (RFC 9309)
@@ -278,17 +319,25 @@ func (b *builder) Build(e *core.RequestEvent) (string, error) {
 	return out.String(), nil
 }
 
-// contentSignal is the `*` group's Content-Signal line (contentsignals.org): what crawlers may do with the pages they
-// fetch. search follows Indexable, ai-train follows Block AI training crawlers, and ai-input (an assistant answering
-// from a page someone asked about) is always yes, like the fetchers AITrainingCrawlers leaves out.
-func (b *builder) contentSignal() string {
-	yn := func(ok bool) string {
-		if ok {
-			return "yes"
-		}
-		return "no"
+// baseSignal is the Content-Signal line before the admin's settings: defaults, pocketone.yaml, the host's layers.
+func (b *builder) baseSignal() ContentSignal {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.base
+}
+
+// signal is the Content-Signal line: the base, the admin's settings on top, then search=no while the app is kept out of
+// search and ai-train=no while AI training crawlers are blocked, so the line never says more than the rest of the file.
+func (b *builder) signal() ContentSignal {
+	s := b.current()
+	sig := s.over(b.baseSignal())
+	if !b.Indexable() {
+		sig.Search = false
 	}
-	return "search=" + yn(b.Indexable()) + ", ai-input=yes, ai-train=" + yn(!b.current().BlockAITraining)
+	if s.BlockAITraining {
+		sig.AITrain = false
+	}
+	return sig
 }
 
 // noIndex sets X-Robots-Tag: noindex on every response when the app isn't to be indexed, and under private prefixes.
@@ -395,25 +444,56 @@ func (s settingsSection) Info() settingsv1.Info {
 				Help: "One path prefix per line, such as /account. Kept out of search, the sitemap and llms.txt. Anyone can read robots.txt: this doesn't protect anything.", Placeholder: "/account"},
 			{Key: "disallow", Label: "Extra disallow", Type: settingsv1.FieldTextarea,
 				Help: "One path prefix per line that crawlers shouldn't fetch (they may still list it if it's linked from elsewhere).", Placeholder: "/search"},
+			{Key: "signalUserAgents", Label: "Content signals: user agents", Type: settingsv1.FieldTextarea,
+				Help: "The crawlers the Content-Signal line is for, one User-agent per line. * is every crawler.", Placeholder: "*"},
+			{Key: "search", Label: "search: crawlers may build a search index", Type: settingsv1.FieldBool,
+				Help: "Listing pages in search results with links and short excerpts. Always no while the app is kept out of search."},
+			{Key: "aiInput", Label: "ai-input: AI may answer from your pages", Type: settingsv1.FieldBool,
+				Help: "An AI assistant or AI search using a page to answer someone's question."},
+			{Key: "aiTrain", Label: "ai-train: AI models may train on your pages", Type: settingsv1.FieldBool,
+				Help: "Training or fine-tuning AI models. Always no while AI training crawlers are blocked."},
 		}}
 }
 
+// Get shows the Content-Signal fields as they apply now: the admin's value, else pocketone.yaml's, else the default.
 func (s settingsSection) Get(context.Context) (json.RawMessage, error) {
-	return json.Marshal(s.b.current())
+	cur := s.b.current()
+	sig := cur.over(s.b.baseSignal())
+	agents := strings.Join(sig.UserAgents, "\n")
+	cur.SignalUserAgents, cur.Search, cur.AIInput, cur.AITrain = &agents, &sig.Search, &sig.AIInput, &sig.AITrain
+	return json.Marshal(cur)
 }
 
 func (s settingsSection) Save(_ context.Context, values json.RawMessage) (json.RawMessage, error) {
 	var next Settings
 	if err := json.Unmarshal(values, &next); err != nil {
-		return nil, &extkit.Error{Code: "bad_request", Message: `expected {"noIndex": false, "blockAITraining": false, "private": "", "disallow": ""}`, Status: 400}
+		return nil, &extkit.Error{Code: "bad_request", Message: `expected {"noIndex": false, "blockAITraining": false, "private": "", "disallow": "", "signalUserAgents": "*", "search": true, "aiInput": true, "aiTrain": false}`, Status: 400}
 	}
 	for _, p := range append(lines(next.Private), lines(next.Disallow)...) {
 		if robotstxtv1.CleanPrefix(p) == "" {
 			return nil, &extkit.Error{Code: "bad_request", Message: fmt.Sprintf("%q isn't a path prefix", p), Status: 400}
 		}
 	}
+	// keep only what differs from pocketone.yaml and the host, so a later change there still reaches this app
+	base := s.b.baseSignal()
+	if next.SignalUserAgents != nil {
+		agents := cleanAgents(lines(*next.SignalUserAgents))
+		if len(agents) == 0 || strings.Join(agents, "\n") == strings.Join(base.UserAgents, "\n") {
+			next.SignalUserAgents = nil
+		} else {
+			joined := strings.Join(agents, "\n")
+			next.SignalUserAgents = &joined
+		}
+	}
+	same := func(v *bool, b bool) *bool {
+		if v == nil || *v == b {
+			return nil
+		}
+		return v
+	}
+	next.Search, next.AIInput, next.AITrain = same(next.Search, base.Search), same(next.AIInput, base.AIInput), same(next.AITrain, base.AITrain)
 	if err := SaveSettings(s.b.app, next); err != nil {
 		return nil, err
 	}
-	return json.Marshal(next)
+	return s.Get(context.Background())
 }

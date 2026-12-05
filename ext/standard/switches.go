@@ -1,6 +1,9 @@
 package standard
 
-import "pocketone.dev/ext/extkit"
+import (
+	"pocketone.dev/ext/extkit"
+	robotstxt "pocketone.dev/ext/robots-txt"
+)
 
 // Switch is the pocketone.yaml section of a standard member that has no section of its own: `api-tokens: {enabled: false}`
 // turns api-tokens off on a single app, and extensions that require it turn off too.
@@ -10,7 +13,7 @@ type Switch struct {
 
 // switchMembers are the standard members without a section of their own. Members with one (cache, storage, s3redirect, pitr)
 // read `enabled` there themselves.
-var switchMembers = []string{"settings", "templates", "api-tokens", "remotes", "mcp", "llms-txt", "robots-txt", "sitemap-xml", "pages", "backups", "bulkmail", "deploy", "wasm", "uicache", "kv", "llm-chat", "llm-search"}
+var switchMembers = []string{"settings", "templates", "api-tokens", "remotes", "mcp", "llms-txt", "sitemap-xml", "pages", "backups", "bulkmail", "deploy", "wasm", "uicache", "kv", "llm-chat", "llm-search"}
 
 // switches are their sections, registered at init so the config file's check knows them before the set is built.
 var switches = map[string]*extkit.Section[Switch]{}
@@ -27,6 +30,12 @@ func init() {
 // ConfiguredSwitches is the settings layer a single app reads from pocketone.yaml: each switch section's `enabled`.
 // RegisterWith uses it; Pocker passes its isolate_config section, then each instance's own `extensions.<name>`.
 func ConfiguredSwitches(name string) extkit.Config {
+	if name == robotstxt.Name { // its own section, which also holds the Content-Signal defaults
+		if v, found := robotstxt.Section.Get(); found && v.Enabled != nil {
+			return extkit.Config{{"enabled": *v.Enabled}}
+		}
+		return nil
+	}
 	sec, ok := switches[name]
 	if !ok {
 		return nil
