@@ -27,6 +27,14 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   address in the past week, so the complaint brake works when the provider leaves the headers out. Soft bounces are
   logged.
 
+### Fixed
+
+- **Pause** and **Cancel** on a sending campaign stick. The sender saved its own copy of the campaign after each
+  message (to update the counters), which put the status back to sending and cleared the reason whenever a Pause or
+  Cancel landed while a message was going out, so a steadily sending campaign could not be paused. The sender now
+  changes only the fields it means to, checks the status again before each message, and finishes, brakes or marks
+  the daily limit only while the campaign is still sending. Cancel skips the queue and sets the status in one step.
+
 ## 0.0.2 (2026-12-03)
 
 ### Added

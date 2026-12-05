@@ -134,7 +134,7 @@ func (bm *BulkMail) complaintBrake(campaignId string) {
 		Where(dbx.HashExp{"campaign": campaignId, "reason": ReasonComplained}).Row(&n)
 	sent := c.GetInt("sent")
 	if n >= 3 && sent > 0 && float64(n)/float64(sent) > 0.003 {
-		_ = bm.setStatus(c, StatusPaused, "Paused automatically: too many spam complaints.")
+		_ = bm.setStatus(c, StatusPaused, "Paused automatically: too many spam complaints.", StatusSending)
 	}
 }
 

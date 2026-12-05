@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/mail"
 	"net/textproto"
+	"slices"
 	"strings"
 	"time"
 
@@ -55,9 +56,7 @@ func (bm *BulkMail) StartLimit(id string, limit int) (*core.Record, error) {
 
 	now := bm.cfg.Now().UTC()
 	if at := c.GetDateTime("scheduled_at"); !at.IsZero() && at.Time().After(now) {
-		c.Set("status", StatusScheduled)
-		c.Set("status_reason", "")
-		if err := bm.app.Save(c); err != nil {
+		if err := bm.setStatus(c, StatusScheduled, "", c.GetString("status")); err != nil {
 			return nil, err
 		}
 		bm.poke()
@@ -67,6 +66,7 @@ func (bm *BulkMail) StartLimit(id string, limit int) (*core.Record, error) {
 }
 
 func (bm *BulkMail) queueAndSend(c *core.Record, limit int) (*core.Record, error) {
+	from := c.GetString("status")
 	bm.forgetVars(c.Id)
 	if _, err := bm.resolveVars(c); err != nil {
 		return nil, err
@@ -81,13 +81,20 @@ func (bm *BulkMail) queueAndSend(c *core.Record, limit int) (*core.Record, error
 		bm.app.Logger().Error("bulkmail: schedule the next run", "campaign", c.Id, "error", err)
 		reason = "Couldn't schedule the next run: " + err.Error()
 	}
-	c.Set("status", StatusSending)
-	c.Set("status_reason", reason)
-	if c.GetDateTime("started_at").IsZero() {
-		c.Set("started_at", bm.cfg.Now().UTC())
-	}
-	c.Set("finished_at", "")
-	if err := bm.refreshCounters(c); err != nil {
+	// only if nobody paused or canceled it while the audience was being queued
+	err := bm.updateCampaign(c, []string{from}, func(tx core.App, f *core.Record) error {
+		f.Set("status", StatusSending)
+		f.Set("status_reason", reason)
+		if f.GetDateTime("started_at").IsZero() {
+			f.Set("started_at", bm.cfg.Now().UTC())
+		}
+		f.Set("finished_at", "")
+		return setCounters(tx, f)
+	})
+	if err != nil {
+		if errors.Is(err, errStatusChanged) {
+			_ = bm.refreshCounters(c) // count the rows just queued
+		}
 		return nil, err
 	}
 	bm.poke()
@@ -102,7 +109,7 @@ func (bm *BulkMail) Pause(id string) (*core.Record, error) {
 	}
 	switch c.GetString("status") {
 	case StatusSending, StatusScheduled:
-		return c, bm.setStatus(c, StatusPaused, "Paused by a superuser.")
+		return c, bm.setStatus(c, StatusPaused, "Paused by a superuser.", StatusSending, StatusScheduled)
 	}
 	return nil, fmt.Errorf("can't pause a %s campaign", c.GetString("status"))
 }
@@ -123,7 +130,7 @@ func (bm *BulkMail) Resume(id string) (*core.Record, error) {
 		c.Set("status", StatusDraft)
 		return bm.Start(c.Id)
 	}
-	if err := bm.setStatus(c, StatusSending, ""); err != nil {
+	if err := bm.setStatus(c, StatusSending, "", StatusPaused); err != nil {
 		return nil, err
 	}
 	bm.poke()
@@ -140,16 +147,22 @@ func (bm *BulkMail) Cancel(id string) (*core.Record, error) {
 	case StatusDone, StatusCanceled:
 		return nil, fmt.Errorf("can't cancel a %s campaign", c.GetString("status"))
 	}
-	_, err = bm.app.DB().Update(SendsCollection,
-		dbx.Params{"status": SendSkipped, "reason": "campaign canceled", "updated": types.NowDateTime().String()},
-		dbx.HashExp{"campaign": c.Id, "status": SendQueued}).Execute()
-	if err != nil {
-		return nil, err
-	}
-	c.Set("finished_at", bm.cfg.Now().UTC())
-	c.Set("status", StatusCanceled)
-	c.Set("status_reason", "Canceled by a superuser.")
-	return c, bm.refreshCounters(c)
+	// one transaction: the sender sees the campaign either still sending with its queue, or canceled without it
+	return c, bm.updateCampaign(c, nil, func(tx core.App, f *core.Record) error {
+		if s := f.GetString("status"); s == StatusDone || s == StatusCanceled {
+			return fmt.Errorf("can't cancel a %s campaign", s)
+		}
+		_, err := tx.DB().Update(SendsCollection,
+			dbx.Params{"status": SendSkipped, "reason": "campaign canceled", "updated": types.NowDateTime().String()},
+			dbx.HashExp{"campaign": f.Id, "status": SendQueued}).Execute()
+		if err != nil {
+			return err
+		}
+		f.Set("finished_at", bm.cfg.Now().UTC())
+		f.Set("status", StatusCanceled)
+		f.Set("status_reason", "Canceled by a superuser.")
+		return setCounters(tx, f)
+	})
 }
 
 // Preview renders the campaign for one audience member (the first match, or the given address if it matches).
@@ -330,14 +343,44 @@ func (bm *BulkMail) queue(c *core.Record, limit int) error {
 	return flush()
 }
 
-// refreshCounters recounts the ledger into the campaign record and saves it.
-func (bm *BulkMail) refreshCounters(c *core.Record) error {
+// errStatusChanged is updateCampaign's answer when someone else changed the campaign's status first.
+var errStatusChanged = errors.New("the campaign's status changed")
+
+// updateCampaign changes a campaign without overwriting what others saved since c was loaded: in one transaction it
+// reloads the record, applies set to the fresh copy and saves that, then loads the saved fields into c. With only,
+// it changes nothing unless the campaign's status is still one of them, and returns errStatusChanged (c then holds
+// the current fields). Every write to a campaign goes through here: the sender holds a record for the length of a
+// send, and saving that copy whole would undo a Pause or Cancel made meanwhile.
+func (bm *BulkMail) updateCampaign(c *core.Record, only []string, set func(tx core.App, fresh *core.Record) error) error {
+	var fresh *core.Record
+	err := bm.app.RunInTransaction(func(tx core.App) error {
+		var err error
+		fresh, err = tx.FindRecordById(CampaignsId, c.Id)
+		if err != nil {
+			return err
+		}
+		if len(only) > 0 && !slices.Contains(only, fresh.GetString("status")) {
+			return errStatusChanged
+		}
+		if err := set(tx, fresh); err != nil {
+			return err
+		}
+		return tx.Save(fresh)
+	})
+	if fresh != nil && (err == nil || errors.Is(err, errStatusChanged)) {
+		c.Load(fresh.FieldsData())
+	}
+	return err
+}
+
+// setCounters recounts the ledger into the campaign record f (not saved).
+func setCounters(tx core.App, f *core.Record) error {
 	var rows []struct {
 		Status string `db:"status"`
 		N      int    `db:"n"`
 	}
-	err := bm.app.DB().Select("status", "COUNT(*) AS n").From(SendsCollection).
-		Where(dbx.HashExp{"campaign": c.Id}).GroupBy("status").All(&rows)
+	err := tx.DB().Select("status", "COUNT(*) AS n").From(SendsCollection).
+		Where(dbx.HashExp{"campaign": f.Id}).GroupBy("status").All(&rows)
 	if err != nil {
 		return err
 	}
@@ -345,20 +388,29 @@ func (bm *BulkMail) refreshCounters(c *core.Record) error {
 	for _, r := range rows {
 		counts[r.Status] = r.N
 	}
-	c.Set("queued", counts[SendQueued])
-	c.Set("sent", counts[SendSent])
-	c.Set("skipped", counts[SendSkipped])
-	c.Set("failed", counts[SendFailed])
-	return bm.app.Save(c)
+	f.Set("queued", counts[SendQueued])
+	f.Set("sent", counts[SendSent])
+	f.Set("skipped", counts[SendSkipped])
+	f.Set("failed", counts[SendFailed])
+	return nil
 }
 
-func (bm *BulkMail) setStatus(c *core.Record, status, reason string) error {
-	c.Set("status", status)
-	c.Set("status_reason", reason)
-	if status == StatusDone {
-		c.Set("finished_at", bm.cfg.Now().UTC())
-	}
-	return bm.app.Save(c)
+// refreshCounters recounts the ledger into the campaign's counters, whatever its status.
+func (bm *BulkMail) refreshCounters(c *core.Record) error {
+	return bm.updateCampaign(c, nil, setCounters)
+}
+
+// setStatus sets a campaign's status and reason (and finished_at for done). With only, it does so only while the
+// status is still one of them (else errStatusChanged).
+func (bm *BulkMail) setStatus(c *core.Record, status, reason string, only ...string) error {
+	return bm.updateCampaign(c, only, func(_ core.App, f *core.Record) error {
+		f.Set("status", status)
+		f.Set("status_reason", reason)
+		if status == StatusDone {
+			f.Set("finished_at", bm.cfg.Now().UTC())
+		}
+		return nil
+	})
 }
 
 func (bm *BulkMail) campaign(id string) (*core.Record, error) {
@@ -524,8 +576,8 @@ func (bm *BulkMail) Step() (time.Duration, error) {
 		return 0, err
 	}
 	if len(due) > 0 {
-		if _, err := bm.queueAndSend(due[0], 0); err != nil {
-			_ = bm.setStatus(due[0], StatusPaused, "Couldn't start: "+err.Error())
+		if _, err := bm.queueAndSend(due[0], 0); err != nil && !errors.Is(err, errStatusChanged) {
+			_ = bm.setStatus(due[0], StatusPaused, "Couldn't start: "+err.Error(), StatusScheduled)
 		}
 		return 0, nil
 	}
@@ -558,7 +610,7 @@ func (bm *BulkMail) Step() (time.Duration, error) {
 		tomorrow := now.Truncate(24 * time.Hour).Add(24 * time.Hour)
 		for _, c := range sending {
 			if !strings.HasPrefix(c.GetString("status_reason"), "Daily limit") {
-				_ = bm.setStatus(c, StatusSending, fmt.Sprintf("Daily limit of %d reached; continues after midnight UTC.", bm.cfg.Daily))
+				_ = bm.setStatus(c, StatusSending, fmt.Sprintf("Daily limit of %d reached; continues after midnight UTC.", bm.cfg.Daily), StatusSending)
 			}
 		}
 		return min(tomorrow.Sub(now), idleTick*4), nil
@@ -566,6 +618,11 @@ func (bm *BulkMail) Step() (time.Duration, error) {
 
 	// oldest running campaign first, one message per step
 	for _, c := range sending {
+		// read the status again right before sending: a Pause or Cancel since the list was loaded stops it here
+		c, err := bm.campaign(c.Id)
+		if err != nil || c.GetString("status") != StatusSending {
+			continue
+		}
 		send, err := bm.nextSend(c.Id, now)
 		if err != nil {
 			return 0, err
@@ -574,17 +631,22 @@ func (bm *BulkMail) Step() (time.Duration, error) {
 			if pending, err := bm.hasQueued(c.Id); err != nil {
 				return 0, err
 			} else if !pending {
-				if err := bm.refreshCounters(c); err != nil {
-					return 0, err
-				}
-				if err := bm.setStatus(c, StatusDone, ""); err != nil {
+				err := bm.updateCampaign(c, []string{StatusSending}, func(tx core.App, f *core.Record) error {
+					f.Set("status", StatusDone)
+					f.Set("status_reason", "")
+					f.Set("finished_at", bm.cfg.Now().UTC())
+					return setCounters(tx, f)
+				})
+				if err != nil && !errors.Is(err, errStatusChanged) {
 					return 0, err
 				}
 			}
 			continue // only rows waiting for a retry
 		}
 		if strings.HasPrefix(c.GetString("status_reason"), "Daily limit") {
-			c.Set("status_reason", "")
+			if err := bm.setStatus(c, StatusSending, "", StatusSending); err != nil {
+				continue // paused or canceled just now
+			}
 		}
 		bm.sendOne(c, send)
 		return bm.interval(c), nil
@@ -718,7 +780,7 @@ func (bm *BulkMail) saveSend(c *core.Record, send *core.Record) {
 	done := c.GetInt("sent") + c.GetInt("failed")
 	if done >= brakeMinSends && float64(c.GetInt("failed"))/float64(done) > brakeFailureRate {
 		_ = bm.setStatus(c, StatusPaused, fmt.Sprintf("Paused automatically: %d of %d sends failed. Check the failures, then resume.",
-			c.GetInt("failed"), done))
+			c.GetInt("failed"), done), StatusSending)
 	}
 }
 

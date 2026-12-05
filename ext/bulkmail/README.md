@@ -114,7 +114,8 @@ Values are HTML-escaped in the body. An unsubscribe footer with your postal addr
 
 Click **Send** (or **Schedule** when a time is set) and confirm. The campaign page shows its status and progress
 (sent, queued, skipped, failed), and a **Recipients** table you can filter by status. While it runs you can
-**Pause**, **Resume** or **Cancel** it.
+**Pause**, **Resume** or **Cancel** it. Pause and Cancel take effect at once: at most the one message already going
+out is sent, and the sender's own updates (progress counters, finishing the run) never undo them.
 
 - Every address is queued once per campaign. Sending a finished campaign again mails only new matches.
 - Just before its message goes out, each recipient of a collection or view audience is looked up again: one deleted
