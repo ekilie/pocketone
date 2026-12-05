@@ -987,7 +987,7 @@
                 t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Footer"),
                     t.textarea({ rows: 3, className: "txt-mono", placeholder: s.defaultFooter || "",
                         value: () => s.footer || "", oninput: (e) => (s.footer = e.target.value) })),
-                    t.div({ className: "field-help" }, "Ends every campaign that isn't transactional. HTML with {{unsubscribe_url}} (required), {{settings_url}}, {{postal_address}}, {{topic}} and {{app_name}}. Empty uses the default shown, from pocketone.yaml (extensions.bulkmail.footer) or built in.")),
+                    t.div({ className: "field-help" }, "Ends every campaign that isn't transactional. HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Empty uses the default shown, from pocketone.yaml (bulkmail.footer) or built in.")),
                 t.div({ className: "col-lg-6" }, t.div({ className: "field" }, t.label({}, "Unsubscribe mailbox"),
                     t.input({ type: "email", value: () => s.unsubscribeMailto || "", oninput: (e) => (s.unsubscribeMailto = e.target.value) })),
                     t.div({ className: "field-help" }, "Optional mailto: alternative in the List-Unsubscribe header.")),

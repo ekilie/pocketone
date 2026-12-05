@@ -42,8 +42,8 @@ bulkmail:
     <a href="{{unsubscribe_url}}">Unsubscribe</a> &middot; <a href="{{settings_url}}">Settings</a>
 ```
 
-The footer is a small template in the campaign syntax ([Placeholders](#placeholders)): `{{unsubscribe_url}}` is
-required, and `{{settings_url}}`, `{{postal_address}}`, `{{topic}}` and `{{app_name}}` are there too. Without it the
+The footer is a small template in the campaign syntax ([Placeholders](#placeholders)): `{{unsubscribe_url}}` and
+`{{postal_address}}` are required, and `{{settings_url}}`, `{{topic}}` and `{{app_name}}` are there too. Without it the
 footer is the built-in one above, followed by the postal address. The **Footer** setting overrides it. The plain-text
 part shows each link as `label: url`.
 
@@ -62,9 +62,11 @@ screens then say so.
 Campaigns send through the app's own mail settings and from its sender, both set on **Settings → Mail settings**. Below
 that form there's a **Bulk mail** section:
 
-- **Postal address**: shown in every campaign footer. Anti-spam laws require one.
+- **Postal address**: shown in every campaign footer. Anti-spam laws require one, so until it's set no campaign
+  sends except [transactional](#transactional) ones: Start, test sends and triggers say so, and a campaign sending when
+  it's cleared pauses until it's back.
 - **Footer**: optional. The campaign footer as a template, over the built-in one and `bulkmail.footer` in
-  `pocketone.yaml`. It must contain `{{unsubscribe_url}}`. Leave it empty to use the default, shown as its placeholder.
+  `pocketone.yaml`. It must contain `{{unsubscribe_url}}` and `{{postal_address}}`. Leave it empty to use the default, shown as its placeholder.
 - **Unsubscribe mailbox**: optional. Adds a `mailto:` alternative to the `List-Unsubscribe` header.
 - **Links URL**: optional. The base of unsubscribe links instead of the Application URL.
 - **Unverify accounts on a bounce or complaint**: off by default. When on, a permanent bounce or a complaint also

@@ -46,6 +46,10 @@ func TestModes(t *testing.T) {
 		}
 
 		campaign := newCampaign(t, s, "Launch for {{record.name}}", `<p>Hi {{record.name}}, this went to {{email}}.</p>`, audience)
+		// nothing sends until the postal address is set
+		s.MustJSON(http.MethodPost, "/api/_c/bulkmail/v1/start", tok, map[string]any{"campaign": campaign}, 400, nil)
+		s.MustJSON(http.MethodPost, "/api/_c/settings/v1/save", su, map[string]any{"extension": "bulkmail",
+			"values": map[string]any{"postalAddress": "1 Main St, Town"}}, 200, nil)
 		s.MustJSON(http.MethodPost, "/api/_c/bulkmail/v1/start", tok, map[string]any{"campaign": campaign}, 200, nil)
 		if c := waitCampaign(t, s, campaign, "done"); c.Sent != 2 || c.Skipped != 1 || c.Failed != 0 {
 			t.Fatalf("campaign: %+v", c)

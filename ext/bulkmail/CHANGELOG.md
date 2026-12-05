@@ -16,8 +16,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   renames, describes, orders and deletes them. New collections `_bulkmail_topics` and `_bulkmail_unsubscribes`;
   messages carry `List-Id`; `{{topic}}` and `{{settings_url}}` placeholders. mail.suppression/v1 gains the preferences
   page and a `topic` on check, suppress and unsuppress; bulkmail/v1 count takes `topic`.
-- **Footer you can word**: the campaign footer is a template (`{{unsubscribe_url}}`, `{{settings_url}}`,
-  `{{postal_address}}`). Built-in default "Unsubscribe · Settings", overridden by `bulkmail.footer` in
+- **Footer you can word**: the campaign footer is a template (`{{unsubscribe_url}}` and `{{postal_address}}` required,
+  `{{settings_url}}`). Built-in default "Unsubscribe · Settings", overridden by `bulkmail.footer` in
   `pocketone.yaml` (Bulk Mail's first yaml key, also per instance on Pocker), overridden by the **Footer** setting.
 - **Templates and triggers**: **Make template** turns a campaign into a template (status `template`) that never sends
   itself; `$bulkmail.trigger(name, {key, vars, hold})`, `Trigger` in Go and bulkmail/v1's `trigger` schedule a copy
@@ -32,6 +32,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Changed
 
+- **No bulk mail without a postal address**: a campaign that isn't transactional won't start, test-send, trigger or
+  resume until **Postal address** is set, and one sending when it's cleared pauses.
 - Bulk Mail no longer receives mail providers' reports: it acts on mail.feedback/v1 events from whichever extension
   does ([Amazon SES](../ses/README.md) for SES). The SES (SNS) endpoint, the allowed SNS topics, the generic webhook
   and its secret are gone from the Bulk mail settings; `Config.HTTPClient` is removed. Set the topics in the Amazon

@@ -38,6 +38,16 @@ func newApp(t *testing.T, cfg Config) (*tests.TestApp, *BulkMail) {
 	if err := EnsureSchema(app); err != nil { // the test app is already bootstrapped
 		t.Fatal(err)
 	}
+	if bm != nil { // bulk mail that isn't transactional refuses to send without a postal address
+		s, err := bm.Settings()
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.PostalAddress = "1 Main St, Town"
+		if err := bm.SaveSettings(s); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return app, bm
 }
 

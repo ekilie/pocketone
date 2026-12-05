@@ -49,7 +49,7 @@ type Config struct {
 	// PublicURL is the base for unsubscribe links (default: the app's Settings → Application URL).
 	PublicURL string
 
-	// Footer replaces [DefaultFooter] for this app (pocketone.yaml: extensions.bulkmail.footer). The Footer setting
+	// Footer replaces [DefaultFooter] for this app (pocketone.yaml: bulkmail.footer). The Footer setting
 	// (Settings → Mail → Bulk mail) overrides it.
 	Footer string
 

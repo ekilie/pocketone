@@ -68,6 +68,9 @@ func (bm *BulkMail) StartLimit(id string, limit int) (*core.Record, error) {
 }
 
 func (bm *BulkMail) queueAndSend(c *core.Record, limit int) (*core.Record, error) {
+	if err := bm.checkPostal(c); err != nil {
+		return nil, err
+	}
 	from := c.GetString("status")
 	bm.forgetVars(c.Id)
 	if _, err := bm.resolveVars(c); err != nil {
@@ -131,6 +134,9 @@ func (bm *BulkMail) Resume(id string) (*core.Record, error) {
 	if c.GetDateTime("started_at").IsZero() { // paused while scheduled
 		c.Set("status", StatusDraft)
 		return bm.Start(c.Id)
+	}
+	if err := bm.checkPostal(c); err != nil {
+		return nil, err
 	}
 	if err := bm.setStatus(c, StatusSending, "", StatusPaused); err != nil {
 		return nil, err
@@ -199,6 +205,9 @@ func (bm *BulkMail) Test(id string, to string) error {
 	if len(addrs) == 0 {
 		return errors.New("set a test address (test_to)")
 	}
+	if err := bm.checkPostal(c); err != nil {
+		return err
+	}
 	bm.forgetVars(c.Id)
 	r, err := bm.pickRecipient(c, "")
 	if err != nil {
@@ -262,6 +271,25 @@ func (bm *BulkMail) validateCampaign(c *core.Record) error {
 	}
 	if from, _ := bm.from(c); from.Address == "" {
 		return errors.New("set a sender address (campaign, Bulk mail settings or Mail settings)")
+	}
+	return bm.checkPostal(c)
+}
+
+// errNoPostal: bulk mail that isn't transactional must show a postal address (CAN-SPAM and the Gmail/Yahoo bulk
+// sender rules), so nothing sends without one.
+var errNoPostal = errors.New("set a postal address in Settings → Mail settings → Bulk mail first: every campaign that isn't transactional shows it")
+
+// checkPostal refuses a campaign that isn't transactional while the postal address is empty.
+func (bm *BulkMail) checkPostal(c *core.Record) error {
+	if c.GetBool("transactional") {
+		return nil
+	}
+	s, err := bm.Settings()
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(s.PostalAddress) == "" {
+		return errNoPostal
 	}
 	return nil
 }
@@ -659,6 +687,11 @@ func (bm *BulkMail) Step() (time.Duration, error) {
 				}
 			}
 			continue // only rows waiting for a retry
+		}
+		// the postal address was cleared mid-send: stop until it's back
+		if err := bm.checkPostal(c); err != nil {
+			_ = bm.setStatus(c, StatusPaused, "Paused: "+err.Error()+". Then resume.", StatusSending)
+			continue
 		}
 		if strings.HasPrefix(c.GetString("status_reason"), "Daily limit") {
 			if err := bm.setStatus(c, StatusSending, "", StatusSending); err != nil {

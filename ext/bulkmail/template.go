@@ -203,20 +203,23 @@ func ConvertLegacyTemplate(src string) string {
 }
 
 // DefaultFooter is the footer every campaign message that isn't transactional ends with (CAN-SPAM and the Gmail/Yahoo
-// bulk sender rules), unless pocketone.yaml (extensions.bulkmail.footer) or Settings → Mail → Bulk mail sets another.
-// It's HTML in the campaign template syntax: {{unsubscribe_url}} (required), {{settings_url}}, {{postal_address}},
+// bulk sender rules), unless pocketone.yaml (bulkmail.footer) or Settings → Mail → Bulk mail sets another.
+// It's HTML in the campaign template syntax: {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}},
 // {{topic}}, {{email}} and the app's {{app_name}}. The text version of a message gets the same footer with each link
 // written as "label: url".
 const DefaultFooter = `<a href="{{unsubscribe_url}}">Unsubscribe</a> &middot; <a href="{{settings_url}}">Settings</a>` +
-	`{{if postal_address}}<br>{{postal_address}}{{end}}`
+	`<br>{{postal_address}}`
 
-// validateFooter checks a footer template: it must parse and carry the unsubscribe link.
+// validateFooter checks a footer template: it must parse and carry the unsubscribe link and the postal address.
 func validateFooter(src string) error {
 	if _, err := parseTemplate(src); err != nil {
 		return fmt.Errorf("footer: %w", err)
 	}
 	if !strings.Contains(strings.ReplaceAll(src, " ", ""), "{{unsubscribe_url}}") {
 		return errors.New("footer: it must contain {{unsubscribe_url}}: bulk mail has to carry an unsubscribe link")
+	}
+	if !strings.Contains(strings.ReplaceAll(src, " ", ""), "{{postal_address}}") {
+		return errors.New("footer: it must contain {{postal_address}}: bulk mail has to show your postal address")
 	}
 	return nil
 }

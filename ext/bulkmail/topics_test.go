@@ -2,6 +2,7 @@ package bulkmail
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -349,7 +350,7 @@ func TestSchemaUpgradeAddsTemplateStatus(t *testing.T) {
 // The footer is the built-in one, else pocketone.yaml's (Config.Footer), else the Footer setting; each must carry the
 // unsubscribe link.
 func TestFooterLayers(t *testing.T) {
-	app, bm := newApp(t, Config{Footer: `<a href="{{unsubscribe_url}}">Stop</a> | <a href="{{settings_url}}">Prefs</a>`})
+	app, bm := newApp(t, Config{Footer: `<a href="{{unsubscribe_url}}">Stop</a> | <a href="{{settings_url}}">Prefs</a> {{postal_address}}`})
 	tp := newTopic(t, bm, "News")
 	c := newCampaign(t, app, map[string]any{"topic": tp.Id})
 
@@ -363,7 +364,7 @@ func TestFooterLayers(t *testing.T) {
 	}
 
 	s, _ := bm.Settings()
-	s.Footer = `{{app_name}}: <a href="{{unsubscribe_url}}">Leave {{topic}}</a>{{if postal_address}}<br>{{postal_address}}{{end}}`
+	s.Footer = `{{app_name}}: <a href="{{unsubscribe_url}}">Leave {{topic}}</a><br>{{postal_address}}`
 	s.PostalAddress = "1 Main St\nTown"
 	if err := bm.SaveSettings(s); err != nil {
 		t.Fatal(err)
@@ -394,5 +395,54 @@ func TestFooterLayers(t *testing.T) {
 	_, bm2 := newApp(t, Config{})
 	if bm2.defaultFooter() != DefaultFooter {
 		t.Fatal("no built-in default")
+	}
+}
+
+func TestPostalAddressRequired(t *testing.T) {
+	app, bm := newApp(t, Config{})
+	s, _ := bm.Settings()
+	s.PostalAddress = "  "
+	if err := bm.SaveSettings(s); err != nil {
+		t.Fatal(err)
+	}
+
+	c := newCampaign(t, app, nil)
+	if _, err := bm.Start(c.Id); !errors.Is(err, errNoPostal) {
+		t.Fatalf("started without a postal address: %v", err)
+	}
+	if err := bm.Test(c.Id, "me@example.test"); !errors.Is(err, errNoPostal) {
+		t.Fatalf("test-sent without a postal address: %v", err)
+	}
+	// a transactional campaign has no footer, so it needs none
+	tc := newCampaign(t, app, map[string]any{"transactional": true})
+	if _, err := bm.Start(tc.Id); err != nil {
+		t.Fatalf("transactional: %v", err)
+	}
+	drain(t, bm)
+
+	// cleared mid-send: the campaign pauses and resumes only once it's back
+	s.PostalAddress = "1 Main St"
+	if err := bm.SaveSettings(s); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bm.Start(c.Id); err != nil {
+		t.Fatal(err)
+	}
+	s.PostalAddress = ""
+	if err := bm.SaveSettings(s); err != nil {
+		t.Fatal(err)
+	}
+	drain(t, bm)
+	c, _ = bm.campaign(c.Id)
+	if c.GetString("status") != StatusPaused || c.GetInt("sent") != 0 || !strings.Contains(c.GetString("status_reason"), "postal address") {
+		t.Fatalf("status %s, sent %d, reason %q", c.GetString("status"), c.GetInt("sent"), c.GetString("status_reason"))
+	}
+	if _, err := bm.Resume(c.Id); !errors.Is(err, errNoPostal) {
+		t.Fatalf("resumed without a postal address: %v", err)
+	}
+
+	// and every footer has to show it
+	if err := validateFooter(`<a href="{{unsubscribe_url}}">Unsubscribe</a>`); err == nil {
+		t.Fatal("a footer without {{postal_address}} was accepted")
 	}
 }
