@@ -16143,7 +16143,7 @@ se.Router.POST("/api/notes/archive", h).Bind(apis.RequireAuth(), tokens.RequireS
   scopes in the `X-Token-Scope-*` headers and `HasScope`. Requests made inside them with the same context inherit
   the limit, and a nested `WithScopes` only narrows it. No client value can set it. `tokens.ScopesFromContext(ctx)`
   reads it. `Reaches(scopes, method, pattern)` says whether scopes could cover a route pattern (`{name}` segments
-  match anything), and `Scope.Infrastructure()` whether a scope only reaches contract APIs (`/api/_c/`).
+  match anything; a `Match` guard is asked about the method on the pattern, with no query, body or headers), and `Scope.Infrastructure()` whether a scope only reaches contract APIs (`/api/_c/`).
 
 **Go API.** `tokens.For(app)` returns the service: `Create(owner, CreateOptions{Name, Scopes, Expires, ClientId,
 Audience})` returns the secret and record; also `Verify(secret)`, `List(owner)`, `Get(id)`, `Revoke(id)`,
