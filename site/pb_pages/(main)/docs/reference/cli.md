@@ -604,6 +604,7 @@ Calls POST /api/\_c/bulkmail/v1/count on the remote (token scope: bulkmail:read)
 | `--audience` | string | – | a JSON value (@file reads a file) |
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--transactional` | bool | – |  |
 
 From [bulkmail/v1](/docs/contracts/bulkmail/v1) (generated).
 

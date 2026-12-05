@@ -5889,6 +5889,7 @@ Calls POST /api/\_c/bulkmail/v1/count on the remote (token scope: bulkmail:read)
 | `--audience` | string | – | a JSON value (@file reads a file) |
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--transactional` | bool | – |  |
 
 From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
 
@@ -8070,7 +8071,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `bulkmail_count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. |  | `bulkmail:read` | `audience` (json) |
+| `bulkmail_count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. |  | `bulkmail:read` | `audience` (json), `transactional` (bool) |
 | `bulkmail_start` | Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients). |  | `bulkmail` | `campaign` (string), `limit` (int) |
 | `bulkmail_pause` | Stops sending a campaign; Resume carries on. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_resume` | Carries on sending a paused campaign. |  | `bulkmail` | `campaign` (string) |
@@ -10560,13 +10561,14 @@ Says how many recipients an audience reaches, how many of them are suppressed, a
 | | |
 |---|---|
 | REST | `POST /api/_c/bulkmail/v1/count` |
-| CLI | `pocketone remote bulkmail count --audience <json>` |
+| CLI | `pocketone remote bulkmail count --audience <json> --transactional true` |
 | MCP | `bulkmail_count` |
 | Token scope | `bulkmail:read` |
 
 | Input field | Flag | Type |
 |---|---|---|
 | `audience` | `--audience` | json |
+| `transactional` | `--transactional` | bool |
 
 ### start
 
@@ -14991,7 +14993,7 @@ Its own API under `/api/_c/api-tokens/v1/`: see [api-tokens/v1](https://pocketon
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
-| `POST /api/_c/bulkmail/v1/count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | `bulkmail:read` | `audience` (json) |
+| `POST /api/_c/bulkmail/v1/count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | `bulkmail:read` | `audience` (json), `transactional` (bool) |
 | `POST /api/_c/bulkmail/v1/start` | Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients). | `bulkmail` | `campaign` (string), `limit` (int) |
 | `POST /api/_c/bulkmail/v1/pause` | Stops sending a campaign; Resume carries on. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/resume` | Carries on sending a paused campaign. | `bulkmail` | `campaign` (string) |
@@ -16310,7 +16312,8 @@ In the subject and body:
   substituted into it. Over the API, vars are `{"promo": "X", "count": {"sql": "SELECT ..."}}`.
 - `{{if record.field}}…{{else}}…{{end}}` blocks, and `{{if !record.field}}` for the opposite.
 
-Values are HTML-escaped in the body. An unsubscribe footer with your postal address is always added.
+Values are HTML-escaped in the body. An unsubscribe footer with your postal address is added, except to a
+[transactional](#transactional) campaign.
 
 ### Send
 
@@ -16342,6 +16345,19 @@ over the API) sends again every that many days:
   SQL that leaves out whoever already acted).
 - Cancel or delete the scheduled run to end the series. Editing the scheduled run changes it and every run after.
 
+### Transactional
+
+Tick **Transactional (account notice)** (`transactional`) for a notice about someone's account or subscription, such
+as a billing change, that they should get even if they unsubscribed from your other mail. A transactional campaign:
+
+- has no unsubscribe footer and no `List-Unsubscribe` headers, and `{{unsubscribe_url}}` is empty;
+- still goes to unsubscribed addresses;
+- still skips bounced, complained and manually suppressed addresses (mailing those hurts your sending reputation);
+- passes the setting on to its next runs when it repeats.
+
+Keep it to the account notice itself. A message that also promotes something is marketing, which the law requires
+to carry an unsubscribe link. **Count recipients** counts the way the campaign will send.
+
 ### Suppressions
 
 **Mail → Suppressions** lists the addresses that never receive campaign mail, whatever the audience says.
@@ -16350,7 +16366,8 @@ row to edit or delete it, or **Export CSV** to download the list.
 
 ### Unsubscribing
 
-Every message has a signed unsubscribe link and the `List-Unsubscribe` and `List-Unsubscribe-Post: One-Click`
+Every message that isn't [transactional](#transactional) has a signed unsubscribe link and the `List-Unsubscribe` and
+`List-Unsubscribe-Post: One-Click`
 headers that Gmail and Yahoo require for bulk senders. Opening the link shows a confirm button, so link scanners
 can't unsubscribe anyone. The one-click request from a mail provider unsubscribes directly.
 
@@ -16371,7 +16388,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [count](https://pocketone.dev/docs/contracts/bulkmail/v1#count) | `pocketone remote bulkmail count --audience <json>` | `POST /api/_c/bulkmail/v1/count` | `bulkmail_count` |
+| [count](https://pocketone.dev/docs/contracts/bulkmail/v1#count) | `pocketone remote bulkmail count --audience <json> --transactional true` | `POST /api/_c/bulkmail/v1/count` | `bulkmail_count` |
 | [start](https://pocketone.dev/docs/contracts/bulkmail/v1#start) | `pocketone remote bulkmail start --campaign <value> --limit <n>` | `POST /api/_c/bulkmail/v1/start` | `bulkmail_start` |
 | [pause](https://pocketone.dev/docs/contracts/bulkmail/v1#pause) | `pocketone remote bulkmail pause --campaign <value>` | `POST /api/_c/bulkmail/v1/pause` | `bulkmail_pause` |
 | [resume](https://pocketone.dev/docs/contracts/bulkmail/v1#resume) | `pocketone remote bulkmail resume --campaign <value>` | `POST /api/_c/bulkmail/v1/resume` | `bulkmail_resume` |
@@ -27463,7 +27480,8 @@ func (c *Client) Test(ctx context.Context, _ extkit.Auth, in TestInput) (Sent, e
 
 ```go
 type CountInput struct {
-	Audience json.RawMessage `json:"audience"`
+	Audience      json.RawMessage `json:"audience"`
+	Transactional bool            `json:"transactional,omitempty"` // count as a transactional campaign would: unsubscribed addresses still count
 }
 ```
 
@@ -41167,6 +41185,7 @@ CountInput is an audience, in the provider's audience shape (see its README).
 | Member | Type | |
 |---|---|---|
 | `audience` | `any` |  |
+| `transactional` | `boolean` | count as a transactional campaign would: unsubscribed addresses still count |
 
 ### contracts.bulkmail.v1.StartInput
 

@@ -31,7 +31,7 @@ Its own API under `/api/_c/api-tokens/v1/`: see [api-tokens/v1](/docs/contracts/
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
-| `POST /api/_c/bulkmail/v1/count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | `bulkmail:read` | `audience` (json) |
+| `POST /api/_c/bulkmail/v1/count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | `bulkmail:read` | `audience` (json), `transactional` (bool) |
 | `POST /api/_c/bulkmail/v1/start` | Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients). | `bulkmail` | `campaign` (string), `limit` (int) |
 | `POST /api/_c/bulkmail/v1/pause` | Stops sending a campaign; Resume carries on. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/resume` | Carries on sending a paused campaign. | `bulkmail` | `campaign` (string) |

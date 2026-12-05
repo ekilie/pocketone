@@ -43,13 +43,14 @@ Says how many recipients an audience reaches, how many of them are suppressed, a
 | | |
 |---|---|
 | REST | `POST /api/_c/bulkmail/v1/count` |
-| CLI | `pocketone remote bulkmail count --audience <json>` |
+| CLI | `pocketone remote bulkmail count --audience <json> --transactional true` |
 | MCP | `bulkmail_count` |
 | Token scope | `bulkmail:read` |
 
 | Input field | Flag | Type |
 |---|---|---|
 | `audience` | `--audience` | json |
+| `transactional` | `--transactional` | bool |
 
 ### start
 

@@ -111,7 +111,8 @@ In the subject and body:
   substituted into it. Over the API, vars are `{"promo": "X", "count": {"sql": "SELECT ..."}}`.
 - `{{if record.field}}…{{else}}…{{end}}` blocks, and `{{if !record.field}}` for the opposite.
 
-Values are HTML-escaped in the body. An unsubscribe footer with your postal address is always added.
+Values are HTML-escaped in the body. An unsubscribe footer with your postal address is added, except to a
+[transactional](#transactional) campaign.
 
 ### Send
 
@@ -143,6 +144,19 @@ over the API) sends again every that many days:
   SQL that leaves out whoever already acted).
 - Cancel or delete the scheduled run to end the series. Editing the scheduled run changes it and every run after.
 
+### Transactional
+
+Tick **Transactional (account notice)** (`transactional`) for a notice about someone's account or subscription, such
+as a billing change, that they should get even if they unsubscribed from your other mail. A transactional campaign:
+
+- has no unsubscribe footer and no `List-Unsubscribe` headers, and `{{unsubscribe_url}}` is empty;
+- still goes to unsubscribed addresses;
+- still skips bounced, complained and manually suppressed addresses (mailing those hurts your sending reputation);
+- passes the setting on to its next runs when it repeats.
+
+Keep it to the account notice itself. A message that also promotes something is marketing, which the law requires
+to carry an unsubscribe link. **Count recipients** counts the way the campaign will send.
+
 ### Suppressions
 
 **Mail → Suppressions** lists the addresses that never receive campaign mail, whatever the audience says.
@@ -151,7 +165,8 @@ row to edit or delete it, or **Export CSV** to download the list.
 
 ### Unsubscribing
 
-Every message has a signed unsubscribe link and the `List-Unsubscribe` and `List-Unsubscribe-Post: One-Click`
+Every message that isn't [transactional](#transactional) has a signed unsubscribe link and the `List-Unsubscribe` and
+`List-Unsubscribe-Post: One-Click`
 headers that Gmail and Yahoo require for bulk senders. Opening the link shows a confirm button, so link scanners
 can't unsubscribe anyone. The one-click request from a mail provider unsubscribes directly.
 
@@ -172,7 +187,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [count](/docs/contracts/bulkmail/v1#count) | `pocketone remote bulkmail count --audience <json>` | `POST /api/_c/bulkmail/v1/count` | `bulkmail_count` |
+| [count](/docs/contracts/bulkmail/v1#count) | `pocketone remote bulkmail count --audience <json> --transactional true` | `POST /api/_c/bulkmail/v1/count` | `bulkmail_count` |
 | [start](/docs/contracts/bulkmail/v1#start) | `pocketone remote bulkmail start --campaign <value> --limit <n>` | `POST /api/_c/bulkmail/v1/start` | `bulkmail_start` |
 | [pause](/docs/contracts/bulkmail/v1#pause) | `pocketone remote bulkmail pause --campaign <value>` | `POST /api/_c/bulkmail/v1/pause` | `bulkmail_pause` |
 | [resume](/docs/contracts/bulkmail/v1#resume) | `pocketone remote bulkmail resume --campaign <value>` | `POST /api/_c/bulkmail/v1/resume` | `bulkmail_resume` |

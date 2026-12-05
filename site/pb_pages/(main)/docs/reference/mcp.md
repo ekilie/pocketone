@@ -22,7 +22,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `bulkmail_count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. |  | `bulkmail:read` | `audience` (json) |
+| `bulkmail_count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. |  | `bulkmail:read` | `audience` (json), `transactional` (bool) |
 | `bulkmail_start` | Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients). |  | `bulkmail` | `campaign` (string), `limit` (int) |
 | `bulkmail_pause` | Stops sending a campaign; Resume carries on. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_resume` | Carries on sending a paused campaign. |  | `bulkmail` | `campaign` (string) |

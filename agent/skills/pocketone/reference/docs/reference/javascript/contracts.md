@@ -1304,6 +1304,7 @@ CountInput is an audience, in the provider's audience shape (see its README).
 | Member | Type | |
 |---|---|---|
 | `audience` | `any` |  |
+| `transactional` | `boolean` | count as a transactional campaign would: unsubscribed addresses still count |
 
 ### contracts.bulkmail.v1.StartInput
 
