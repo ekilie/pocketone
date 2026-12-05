@@ -14,8 +14,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   **Transactional** and **+ New topic**. The unsubscribe link and one-click header remove the reader from that topic
   only. The footer is two links, **Unsubscribe** and **Settings** (a page with every topic), then the postal address. **Mail → Topics** lists,
   renames, describes, orders and deletes them. New collections `_bulkmail_topics` and `_bulkmail_unsubscribes`;
-  messages carry `List-Id`; `{{topic}}` and `{{manage_url}}` placeholders. mail.suppression/v1 gains the preferences
+  messages carry `List-Id`; `{{topic}}` and `{{settings_url}}` placeholders. mail.suppression/v1 gains the preferences
   page and a `topic` on check, suppress and unsuppress; bulkmail/v1 count takes `topic`.
+- **Footer you can word**: the campaign footer is a template (`{{unsubscribe_url}}`, `{{settings_url}}`,
+  `{{postal_address}}`). Built-in default "Unsubscribe · Settings", overridden by `bulkmail.footer` in
+  `pocketone.yaml` (Bulk Mail's first yaml key, also per instance on Pocker), overridden by the **Footer** setting.
 - **Templates and triggers**: **Make template** turns a campaign into a template (status `template`) that never sends
   itself; `$bulkmail.trigger(name, {key, vars, hold})`, `Trigger` in Go and bulkmail/v1's `trigger` schedule a copy
   of it, once per key. Existing campaigns collections get the new fields and status on start.

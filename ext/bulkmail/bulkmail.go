@@ -49,6 +49,10 @@ type Config struct {
 	// PublicURL is the base for unsubscribe links (default: the app's Settings → Application URL).
 	PublicURL string
 
+	// Footer replaces [DefaultFooter] for this app (pocketone.yaml: extensions.bulkmail.footer). The Footer setting
+	// (Settings → Mail → Bulk mail) overrides it.
+	Footer string
+
 	// Mailer, when set, supplies the mail client instead of app.NewMailClient(), for example a platform relay.
 	Mailer func(app core.App) mailer.Mailer
 
@@ -66,6 +70,8 @@ type Settings struct {
 	// LinksURL, when set, is the base of unsubscribe links instead of Config.PublicURL or the
 	// app's Application URL: for an app whose Application URL is a site that doesn't reach its API.
 	LinksURL string `json:"linksUrl"`
+	// Footer, when set, is the footer template campaigns use instead of Config.Footer or [DefaultFooter].
+	Footer string `json:"footer"`
 	// UnverifyOnFeedback also marks the accounts with an address (records of auth collections other than superusers)
 	// unverified when a provider reports a permanent bounce or a complaint for it.
 	UnverifyOnFeedback bool `json:"unverifyOnFeedback"`
@@ -143,6 +149,11 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 	}
 	if cfg.Now == nil {
 		cfg.Now = time.Now
+	}
+	if cfg.Footer != "" {
+		if err := validateFooter(cfg.Footer); err != nil {
+			return nil, fmt.Errorf("bulkmail: %w", err)
+		}
 	}
 
 	bm := &BulkMail{
@@ -281,6 +292,22 @@ func (bm *BulkMail) publicURL() string {
 		u = bm.app.Settings().Meta.AppURL
 	}
 	return strings.TrimRight(u, "/")
+}
+
+// defaultFooter is the footer when the Footer setting is empty: Config.Footer (pocketone.yaml), else [DefaultFooter].
+func (bm *BulkMail) defaultFooter() string {
+	if bm.cfg.Footer != "" {
+		return bm.cfg.Footer
+	}
+	return DefaultFooter
+}
+
+// footer is the footer template campaigns use: the Footer setting, else [BulkMail.defaultFooter].
+func (bm *BulkMail) footer(s Settings) string {
+	if strings.TrimSpace(s.Footer) != "" {
+		return s.Footer
+	}
+	return bm.defaultFooter()
 }
 
 func (bm *BulkMail) mailClient() mailer.Mailer {

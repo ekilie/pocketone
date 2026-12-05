@@ -456,7 +456,7 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 	var topic *core.Record
 	if !transactional {
 		unsub = bm.UnsubscribeURL(r.Email, c.Id)
-		manage = bm.ManageURL(r.Email)
+		manage = bm.SettingsURL(r.Email)
 		if topic = bm.topicFor(c); topic != nil {
 			topicName = topic.GetString("name")
 		}
@@ -472,7 +472,7 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 	data["record"] = record
 	data["email"] = r.Email
 	data["unsubscribe_url"] = unsub
-	data["manage_url"] = manage
+	data["settings_url"] = manage
 	data["topic"] = topicName
 	data["campaign"] = map[string]any{"id": c.Id, "name": c.GetString("name")}
 
@@ -493,11 +493,15 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 	}
 	headers := map[string]string{campaignHeader: c.Id}
 	if !transactional {
-		f := footer{unsubscribe: unsub, manage: manage, postal: s.PostalAddress}
-		if strings.TrimSpace(htmlBody) != "" {
-			htmlBody += f.html()
+		data["app_name"] = bm.app.Settings().Meta.AppName
+		footHTML, footText, err := renderFooter(bm.footer(s), data, s.PostalAddress)
+		if err != nil {
+			return nil, err
 		}
-		text += f.text()
+		if strings.TrimSpace(htmlBody) != "" {
+			htmlBody += footHTML
+		}
+		text += footText
 		if topic != nil {
 			headers["List-Id"] = bm.listID(topic)
 		}

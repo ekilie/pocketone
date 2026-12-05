@@ -164,7 +164,17 @@ pocketone serve --dev
 
 ## Change it
 
-There's no `pocketone.yaml` section for bulk mail; the [pocketone.yaml reference](/docs/config-reference) lists none.
+Every campaign ends with a footer of two links, **Unsubscribe** and **Settings**, then your postal address. To word it
+your way, fill in **Footer** in the **Bulk mail** section of **Settings → Mail settings**: HTML with
+`{{unsubscribe_url}}` (required), `{{settings_url}}` and `{{postal_address}}`. To set it for the app in code instead,
+put it in `pocketone.yaml`; the setting wins over it:
+
+```yaml
+bulkmail:
+  footer: |
+    <a href="{{unsubscribe_url}}">Unsubscribe</a> &middot; <a href="{{settings_url}}">Settings</a>
+```
+
 Sending uses your **Settings → Mail settings** server and sender, and you lower the pace per campaign with **Max per second**.
 
 ## How it works

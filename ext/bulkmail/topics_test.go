@@ -1,6 +1,7 @@
 package bulkmail
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"strings"
@@ -105,7 +106,7 @@ func TestTopicFooterAndHeaders(t *testing.T) {
 	app, bm := newApp(t, Config{Rate: 1000})
 	app.Settings().Meta.AppName = "PocketCon"
 	tp := newTopic(t, bm, "New sponsors")
-	c := newCampaign(t, app, map[string]any{"topic": tp.Id, "html": "<p>Hi. {{topic}} {{manage_url}}</p>"})
+	c := newCampaign(t, app, map[string]any{"topic": tp.Id, "html": "<p>Hi. {{topic}} {{settings_url}}</p>"})
 	msg, err := bm.Preview(c.Id, "")
 	if err != nil {
 		t.Fatal(err)
@@ -342,5 +343,56 @@ func TestSchemaUpgradeAddsTemplateStatus(t *testing.T) {
 	col, _ = app.FindCollectionByNameOrId(CampaignsId)
 	if vals := col.Fields.GetByName("status").(*core.SelectField).Values; vals[len(vals)-1] != StatusTemplate {
 		t.Fatalf("values: %v", vals)
+	}
+}
+
+// The footer is the built-in one, else pocketone.yaml's (Config.Footer), else the Footer setting; each must carry the
+// unsubscribe link.
+func TestFooterLayers(t *testing.T) {
+	app, bm := newApp(t, Config{Footer: `<a href="{{unsubscribe_url}}">Stop</a> | <a href="{{settings_url}}">Prefs</a>`})
+	tp := newTopic(t, bm, "News")
+	c := newCampaign(t, app, map[string]any{"topic": tp.Id})
+
+	msg, err := bm.Preview(c.Id, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(msg.HTML, `">Stop</a> | <a href="https://app.test/api/_c/mail.suppression/v1/manage?t=`) ||
+		!strings.Contains(msg.Text, "Stop: https://app.test/api/_c/mail.suppression/v1/unsubscribe?t=") {
+		t.Fatalf("yaml footer: %s\n%s", msg.HTML, msg.Text)
+	}
+
+	s, _ := bm.Settings()
+	s.Footer = `{{app_name}}: <a href="{{unsubscribe_url}}">Leave {{topic}}</a>{{if postal_address}}<br>{{postal_address}}{{end}}`
+	s.PostalAddress = "1 Main St\nTown"
+	if err := bm.SaveSettings(s); err != nil {
+		t.Fatal(err)
+	}
+	app.Settings().Meta.AppName = "Acme & Co"
+	msg, _ = bm.Preview(c.Id, "")
+	if !strings.Contains(msg.HTML, `Acme &amp; Co: <a href=`) || !strings.Contains(msg.HTML, `>Leave News</a><br>1 Main St<br>Town</p>`) {
+		t.Fatalf("setting footer: %s", msg.HTML)
+	}
+	if !strings.Contains(msg.Text, "Leave News: https://") || !strings.Contains(msg.Text, "1 Main St\nTown") {
+		t.Fatalf("setting footer text: %s", msg.Text)
+	}
+
+	// the settings section refuses a footer without the unsubscribe link, and reports the default
+	raw, err := settingsSection{bm}.Save(context.Background(), []byte(`{"footer":"<a href=\"{{settings_url}}\">Prefs</a>"}`))
+	if err == nil {
+		t.Fatalf("saved a footer without an unsubscribe link: %s", raw)
+	}
+	raw, err = settingsSection{bm}.Save(context.Background(), []byte(`{"footer":"  "}`))
+	if err != nil || !strings.Contains(string(raw), `"footer":""`) || !strings.Contains(string(raw), `\u003eStop\u003c/a\u003e | `) {
+		t.Fatalf("reset: %s %v", raw, err)
+	}
+	if _, err := Register(app, Config{Footer: "no link"}); err == nil {
+		t.Fatal("a yaml footer without an unsubscribe link was accepted")
+	}
+
+	// the built-in one
+	_, bm2 := newApp(t, Config{})
+	if bm2.defaultFooter() != DefaultFooter {
+		t.Fatal("no built-in default")
 	}
 }

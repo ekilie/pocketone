@@ -14,7 +14,8 @@ import (
 //	set.BulkMail = bulkmail.New(bulkmail.Config{})            // the standard set: every app built from it
 //
 // On Pocker, an instance's `extensions.bulkmail` settings apply over the Config given to New: `rate`, `daily` (0 means this app may not send bulk mail; the screens say so) and
-// `enabled`, which the host checks.
+// `enabled`, which the host checks. `footer` replaces the default campaign footer ([DefaultFooter]); the Footer
+// setting on Settings → Mail overrides it.
 type Extension struct {
 	cfg Config
 }
@@ -30,10 +31,19 @@ func New(cfg Config) *Extension { return &Extension{cfg: cfg} }
 // Name implements [extkit.Extension].
 func (p *Extension) Name() string { return Name }
 
+// YAMLConfig is the `bulkmail` section of pocketone.yaml.
+type YAMLConfig struct {
+	Footer string `yaml:"footer" json:"footer" doc:"The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} (required), {{settings_url}}, {{postal_address}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Settings → Mail → Bulk mail is used instead."`
+}
+
+// Section is the `bulkmail` section of pocketone.yaml.
+var Section = extkit.NewSection(Name, YAMLConfig{}, "Bulk mail: the campaign footer. Settings → Mail → Bulk mail overrides it.")
+
 // settings is the shape of the extension's settings layers.
 type settings struct {
-	Rate  *float64 `json:"rate"`
-	Daily *int     `json:"daily"`
+	Rate   *float64 `json:"rate"`
+	Daily  *int     `json:"daily"`
+	Footer *string  `json:"footer"`
 }
 
 // Contracts implements [extkit.Declarer]: bulk mail's API is these contracts.
@@ -52,6 +62,9 @@ func (p *Extension) Register(app core.App, cfg extkit.Config) error {
 		return err
 	}
 	c := p.cfg
+	if y, found := Section.Get(); found && y.Footer != "" {
+		c.Footer = y.Footer
+	}
 	if s.Rate != nil && *s.Rate > 0 {
 		c.Rate = *s.Rate
 	}
@@ -60,6 +73,9 @@ func (p *Extension) Register(app core.App, cfg extkit.Config) error {
 		if *s.Daily <= 0 {
 			c.Daily = NoBulkMail
 		}
+	}
+	if s.Footer != nil {
+		c.Footer = *s.Footer
 	}
 	_, err := Register(app, c)
 	return err

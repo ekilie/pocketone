@@ -199,7 +199,7 @@ func invalidLink() extkit.RawOut {
 
 // manageLink is the "Email settings" link under a page, for the address the token was signed for.
 func (s suppressions) manageLink(email string) string {
-	return `<p><a href="` + html.EscapeString(s.bm.ManageURL(email)) + `">Email settings</a></p>`
+	return `<p><a href="` + html.EscapeString(s.bm.SettingsURL(email)) + `">Email settings</a></p>`
 }
 
 func (s suppressions) appName() string {
@@ -374,6 +374,8 @@ type settingsResponse struct {
 	Daily     int     `json:"daily"`
 	SentToday int     `json:"sentToday"`
 	Allowed   bool    `json:"allowed"`
+	// DefaultFooter is the footer used when Footer is empty: pocketone.yaml's, else the built-in one.
+	DefaultFooter string `json:"defaultFooter"`
 }
 
 func (s settingsSection) Info() settingsv1.Info {
@@ -392,11 +394,12 @@ func (s settingsSection) Get(context.Context) (json.RawMessage, error) {
 		return nil, err
 	}
 	res := settingsResponse{
-		Settings:  cur,
-		Rate:      rate,
-		Daily:     daily,
-		SentToday: sent,
-		Allowed:   daily != NoBulkMail,
+		Settings:      cur,
+		Rate:          rate,
+		Daily:         daily,
+		SentToday:     sent,
+		Allowed:       daily != NoBulkMail,
+		DefaultFooter: bm.defaultFooter(),
 	}
 	res.Secret = ""
 	return json.Marshal(res)
@@ -414,6 +417,11 @@ func (s settingsSection) Save(ctx context.Context, values json.RawMessage) (json
 	cur.LinksURL = strings.TrimRight(strings.TrimSpace(cur.LinksURL), "/")
 	if u, err := url.Parse(cur.LinksURL); cur.LinksURL != "" && (err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "") {
 		return nil, &extkit.Error{Code: "bad_request", Message: "Links URL must be an http(s) address, such as https://api.example.com", Status: 400}
+	}
+	if strings.TrimSpace(cur.Footer) == "" {
+		cur.Footer = ""
+	} else if err := validateFooter(cur.Footer); err != nil {
+		return nil, &extkit.Error{Code: "bad_request", Message: err.Error(), Status: 400}
 	}
 	if err := s.bm.SaveSettings(cur); err != nil {
 		return nil, err

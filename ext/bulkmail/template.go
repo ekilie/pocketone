@@ -2,6 +2,7 @@ package bulkmail
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"regexp"
@@ -201,32 +202,53 @@ func ConvertLegacyTemplate(src string) string {
 	return legacyVarRe.ReplaceAllString(src, "{{$1}}")
 }
 
-// footer is appended to every campaign message that isn't transactional (CAN-SPAM and the Gmail/Yahoo bulk sender
-// rules): two links, Unsubscribe (from the campaign's topic, or everything when it has none) and Settings (every
-// topic), then the postal address when one is set.
-type footer struct {
-	unsubscribe, manage, postal string
+// DefaultFooter is the footer every campaign message that isn't transactional ends with (CAN-SPAM and the Gmail/Yahoo
+// bulk sender rules), unless pocketone.yaml (extensions.bulkmail.footer) or Settings → Mail → Bulk mail sets another.
+// It's HTML in the campaign template syntax: {{unsubscribe_url}} (required), {{settings_url}}, {{postal_address}},
+// {{topic}}, {{email}} and the app's {{app_name}}. The text version of a message gets the same footer with each link
+// written as "label: url".
+const DefaultFooter = `<a href="{{unsubscribe_url}}">Unsubscribe</a> &middot; <a href="{{settings_url}}">Settings</a>` +
+	`{{if postal_address}}<br>{{postal_address}}{{end}}`
+
+// validateFooter checks a footer template: it must parse and carry the unsubscribe link.
+func validateFooter(src string) error {
+	if _, err := parseTemplate(src); err != nil {
+		return fmt.Errorf("footer: %w", err)
+	}
+	if !strings.Contains(strings.ReplaceAll(src, " ", ""), "{{unsubscribe_url}}") {
+		return errors.New("footer: it must contain {{unsubscribe_url}}: bulk mail has to carry an unsubscribe link")
+	}
+	return nil
 }
 
-func (f footer) html() string {
-	var b strings.Builder
-	b.WriteString(`<hr style="border:0;border-top:1px solid #ddd;margin:24px 0 12px"><p style="font-size:12px;color:#777">`)
-	b.WriteString(`<a href="` + html.EscapeString(f.unsubscribe) + `">Unsubscribe</a> &middot; <a href="` +
-		html.EscapeString(f.manage) + `">Settings</a>`)
-	if postal := strings.TrimSpace(f.postal); postal != "" {
-		b.WriteString("<br>" + strings.ReplaceAll(html.EscapeString(postal), "\n", "<br>"))
+const postalMark = "\x00postal\x00"
+
+// renderFooter renders a footer template for one message, as HTML (inside a small grey paragraph under a rule) and as
+// text. The postal address keeps its line breaks.
+func renderFooter(src string, data map[string]any, postal string) (htmlOut, textOut string, err error) {
+	d := make(map[string]any, len(data)+1)
+	for k, v := range data {
+		d[k] = v
 	}
-	b.WriteString("</p>")
-	return b.String()
+	postal = strings.TrimSpace(postal)
+	if postal != "" {
+		d["postal_address"] = postalMark
+	} else {
+		d["postal_address"] = ""
+	}
+	body, err := renderTemplate(src, d, true)
+	if err != nil {
+		return "", "", fmt.Errorf("footer: %w", err)
+	}
+	htmlBody := strings.ReplaceAll(body, postalMark, strings.ReplaceAll(html.EscapeString(postal), "\n", "<br>"))
+	htmlOut = `<hr style="border:0;border-top:1px solid #ddd;margin:24px 0 12px"><p style="font-size:12px;color:#777">` +
+		htmlBody + `</p>`
+	textBody := linkRe.ReplaceAllString(htmlBody, "$2: $1")
+	textOut = "\n\n--\n" + htmlToText(textBody)
+	return htmlOut, textOut, nil
 }
 
-func (f footer) text() string {
-	s := "\n\n--\nUnsubscribe: " + f.unsubscribe + "\nSettings: " + f.manage
-	if postal := strings.TrimSpace(f.postal); postal != "" {
-		s += "\n" + postal
-	}
-	return s
-}
+var linkRe = regexp.MustCompile(`(?is)<a\s[^>]*href="([^"]*)"[^>]*>(.*?)</a>`)
 
 var (
 	htmlBreakRe = regexp.MustCompile(`(?i)<br\s*/?>|</p>|</div>|</h[1-6]>|</li>`)

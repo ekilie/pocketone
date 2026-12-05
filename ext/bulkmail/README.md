@@ -34,8 +34,20 @@ The module is `pocketone.dev/ext/bulkmail`.
 
 ## Configure
 
-There is no `pocketone.yaml` section or command-line flag. The limits are fixed in the binary; `pocketone` uses the
-defaults:
+`pocketone.yaml` has one key, the campaign footer:
+
+```yaml
+bulkmail:
+  footer: |
+    <a href="{{unsubscribe_url}}">Unsubscribe</a> &middot; <a href="{{settings_url}}">Settings</a>
+```
+
+The footer is a small template in the campaign syntax ([Placeholders](#placeholders)): `{{unsubscribe_url}}` is
+required, and `{{settings_url}}`, `{{postal_address}}`, `{{topic}}` and `{{app_name}}` are there too. Without it the
+footer is the built-in one above, followed by the postal address. The **Footer** setting overrides it. The plain-text
+part shows each link as `label: url`.
+
+The limits are fixed in the binary; `pocketone` uses the defaults:
 
 | Limit | Default | What it does |
 |---|---|---|
@@ -51,6 +63,8 @@ Campaigns send through the app's own mail settings and from its sender, both set
 that form there's a **Bulk mail** section:
 
 - **Postal address**: shown in every campaign footer. Anti-spam laws require one.
+- **Footer**: optional. The campaign footer as a template, over the built-in one and `bulkmail.footer` in
+  `pocketone.yaml`. It must contain `{{unsubscribe_url}}`. Leave it empty to use the default, shown as its placeholder.
 - **Unsubscribe mailbox**: optional. Adds a `mailto:` alternative to the `List-Unsubscribe` header.
 - **Links URL**: optional. The base of unsubscribe links instead of the Application URL.
 - **Unverify accounts on a bounce or complaint**: off by default. When on, a permanent bounce or a complaint also
@@ -102,7 +116,7 @@ In the subject and body:
 
 - `{{record.field}}`: a field or column of the recipient's row, for example `{{record.name}}`.
 - `{{email}}`, `{{campaign.name}}`, `{{topic}}` (the topic's name), `{{unsubscribe_url}}` (that topic only) and
-  `{{manage_url}}` (every topic).
+  `{{settings_url}}` (every topic).
 - Campaign vars, added under **Vars** with **New var**: a name, a type (Text, Number, SQL or JSON) and its value. A
   var `promo` is `{{promo}}`. An SQL var is a read-only `SELECT` run once when sending starts; its first row's `value`
   column is the var, for example `SELECT COUNT(*) AS value FROM users`. The query runs as written: other vars aren't
@@ -110,7 +124,7 @@ In the subject and body:
 - `{{if record.field}}…{{else}}…{{end}}` blocks, and `{{if !record.field}}` for the opposite.
 
 Values are HTML-escaped in the body. A footer with **Unsubscribe** and **Settings** links and your postal address is
-added, except to a [transactional](#transactional) campaign.
+added ([Configure](#configure) changes it), except to a [transactional](#transactional) campaign.
 
 ### Send
 
@@ -223,7 +237,7 @@ Every message that isn't [transactional](#transactional) has a signed unsubscrib
 `List-Unsubscribe-Post: One-Click`
 headers that Gmail and Yahoo require for bulk senders. The link unsubscribes from the campaign's [topic](#topics)
 only. Opening it shows a confirm button, so link scanners can't unsubscribe anyone. The one-click request from a mail
-provider unsubscribes directly. The preferences page (`{{manage_url}}`) changes nothing until **Save**.
+provider unsubscribes directly. The preferences page (`{{settings_url}}`) changes nothing until **Save**.
 
 ### Try it locally
 
@@ -250,7 +264,7 @@ On Pocker, each instance's `extensions.bulkmail` settings apply over the `Config
 ```yaml
 instances:
   - id: abc
-    extensions: { bulkmail: { rate: 2, daily: 1000 } }
+    extensions: { bulkmail: { rate: 2, daily: 1000, footer: '<a href="{{unsubscribe_url}}">Stop</a>' } }
   - id: free-plan-app
     extensions: { bulkmail: { daily: 0 } }      # may not send bulk mail
   - id: other
@@ -260,7 +274,7 @@ instances:
 ### Go API
 
 `bulkmail.For(app)` returns the app's service: `Start`, `StartLimit`, `Pause`, `Resume`, `Cancel`, `Preview`, `Test`,
-`CountAudience`, `Suppress`, `Unsuppress`, `IsSuppressed`, `Unsubscribe`, `UnsubscribeURL`, `ManageURL`, `Topics`,
+`CountAudience`, `Suppress`, `Unsuppress`, `IsSuppressed`, `Unsubscribe`, `UnsubscribeURL`, `SettingsURL`, `Topics`,
 `CreateTopic`, `UnsubscribeFromTopic`, `ResubscribeToTopic`, `IsUnsubscribedFrom`, `UnsubscribedTopics`,
 `SetPreferences`, `Trigger`, `Limits`, and the hooks:
 
@@ -283,7 +297,7 @@ $bulkmail.pause(id); $bulkmail.resume(id); $bulkmail.cancel(id)
 $bulkmail.test(id, [to]); $bulkmail.preview(id, [email])
 $bulkmail.count({collection, filter, email_field} | {sql})   // {count, suppressed, sample}
 $bulkmail.suppress(email, [reason]); $bulkmail.unsuppress(email); $bulkmail.isSuppressed(email)
-$bulkmail.unsubscribe(email, [campaignId]); $bulkmail.unsubscribeURL(email, [campaignId]); $bulkmail.manageURL(email)
+$bulkmail.unsubscribe(email, [campaignId]); $bulkmail.unsubscribeURL(email, [campaignId]); $bulkmail.settingsURL(email)
 $bulkmail.trigger(template, {key, vars, hold})   // fire a template; returns the run's campaign record
 $bulkmail.limits()               // {rate, daily, sentToday}
 ```

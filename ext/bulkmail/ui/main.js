@@ -566,7 +566,7 @@
                                 disabled: () => !editable(),
                                 onchange: (v) => (data.c.html = v),
                             }),
-                            "{{record.name}} per recipient, {{if record.field}}…{{else}}…{{end}} blocks, {{topic}}, {{unsubscribe_url}}, {{manage_url}}. An unsubscribe footer is added unless it's transactional.",
+                            "{{record.name}} per recipient, {{if record.field}}…{{else}}…{{end}} blocks, {{topic}}, {{unsubscribe_url}}, {{settings_url}}. An unsubscribe footer is added unless it's transactional.",
                         )),
 
                         // audience
@@ -803,7 +803,7 @@
             wide: true,
             total: () => data.items.length,
         },
-            t.p({ className: "txt-hint m-b-sm" }, "Each campaign that isn't transactional has a topic. Its unsubscribe link removes the reader from that topic only; the footer's Manage link shows them every topic, in this order. Renaming a topic keeps its campaigns and unsubscribes."),
+            t.p({ className: "txt-hint m-b-sm" }, "Each campaign that isn't transactional has a topic. Its unsubscribe link removes the reader from that topic only; the footer's Settings link shows them every topic, in this order. Renaming a topic keeps its campaigns and unsubscribes."),
             t.div({ className: "page-table-wrapper", inert: () => data.busy },
                 t.table({ className: "responsive-table" },
                     t.thead({ className: "sticky" }, t.tr(null,
@@ -955,6 +955,7 @@
                     postalAddress: data.s.postalAddress,
                     unsubscribeMailto: data.s.unsubscribeMailto,
                     linksUrl: data.s.linksUrl,
+                    footer: data.s.footer || "",
                     unverifyOnFeedback: !!data.s.unverifyOnFeedback,
                 });
                 data.initSerialized = snapshot();
@@ -983,6 +984,10 @@
                 t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Postal address"),
                     t.textarea({ rows: 3, value: () => s.postalAddress || "", oninput: (e) => (s.postalAddress = e.target.value) })),
                     t.div({ className: "field-help" }, "Shown in every campaign footer (anti-spam laws require one).")),
+                t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Footer"),
+                    t.textarea({ rows: 3, className: "txt-mono", placeholder: s.defaultFooter || "",
+                        value: () => s.footer || "", oninput: (e) => (s.footer = e.target.value) })),
+                    t.div({ className: "field-help" }, "Ends every campaign that isn't transactional. HTML with {{unsubscribe_url}} (required), {{settings_url}}, {{postal_address}}, {{topic}} and {{app_name}}. Empty uses the default shown, from pocketone.yaml (extensions.bulkmail.footer) or built in.")),
                 t.div({ className: "col-lg-6" }, t.div({ className: "field" }, t.label({}, "Unsubscribe mailbox"),
                     t.input({ type: "email", value: () => s.unsubscribeMailto || "", oninput: (e) => (s.unsubscribeMailto = e.target.value) })),
                     t.div({ className: "field-help" }, "Optional mailto: alternative in the List-Unsubscribe header.")),

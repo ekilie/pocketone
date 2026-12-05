@@ -214,8 +214,8 @@ func (bm *BulkMail) SetPreferences(email string, keep []string, source string) e
 	return nil
 }
 
-// ManageURL is the link to email's preferences page (every topic).
-func (bm *BulkMail) ManageURL(email string) string {
+// SettingsURL is the link to email's preferences page (every topic).
+func (bm *BulkMail) SettingsURL(email string) string {
 	return bm.publicURL() + managePath + "?t=" + url.QueryEscape(bm.UnsubscribeToken(email, ""))
 }
 

@@ -46,7 +46,7 @@ declare var $bulkmail: {
   /** The address's unsubscribe link, as every campaign message and its List-Unsubscribe header carry it. */
   unsubscribeURL(email: string, campaignId?: string): string;
   /** The address's email preferences link: every topic, to tick on or off. */
-  manageURL(email: string): string;
+  settingsURL(email: string): string;
   /**
    * Fires a template (a campaign with status template, by name or id): a copy of it, with vars merged in, is
    * scheduled hold from now ("10m", "2h"; default now). A key makes it once-only: the same template and key again

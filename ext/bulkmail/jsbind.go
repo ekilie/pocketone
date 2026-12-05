@@ -20,7 +20,7 @@ import (
 //	$bulkmail.count({collection, filter, email_field} | {sql}) -> {count, suppressed, sample}
 //	$bulkmail.suppress(email, [reason]), .unsuppress(email), .isSuppressed(email)
 //	$bulkmail.unsubscribe(email, [campaignId])                 -> suppresses and fires OnUnsubscribe
-//	$bulkmail.unsubscribeURL(email, [campaignId]), .manageURL(email)
+//	$bulkmail.unsubscribeURL(email, [campaignId]), .settingsURL(email)
 //	$bulkmail.trigger(template, {key, vars, hold})           -> the run's campaign record
 //	$bulkmail.limits()                                         -> {rate, daily, sentToday}
 //
@@ -134,12 +134,12 @@ func BindJS(app core.App, rt js.Runtime) {
 			}
 			return bm.UnsubscribeURL(email, campaignID), nil
 		},
-		"manageURL": func(email string) (string, error) {
+		"settingsURL": func(email string) (string, error) {
 			bm, err := get()
 			if err != nil {
 				return "", err
 			}
-			return bm.ManageURL(email), nil
+			return bm.SettingsURL(email), nil
 		},
 		"trigger": func(template string, opts map[string]any) (*core.Record, error) {
 			bm, err := get()
