@@ -459,6 +459,8 @@ module.exports = {
 |---|---|---|
 | `plugins` | `[]` | Module names, built-in names (`auth`, `realtime`), or custom plugin factories such as add-ons (9). Templates and Markdown are always on. |
 | `debug` | `false` | Detailed error pages and `ctx.log.debug` output even outside dev mode. |
+| `private` | `[]` | Path prefixes kept out of search (7.1): `['/account', '/admin/']`. Must be an array of strings. |
+| `llmsTxt` | `true` | `false` leaves the `## Pages` section out of `/llms.txt` (7.1). Must be a boolean. |
 
 A string in `plugins` is a module name, required from `+config.js` (1): a `_private/` file (`'datastar'` finds
 `_private/datastar.js`), a package in `node_modules` (`'my-plugin'`) or a path (`'./plugins/my-plugin.js'`). Its export, or its `default` export, must be a
@@ -470,6 +472,25 @@ the built-in.
 `+config.js` runs on each page request, so these aren't caught at startup: unknown keys, names that are neither a
 module nor a built-in, or a plugin listed twice make every page answer with an error (a 500; dev mode shows the
 reason on the page), and the reason goes to the log.
+
+### 7.1 Search engines and agents
+
+Pages tells the app's crawler files about its pages, read outside any request (each module loads into the same
+per-VM cache a page request uses) and rebuilt when `pb_pages` changes:
+
+- **sitemap.xml** (sitemapxml/v1). Every page route (not endpoints, not routes whose content type isn't HTML) is
+  listed, with front matter `updated` as its `lastmod`. A `[param]` route is listed only through its `.ts` code's
+  `sitemap` export: a function, called with `{ app, origin }` (may be `async`), returning `{ params, lastmod? }`
+  objects (filled into the route's segments, URL-escaped) or plain paths.
+- **llms.txt** (llmstxt/v1). A `## Pages` section: `- [Title](url)` per static page. The title is front matter
+  `title`, else the first `# ` heading (Markdown) or the `<title>` or `<h1>` text when it's plain (no `<%`, no
+  braces), else the path.
+- **robots.txt** (robotstxt/v1). Every `private` prefix is a private path: `Disallow`, `X-Robots-Tag: noindex`, and
+  left out of the sitemap and llms.txt (as are private paths from Settings and `pb_hooks`).
+
+A page opts out with Markdown front matter `sitemap: false` / `llms: false`, or the same names exported from its `.ts`
+code (`export const sitemap = false`). `llmsTxt: false` in `+config.js` drops the whole section. A `sitemap`
+function that throws or returns something else leaves its URLs out and logs why.
 
 ## 8. Errors
 

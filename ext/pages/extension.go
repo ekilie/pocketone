@@ -31,7 +31,7 @@ func (p *Extension) Register(app core.App, _ extkit.Config) error {
 
 // Contracts implements [extkit.Declarer].
 func (p *Extension) Contracts() extkit.Contracts {
-	return extkit.Contracts{WorksWith: extkit.IDs("cache/v1")}
+	return extkit.Contracts{WorksWith: extkit.IDs("cache/v1", "sitemapxml/v1", "llmstxt/v1", "robotstxt/v1")}
 }
 
 //go:embed pages.d.ts

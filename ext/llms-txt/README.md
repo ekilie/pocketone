@@ -108,7 +108,8 @@ The file is served as `text/plain` with a five-minute `Cache-Control`, for `GET`
 | Extension | How they fit |
 |---|---|
 | [MCP](../mcp/README.md) | Adds `## MCP`: the `/mcp` URL, how to sign in, the protected resource metadata and a docs link. Never the tool list, which depends on who signs in. |
-| [Pages](../pages/README.md) | A `pb_pages/llms.txt` (or a route there) answers instead of the generated file: this extension's middleware runs just inside Pages' and only fills a 404. A Pages `+404` page never replaces the generated file. |
+| [Pages](../pages/README.md) | Adds `## Pages`: every page with its title, private paths and pages with `llms: false` left out (`llmsTxt: false` in `+config` drops it). A `pb_pages/llms.txt` (or a route there) answers instead of the generated file: this extension's middleware runs just inside Pages' and only fills a 404. A Pages `+404` page never replaces the generated file. |
+| [robots.txt](../robots-txt/README.md) | Private paths (robotstxt/v1) are left out of Pages' section. |
 | [Settings](../settings/README.md) | Shows the preamble form (settings/v1). |
 | [Key-Value Store](../kv/README.md) | Keeps the preamble (kv/v1, the private name `_llms-txt/settings`). |
 | [Multisite](../multisite/README.md) | Every instance answers its own `/llms.txt` with its own name, preamble, sections and URLs, and its own `pb_public` or `pb_pages` file wins. `extensions.llms-txt.enabled: false` turns it off for an instance. |
@@ -125,7 +126,7 @@ llmstxtv1.Add(app, llmstxtv1.Section{Heading: "Status", Source: Name, Render: fu
 }})
 ```
 
-Declare `WorksWith: extkit.IDs("llmstxt/v1")`. `llmstxt.Origin(e)` is the request's `scheme://host` for absolute
+Declare `WorksWith: extkit.IDs("llmstxt/v1")`. `extkit.Origin(e)` is the request's `scheme://host` for absolute
 links, if your section needs one and has no URL setting of its own.
 
 ### Replace it

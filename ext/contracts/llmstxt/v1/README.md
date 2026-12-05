@@ -54,6 +54,7 @@ route, always wins. A section whose `Render` fails is left out and logged; the r
 |---|---|
 | [llms-txt](../../../../ext/llms-txt/README.md) | provides (default) |
 | [mcp](../../../../ext/mcp/README.md) | works with |
+| [pages](../../../../ext/pages/README.md) | works with |
 
 <!-- /contracts:index -->
 

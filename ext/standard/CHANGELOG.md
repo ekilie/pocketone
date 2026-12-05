@@ -10,6 +10,10 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - [llms.txt](../llms-txt/README.md) (`llms-txt`) joins the set, on by default: a generated `/llms.txt` for AI agents, with
   MCP's section, a preamble in Settings and `$llmsTxt.add` in `pb_hooks`. `llms-txt: {enabled: false}` turns it off.
+- [robots.txt](../robots-txt/README.md) (`robots-txt`) and [sitemap.xml](../sitemap-xml/README.md) (`sitemap-xml`) join
+  the set, on by default: a generated `/robots.txt` (the dashboard and `/mcp` closed, private paths, noindex in dev mode
+  and on staging apps) and `/sitemap.xml` (Pages' pages, `pb_public`'s HTML, URLs you add). `robots-txt: {enabled:
+  false}` and `sitemap-xml: {enabled: false}` turn them off.
 
 ## 0.1.3 (2026-11-24)
 

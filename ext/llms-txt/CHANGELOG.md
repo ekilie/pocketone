@@ -11,3 +11,5 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - A generated `/llms.txt` for agents browsing your app: your app's name, a preamble you write in Settings →
   Extensions → llms.txt, then sections extensions and `pb_hooks` add (`$llmsTxt.add(heading, content)`, merged by
   heading). Your own `llms.txt` in `pb_public` or `pb_pages` answers instead. Off with `llms-txt: {enabled: false}`.
+- With [Pages](../pages/README.md), a `## Pages` section lists every page with its title; private paths
+  ([robots.txt](../robots-txt/README.md)) are left out.

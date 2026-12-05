@@ -270,6 +270,23 @@ Pass `{ httpOnly: false }` for a cookie the browser's JS must read.
 
 Reference: [req](reference/docs/pages/ctx/req.md), [res](reference/docs/pages/ctx/res.md), [data](reference/docs/pages/ctx/data.md).
 
+## Sitemap, robots.txt and llms.txt
+
+Every page is in `/sitemap.xml` and in `/llms.txt`'s `## Pages` section (titled from front matter `title`, the first
+`# ` heading, or `<title>`/`<h1>`) without any code. `private` prefixes in `+config.ts` are kept out of both and sent
+with `noindex`. One page opts out with front matter `sitemap: false` / `llms: false` or `export const sitemap = false`
+in its `.ts`. A `[param]` route is listed only through a `sitemap` export in its `.ts`:
+
+```ts
+// pb_pages/blog/[slug].ts
+export const sitemap = ({ app }) =>
+  app.findRecordsByFilter('posts', 'published = true', '', 0, 0)
+    .map((p) => ({ params: { slug: p.get('slug') }, lastmod: p.get('updated') }))
+```
+
+Don't write `robots.txt`/`sitemap.xml` pages by hand unless the app needs full control: a file of its own replaces
+the generated one.
+
 ## Plugins
 
 ```ts
@@ -280,7 +297,8 @@ module.exports = {
 }
 ```
 
-- Only two keys: `plugins` and `debug`. ETS and Markdown are always on; they aren't plugins.
+- Four keys: `plugins`, `debug`, `private` (path prefixes kept out of search: `private: ['/account']`) and
+  `llmsTxt` (`false` drops the `## Pages` section of `/llms.txt`). ETS and Markdown are always on; they aren't plugins.
 - A string is required as a module first (`_private/<name>.ts`, then a `node_modules` package, or a `./path`);
   only if none is found is it a built-in (`auth`, `realtime`). `require('./_private/x.ts')` loads one exact file;
   `{ factory, ...options }` passes options.

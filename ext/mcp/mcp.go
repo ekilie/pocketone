@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"net/url"
 	mcpv1 "pocketone.dev/ext/contracts/mcp/v1"
+	robotstxtv1 "pocketone.dev/ext/contracts/robotstxt/v1"
 	"regexp"
 	"sort"
 	"strings"
@@ -283,7 +284,8 @@ func Register(app core.App, cfg Config) (*Server, error) {
 	// mcp/v1: the endpoint at /mcp, its metadata, and the tools of every contract the app provides
 	mcpv1.Contract.ProvideDefault(app, endpoint{s})
 	mcpv1.Bind(app)
-	s.addLLMsTxt() // llmstxt/v1: MCP's section of /llms.txt, whoever serves the file
+	s.addLLMsTxt()                                                             // llmstxt/v1: MCP's section of /llms.txt, whoever serves the file
+	robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: mcpv1.Path, Source: Name}) // robotstxt/v1: /mcp is never a page
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		s.setupAuth()

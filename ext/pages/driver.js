@@ -273,6 +273,14 @@
           case 'debug':
             cfg.debug = !!v.debug
             break
+          case 'private': // read by Go for robots.txt, the sitemap and llms.txt (SPEC 10); checked here
+            if (!Array.isArray(v.private) || v.private.some(function (p) { return typeof p !== 'string' })) {
+              throw new Error(file + ': private must be an array of path prefixes')
+            }
+            break
+          case 'llmsTxt': // read by Go (SPEC 10)
+            if (typeof v.llmsTxt !== 'boolean') throw new Error(file + ': llmsTxt must be true or false')
+            break
           case 'plugins':
             var list = v.plugins
             if (!Array.isArray(list)) {

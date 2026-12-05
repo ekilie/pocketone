@@ -1,0 +1,239 @@
+package robotstxt
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/apis"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tests"
+	kvv1 "pocketone.dev/ext/contracts/kv/v1"
+	robotstxtv1 "pocketone.dev/ext/contracts/robotstxt/v1"
+	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
+	sitemapxmlv1 "pocketone.dev/ext/contracts/sitemapxml/v1"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/extkit/js"
+	"pocketone.dev/ext/jsvm"
+)
+
+func newApp(t *testing.T, setup func(app core.App), more ...extkit.Extension) (*tests.TestApp, http.Handler) {
+	t.Helper()
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(app.Cleanup)
+	if _, err := extkit.Setup(app, append([]extkit.Extension{New()}, more...), nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if setup != nil {
+		setup(app)
+	}
+	r, err := apis.NewRouter(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.GET("/page", func(e *core.RequestEvent) error { return e.String(http.StatusOK, "hi") })
+	r.GET("/account/settings", func(e *core.RequestEvent) error { return e.String(http.StatusOK, "mine") })
+	var h http.Handler
+	if err := app.OnServe().Trigger(&core.ServeEvent{App: app, Router: r}, func(e *core.ServeEvent) error {
+		h, err = e.Router.BuildMux()
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return app, h
+}
+
+func get(t *testing.T, h http.Handler, method, p string) (int, string, http.Header) {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(method, p, nil)
+	req.Header.Set("X-Forwarded-Proto", "https")
+	h.ServeHTTP(rec, req)
+	return rec.Code, rec.Body.String(), rec.Header()
+}
+
+func save(t *testing.T, app core.App, s Settings) {
+	t.Helper()
+	sec, ok := settingsv1.SectionOf(app, Name)
+	if !ok {
+		t.Fatal("no settings section")
+	}
+	v, _ := json.Marshal(s)
+	if _, err := sec.(settingsv1.Saver).Save(context.Background(), v); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDefault(t *testing.T) {
+	_, h := newApp(t, nil)
+	code, body, hdr := get(t, h, http.MethodGet, "/robots.txt")
+	if code != http.StatusOK || body != "User-agent: *\nDisallow: /_/\n" {
+		t.Fatalf("%d\n%s", code, body)
+	}
+	if !strings.HasPrefix(hdr.Get("Content-Type"), "text/plain") || hdr.Get("Cache-Control") == "" {
+		t.Errorf("headers: %v", hdr)
+	}
+	if code, _, _ := get(t, h, http.MethodHead, "/robots.txt"); code != http.StatusOK {
+		t.Errorf("HEAD: %d", code)
+	}
+	if code, _, _ := get(t, h, http.MethodPost, "/robots.txt"); code == http.StatusOK {
+		t.Error("POST answered")
+	}
+	if _, _, hdr := get(t, h, http.MethodGet, "/page"); hdr.Get("X-Robots-Tag") != "" {
+		t.Errorf("an ordinary page is noindex: %v", hdr)
+	}
+}
+
+func TestRulesSettingsAndPrivate(t *testing.T) {
+	app, h := newApp(t, func(app core.App) {
+		robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: "/mcp", Source: "mcp"})
+		robotstxtv1.Add(app, robotstxtv1.Rule{UserAgent: "Googlebot", Allow: "/api/files/"})
+		robotstxtv1.Add(app, robotstxtv1.Rule{Sitemap: "https://cdn.example/s.xml"})
+		robotstxtv1.Add(app, robotstxtv1.Rule{Disallow: "/mcp"}) // a duplicate
+	})
+	save(t, app, Settings{Private: "/account\n\n  /admin/ ", Disallow: "/search", BlockAITraining: true})
+
+	_, body, _ := get(t, h, http.MethodGet, "/robots.txt")
+	want := "User-agent: *\nDisallow: /_/\nDisallow: /mcp\nDisallow: /account\nDisallow: /admin/\nDisallow: /search\n\n" +
+		"User-agent: Googlebot\nAllow: /api/files/\n\n" +
+		"User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: Google-Extended\nUser-agent: Applebot-Extended\n" +
+		"User-agent: CCBot\nUser-agent: Bytespider\nUser-agent: meta-externalagent\nDisallow: /\n\n" +
+		"Sitemap: https://cdn.example/s.xml\n"
+	if body != want {
+		t.Fatalf("got\n%s\nwant\n%s", body, want)
+	}
+	if got := robotstxtv1.PrivatePrefixes(app); strings.Join(got, ",") != "/account,/admin/" {
+		t.Errorf("private: %v", got)
+	}
+	if _, _, hdr := get(t, h, http.MethodGet, "/account/settings"); hdr.Get("X-Robots-Tag") == "" {
+		t.Error("a private page isn't noindex")
+	}
+	if _, _, hdr := get(t, h, http.MethodGet, "/page"); hdr.Get("X-Robots-Tag") != "" {
+		t.Error("an ordinary page is noindex")
+	}
+	var stored Settings
+	if found, err := kvv1.Get(app, settingsKey, &stored); err != nil || !found || !stored.BlockAITraining {
+		t.Errorf("kv/v1: %v %v %+v", found, err, stored)
+	}
+	bad, _ := json.Marshal(Settings{Private: "not a path"})
+	sec, _ := settingsv1.SectionOf(app, Name)
+	if _, err := sec.(settingsv1.Saver).Save(context.Background(), bad); err == nil {
+		t.Error("a prefix with a space was saved")
+	}
+}
+
+func TestNoIndex(t *testing.T) {
+	app, h := newApp(t, nil)
+	save(t, app, Settings{NoIndex: true})
+	if robotstxtv1.Indexable(app) {
+		t.Error("Indexable with noIndex on")
+	}
+	if _, _, hdr := get(t, h, http.MethodGet, "/page"); !strings.HasPrefix(hdr.Get("X-Robots-Tag"), "noindex") {
+		t.Errorf("noIndex: %v", hdr)
+	}
+	// robots.txt still lets crawlers in, so they can see the header
+	if _, body, _ := get(t, h, http.MethodGet, "/robots.txt"); strings.Contains(body, "Disallow: /\n") {
+		t.Errorf("robots.txt closes the app:\n%s", body)
+	}
+}
+
+type sitemap struct{ listed bool }
+
+func (s sitemap) Entries(*core.RequestEvent) ([]sitemapxmlv1.Entry, error) { return nil, nil }
+func (s sitemap) Listed(*core.RequestEvent) bool                           { return s.listed }
+
+type sitemapExt struct{ listed bool }
+
+func (sitemapExt) Name() string { return "test-sitemap" }
+func (sitemapExt) Contracts() extkit.Contracts {
+	return extkit.Contracts{Implements: extkit.IDs("sitemapxml/v1")}
+}
+func (s sitemapExt) Register(app core.App, _ extkit.Config) error {
+	sitemapxmlv1.Contract.Provide(app, sitemap(s))
+	return nil
+}
+
+func TestSitemapLine(t *testing.T) {
+	_, h := newApp(t, nil, sitemapExt{listed: true})
+	if _, body, _ := get(t, h, http.MethodGet, "/robots.txt"); !strings.HasSuffix(body, "\nSitemap: https://example.com/sitemap.xml\n") {
+		t.Errorf("listed:\n%s", body)
+	}
+	_, h2 := newApp(t, nil, sitemapExt{listed: false})
+	if _, body, _ := get(t, h2, http.MethodGet, "/robots.txt"); strings.Contains(body, "Sitemap:") {
+		t.Errorf("empty sitemap listed:\n%s", body)
+	}
+}
+
+func TestAppsOwnFileWins(t *testing.T) {
+	public := t.TempDir()
+	if err := os.WriteFile(filepath.Join(public, "robots.txt"), []byte("User-agent: *\nDisallow: /\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	app, h := newApp(t, func(app core.App) {
+		app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+			se.Router.GET("/{path...}", apis.Static(os.DirFS(public), false))
+			return se.Next()
+		})
+	})
+	if _, body, _ := get(t, h, http.MethodGet, "/robots.txt"); body != "User-agent: *\nDisallow: /\n" {
+		t.Errorf("pb_public: %s", body)
+	}
+	sec, _ := settingsv1.SectionOf(app, Name)
+	if !strings.Contains(sec.Info().Description, "its own") {
+		t.Errorf("the form doesn't say the app serves its own file: %s", sec.Info().Description)
+	}
+}
+
+func TestBindJS(t *testing.T) {
+	var app core.App
+	_, h := newApp(t, func(a core.App) { app = a })
+	vm := jsVM(t, func(rt js.Runtime) { BindJS(app, rt) })
+	if _, err := vm.RunString(`
+		$robotsTxt.add({ disallow: '/tmp/' })
+		$robotsTxt.add({ userAgent: 'Bingbot', allow: '/x' })
+		$robotsTxt.add({ sitemap: '/feeds/sitemap.xml' })
+		$robotsTxt.private('/me')
+	`); err != nil {
+		t.Fatal(err)
+	}
+	_, body, _ := get(t, h, http.MethodGet, "/robots.txt")
+	for _, want := range []string{"Disallow: /tmp/\n", "Disallow: /me\n", "User-agent: Bingbot\nAllow: /x\n", "Sitemap: https://example.com/feeds/sitemap.xml\n"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("lacks %q:\n%s", want, body)
+		}
+	}
+	if !robotstxtv1.IsPrivate(app, "/me/x") {
+		t.Error("$robotsTxt.private isn't private")
+	}
+	for _, bad := range []string{`$robotsTxt.add('/x')`, `$robotsTxt.add({})`, `$robotsTxt.add({ nope: '/x' })`, `$robotsTxt.private('')`} {
+		if _, err := vm.RunString(bad); err == nil {
+			t.Errorf("%s should throw", bad)
+		}
+	}
+	vm2 := jsVM(t, func(rt js.Runtime) { BindJS(app, rt) })
+	_ = vm2
+	if _, body, _ := get(t, h, http.MethodGet, "/robots.txt"); strings.Contains(body, "/tmp/") {
+		t.Errorf("after a reload the old VM's rules stay:\n%s", body)
+	}
+}
+
+func jsVM(t testing.TB, bind func(js.Runtime)) *jsvm.VM {
+	t.Helper()
+	vm, err := jsvm.New(jsvm.VMConfig{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(vm.Close)
+	if err := vm.Run(func(rt js.Runtime) error { bind(rt); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	return vm
+}

@@ -270,7 +270,17 @@ declare namespace pages {
     put?: Handler;
     patch?: Handler;
     delete?: Handler;
+    /**
+     * The sitemap: `false` leaves this page out; on a `[param]` route, a function returning the URLs to list, as
+     * `{ params, lastmod? }` objects or paths (it may query `app`).
+     */
+    sitemap?: false | ((ctx: { app: any; origin: string }) => SitemapEntry[] | Promise<SitemapEntry[]>);
+    /** `false` leaves this page out of llms.txt's `## Pages` section. */
+    llms?: false;
   }
+
+  /** One URL a `[param]` route's `sitemap` function lists. */
+  type SitemapEntry = string | { params: { [name: string]: string | number }; lastmod?: string | Date };
 
   /** A `+middleware.js` export. Call `next()` to continue and return its result. */
   type Middleware = (ctx: Context, next: () => any) => any;
@@ -296,6 +306,10 @@ declare namespace pages {
     plugins?: (string | PluginFactory | ({ factory: PluginFactory } & { [option: string]: any }))[];
     /** Detailed error pages and `ctx.log.debug` output outside dev mode. */
     debug?: boolean;
+    /** Path prefixes that need sign-in (`/account`): kept out of search, the sitemap and llms.txt. */
+    private?: string[];
+    /** `false` leaves Pages' `## Pages` section out of llms.txt. */
+    llmsTxt?: boolean;
   }
 
   /**

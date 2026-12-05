@@ -81,7 +81,8 @@ A contract with operations is a wire API. Every operation is, from one definitio
 
 Every caller passes the same check: a superuser's auth token, or an [API token](/docs/tokens) with the
 operation's scope. Only paths a standard fixes stay outside `/api/_c/`: `/.well-known/*`, `/mcp`, and
-the llms.txt extension's fallback `/llms.txt`, which an app's own file replaces.
+the fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt, robots-txt and sitemap-xml),
+which an app's own files replace.
 
 ## From JavaScript
 

@@ -1,0 +1,14 @@
+# sitemap.xml changelog
+
+Changes to `ext/sitemap-xml`, newest first. A user-visible change adds its line under `## Unreleased` in the same
+commit. Each PocketOne release raises this extension's `version:` when there's something under `## Unreleased` and
+renames the section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
+
+## Unreleased
+
+### Added
+
+- A generated `/sitemap.xml`: Pages' pages, `pb_public`'s HTML files, extra URLs from Settings, and URLs extensions
+  and `pb_hooks` add (`$sitemapXml.add(...)`), private paths left out, empty in dev mode and on apps kept out of
+  search. Past 50,000 URLs it becomes a sitemap index. Your own `sitemap.xml` answers instead. Off with
+  `sitemap-xml: {enabled: false}`.

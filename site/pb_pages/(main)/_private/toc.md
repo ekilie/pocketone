@@ -30,6 +30,9 @@
 
 - [Pages](/docs/pages)
 
+- [robots.txt](/docs/robots-txt)
+- [sitemap.xml](/docs/sitemap-xml)
+
 # Email
 
 - [Bulk mail](/docs/bulk-mail)
@@ -42,6 +45,8 @@
 
 - [AI in your app](/docs/ai)
 - [MCP for AI agents](/docs/mcp)
+
+- [llms.txt](/docs/llms-txt)
 
 # Deploy and run
 
@@ -60,6 +65,7 @@
 - [Use a custom domain](/docs/guides/custom-domain-fly-cloudflare)
 - [Let users sign in with Google](/docs/guides/google-oauth2)
 - [Send email through Amazon SES](/docs/guides/ses)
+- [Search engines and AI agents](/docs/guides/search-and-agents)
 - [Set up a mail domain in Google Workspace](/docs/guides/gs-gmail)
 
 # Reference

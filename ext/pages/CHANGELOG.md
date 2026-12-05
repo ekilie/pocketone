@@ -7,6 +7,15 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Added
+
+- Pages feeds the app's [sitemap.xml](../sitemap-xml/README.md) and [llms.txt](../llms-txt/README.md): every page is
+  in `/sitemap.xml` and in a `## Pages` section of `/llms.txt`, with its title. A page opts out with front matter
+  `sitemap: false` / `llms: false` or the same `.ts` exports; a `[param]` route lists its URLs with a `sitemap`
+  export ([SPEC 7.1](SPEC.md#71-search-engines-and-agents)).
+- `+config` takes `private: ['/account']`: path prefixes kept out of the sitemap and llms.txt, closed in
+  `/robots.txt` and sent with `X-Robots-Tag: noindex`; and `llmsTxt: false`, which drops the `## Pages` section.
+
 ## 0.2.1 (2026-11-27)
 
 ### Fixed

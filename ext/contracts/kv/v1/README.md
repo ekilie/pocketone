@@ -85,7 +85,9 @@ helpers read and write it directly.
 | [llm-search](../../../../ext/llm-search/README.md) | works with |
 | [llms-txt](../../../../ext/llms-txt/README.md) | works with |
 | [paddle](../../../../ext/paddle/README.md) | works with |
+| [robots-txt](../../../../ext/robots-txt/README.md) | works with |
 | [ses](../../../../ext/ses/README.md) | works with |
+| [sitemap-xml](../../../../ext/sitemap-xml/README.md) | works with |
 | [stripe](../../../../ext/stripe/README.md) | works with |
 
 <!-- /contracts:index -->

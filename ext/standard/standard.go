@@ -38,9 +38,11 @@ import (
 	"pocketone.dev/ext/pages"
 	"pocketone.dev/ext/pitr"
 	"pocketone.dev/ext/remotes"
+	robotstxt "pocketone.dev/ext/robots-txt"
 	s3fallback "pocketone.dev/ext/s3-fallback"
 	"pocketone.dev/ext/s3redirect"
 	"pocketone.dev/ext/settings"
+	sitemapxml "pocketone.dev/ext/sitemap-xml"
 	"pocketone.dev/ext/templates"
 	"pocketone.dev/ext/uicache"
 	"pocketone.dev/ext/wasm"
@@ -56,6 +58,8 @@ type Set struct {
 	Remotes    *remotes.Extension
 	MCP        *mcp.Extension
 	LLMsTxt    *llmstxt.Extension
+	RobotsTxt  *robotstxt.Extension
+	SitemapXML *sitemapxml.Extension
 	Pages      *pages.Extension
 	S3Fallback *s3fallback.Extension
 	S3Redirect *s3redirect.Extension
@@ -93,6 +97,8 @@ func New() *Set {
 		Remotes:    remotes.New(remotes.Config{}),
 		MCP:        mcp.New(mcp.Config{}),
 		LLMsTxt:    llmstxt.New(),
+		RobotsTxt:  robotstxt.New(),
+		SitemapXML: sitemapxml.New(sitemapxml.Config{}),
 		Pages:      pages.New(pages.Config{}),
 		S3Fallback: s3fallback.New(s3fallback.Config{}),
 		S3Redirect: s3redirect.New(s3redirect.Config{}),
@@ -133,7 +139,7 @@ type member struct {
 
 func (s *Set) members() []member {
 	m := []member{
-		{"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"Pages", s.Pages},
+		{"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
 		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"PITR", s.PITR}, {"Backups", s.Backups}, {"BulkMail", s.BulkMail}, {"Deploy", s.Deploy}, {"WASM", s.WASM}, {"UICache", s.UICache}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
 	}
 	for i := range m { // a typed nil pointer in an interface isn't nil
@@ -159,6 +165,10 @@ func isNil(e extkit.Extension) bool {
 	case *mcp.Extension:
 		return v == nil
 	case *llmstxt.Extension:
+		return v == nil
+	case *robotstxt.Extension:
+		return v == nil
+	case *sitemapxml.Extension:
 		return v == nil
 	case *pages.Extension:
 		return v == nil

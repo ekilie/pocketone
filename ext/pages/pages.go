@@ -61,6 +61,8 @@ type Pages struct {
 	bucketOnce sync.Once
 	bucket     cachev1.Bucket // pages.compiled (cache/v1)
 
+	crawlers crawlerState // the sitemap, llms.txt and robots.txt listing (crawlers.go)
+
 	router  *router.Router[*core.RequestEvent] // for ctx.pb()'s in-process transport
 	muxOnce sync.Once
 	mux     http.Handler
@@ -93,6 +95,7 @@ func Register(app core.App, cfg Config) (*Pages, error) {
 
 	p := &Pages{app: app, cfg: cfg, dir: abs}
 	app.Store().Set(storeKey, p)
+	p.registerCrawlers()
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		p.refresh(true)
