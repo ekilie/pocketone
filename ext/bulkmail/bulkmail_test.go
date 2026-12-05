@@ -911,28 +911,28 @@ func TestBounceAndComplaintSettings(t *testing.T) {
 	}
 }
 
-func TestLinksURL(t *testing.T) {
+func TestAPIURL(t *testing.T) {
 	_, bm := newApp(t, Config{}) // Application URL https://app.test
 	if u := bm.UnsubscribeURL("a@b.test", "c1"); !strings.HasPrefix(u, "https://app.test/api/_c/") {
 		t.Fatalf("default: %s", u)
 	}
 
 	sec := settingsSection{bm}
-	if _, err := sec.Save(context.Background(), json.RawMessage(`{"linksUrl": "not a url"}`)); err == nil {
-		t.Fatal("saved an invalid links URL")
+	if _, err := sec.Save(context.Background(), json.RawMessage(`{"apiUrl": "not a url"}`)); err == nil {
+		t.Fatal("saved an invalid API URL")
 	}
-	if _, err := sec.Save(context.Background(), json.RawMessage(`{"linksUrl": " https://api.app.test/ "}`)); err != nil {
+	if _, err := sec.Save(context.Background(), json.RawMessage(`{"apiUrl": " https://api.app.test/ "}`)); err != nil {
 		t.Fatal(err)
 	}
 	u := bm.UnsubscribeURL("a@b.test", "c1")
 	if !strings.HasPrefix(u, "https://api.app.test/api/_c/") {
-		t.Fatalf("with linksUrl: %s", u)
+		t.Fatalf("with apiUrl: %s", u)
 	}
 	raw, err := sec.Get(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(raw), `"linksUrl":"https://api.app.test"`) {
+	if !strings.Contains(string(raw), `"apiUrl":"https://api.app.test"`) || !strings.Contains(string(raw), `"defaultApiUrl":"https://app.test"`) {
 		t.Fatalf("settings: %s", raw)
 	}
 }

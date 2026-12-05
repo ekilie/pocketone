@@ -65,9 +65,9 @@ type Config struct {
 type Settings struct {
 	// The default sender is the app's (Settings > Mail); a campaign's from_name / from_address override it.
 	PostalAddress string `json:"postalAddress"`
-	// LinksURL, when set, is the base of unsubscribe links instead of Config.PublicURL or the
-	// app's Application URL: for an app whose Application URL is a site that doesn't reach its API.
-	LinksURL string `json:"linksUrl"`
+	// APIURL, when set, is where this app's API is reached, if not at its Application URL (or Config.PublicURL): for
+	// an app whose Application URL is a separate frontend. Unsubscribe and email settings links are built from it.
+	APIURL string `json:"apiUrl"`
 	// Footer, when set, is the footer template campaigns use instead of Config.Footer or [DefaultFooter].
 	Footer string `json:"footer"`
 	// UnverifyOnBounce also marks the accounts with an address (records of auth collections other than superusers)
@@ -280,16 +280,17 @@ func (bm *BulkMail) saveLocked(s *Settings) error {
 	return kvv1.Set(bm.app, settingsName, s)
 }
 
-// publicURL is the base of unsubscribe links and feedback URLs: the LinksURL setting, else Config.PublicURL, else the
-// app's Application URL.
+// publicURL is the base of unsubscribe links and feedback URLs: the API URL setting, else [BulkMail.defaultAPIURL].
 func (bm *BulkMail) publicURL() string {
-	u := ""
-	if s, err := bm.Settings(); err == nil {
-		u = s.LinksURL
+	if s, err := bm.Settings(); err == nil && s.APIURL != "" {
+		return strings.TrimRight(s.APIURL, "/")
 	}
-	if u == "" {
-		u = bm.cfg.PublicURL
-	}
+	return bm.defaultAPIURL()
+}
+
+// defaultAPIURL is where links go when the API URL setting is empty: Config.PublicURL, else the Application URL.
+func (bm *BulkMail) defaultAPIURL() string {
+	u := bm.cfg.PublicURL
 	if u == "" {
 		u = bm.app.Settings().Meta.AppURL
 	}

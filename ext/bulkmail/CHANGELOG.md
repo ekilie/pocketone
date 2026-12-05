@@ -35,6 +35,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Changed
 
+- **Links URL is now API URL** (`linksUrl` → `apiUrl`): it's where this app's API is reached, and the field shows
+  the Application URL as its placeholder. A saved Links URL is dropped: set it again.
 - **Bounces and complaints are two settings** on Mail → Settings, replacing **Unverify accounts on a bounce or
   complaint** (`unverifyOnFeedback`): **Unverify accounts on a bounce** (`unverifyOnBounce`, on by default) and
   **Unsubscribe from everything on a spam complaint** (`complaintUnsubscribesAll`, on by default; off, a complaint

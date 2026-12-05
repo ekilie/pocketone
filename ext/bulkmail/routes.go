@@ -385,6 +385,8 @@ type settingsResponse struct {
 	Allowed   bool    `json:"allowed"`
 	// DefaultFooter is the footer used when Footer is empty: pocketone.yaml's, else the built-in one.
 	DefaultFooter string `json:"defaultFooter"`
+	// DefaultAPIURL is where links go when APIURL is empty: the Application URL (or the host's public URL).
+	DefaultAPIURL string `json:"defaultApiUrl"`
 }
 
 func (s settingsSection) Info() settingsv1.Info {
@@ -409,6 +411,7 @@ func (s settingsSection) Get(context.Context) (json.RawMessage, error) {
 		SentToday:     sent,
 		Allowed:       daily != NoBulkMail,
 		DefaultFooter: bm.defaultFooter(),
+		DefaultAPIURL: bm.defaultAPIURL(),
 	}
 	res.Secret = ""
 	return json.Marshal(res)
@@ -423,9 +426,9 @@ func (s settingsSection) Save(ctx context.Context, values json.RawMessage) (json
 	if err := json.Unmarshal(values, &cur); err != nil {
 		return nil, &extkit.Error{Code: "bad_request", Message: "invalid settings", Status: 400}
 	}
-	cur.LinksURL = strings.TrimRight(strings.TrimSpace(cur.LinksURL), "/")
-	if u, err := url.Parse(cur.LinksURL); cur.LinksURL != "" && (err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "") {
-		return nil, &extkit.Error{Code: "bad_request", Message: "Links URL must be an http(s) address, such as https://api.example.com", Status: 400}
+	cur.APIURL = strings.TrimRight(strings.TrimSpace(cur.APIURL), "/")
+	if u, err := url.Parse(cur.APIURL); cur.APIURL != "" && (err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "") {
+		return nil, &extkit.Error{Code: "bad_request", Message: "API URL must be an http(s) address, such as https://api.example.com", Status: 400}
 	}
 	if strings.TrimSpace(cur.Footer) == "" {
 		cur.Footer = ""

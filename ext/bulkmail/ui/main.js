@@ -973,7 +973,7 @@
             try {
                 data.s = loaded(await saveSettings({
                     postalAddress: data.s.postalAddress,
-                    linksUrl: data.s.linksUrl,
+                    apiUrl: data.s.apiUrl,
                     footer: isDefault(data.s) ? "" : data.s.footer, // the default is saved as none, so it follows pocketone.yaml
                     unverifyOnBounce: !!data.s.unverifyOnBounce,
                     complaintUnsubscribesAll: !!data.s.complaintUnsubscribesAll,
@@ -1035,9 +1035,9 @@
                         t.summary({ className: "txt-hint" }, "Text version"),
                         t.pre({ className: "txt-mono txt-sm", style: "white-space:pre-wrap" }, () => pv.text.trim())),
                 ),
-                t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Links URL"),
-                    t.input({ type: "url", placeholder: "Same as the Application URL", value: () => s.linksUrl || "", oninput: (e) => (s.linksUrl = e.target.value) })),
-                    t.div({ className: "field-help" }, "Optional. Unsubscribe links start with this instead of the Application URL, for when that address doesn't reach this app's API.")),
+                t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "API URL"),
+                    t.input({ type: "url", placeholder: s.defaultApiUrl || "Same as the Application URL", value: () => s.apiUrl || "", oninput: (e) => (s.apiUrl = e.target.value) })),
+                    t.div({ className: "field-help" }, "Optional. Unsubscribe and email settings links point here, so they have to reach this app's API. Leave it empty when the Application URL does (the address shown). Set it when your site is a separate frontend: with the Application URL at https://example.com and this app's API at https://api.example.com, enter https://api.example.com, or those links open the frontend and fail.")),
                 t.div({ className: "col-lg-12" },
                     t.p({ className: "txt-hint m-b-0" }, "Bounces and spam complaints come from your mail provider's extension (Amazon SES: its section on ",
                         t.a({ href: "#/settings/mail" }, "Settings → Mail settings"),
