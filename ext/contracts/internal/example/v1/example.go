@@ -14,7 +14,6 @@ import (
 //
 //contract:id example/v1
 //contract:kind wire
-//contract:scope example
 //contract:host
 //contract:js hooks
 type Deployer interface {

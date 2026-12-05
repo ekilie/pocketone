@@ -34,27 +34,27 @@ Over HTTP (a superuser, or a token with the scope shown):
 
 | Operation | HTTP | Body | Token scope |
 |---|---|---|---|
-| Status | `GET /api/_c/llm.search/v1/status` | | `search:read` |
-| Set model | `POST /api/_c/llm.search/v1/set-model` | `{"model"}` (`""` picks one again) | `search` |
-| Buckets | `GET /api/_c/llm.search/v1/buckets` | | `search:read` |
-| Bucket | `GET /api/_c/llm.search/v1/bucket` | `?name=` | `search:read` |
-| Ensure | `POST /api/_c/llm.search/v1/ensure` | `{"name", "title", "description", "owner"}` | `search` |
-| Update | `POST /api/_c/llm.search/v1/update` | `{"name", "title"?, "description"?, "maxDocuments"?, "maxBytes"?}` | `search` |
-| Delete | `POST /api/_c/llm.search/v1/delete` | `{"name"}` | `search` |
-| Sources | `GET /api/_c/llm.search/v1/sources` | `?bucket=` | `search:read` |
-| Add | `POST /api/_c/llm.search/v1/add` | `{"bucket", "name", "text", "kind"?, "replace"?}` (a file or text) | `search` |
-| Upload | `POST /api/_c/llm.search/v1/upload` | `?bucket=&name=&replace=`, the file (or `.zip`) as the body | `search` |
-| Put | `POST /api/_c/llm.search/v1/put` | `{"bucket", "source", "path", "text", "replace"?}` (a folder's file) | `search` |
-| Prune | `POST /api/_c/llm.search/v1/prune` | `{"bucket", "source", "keep": [...]}` (ends a folder) | `search` |
-| Add URL | `POST /api/_c/llm.search/v1/add-url` | `{"bucket", "url", "kind"?, "every"?, "commits"?, "exclude"?}` | `search` |
-| Detect URL | `POST /api/_c/llm.search/v1/detect-url` | `{"url"}` → `{"kind"}`: `git` when the server answers the Git protocol, else `page` | `search:read` |
-| Follow | `POST /api/_c/llm.search/v1/follow` | `{"bucket", "collection", "fields": [...], "filter"?}` | `search` |
-| Add folder | `POST /api/_c/llm.search/v1/add-folder` | `{"bucket", "path", "include"?, "exclude"?, "url"?}` (a folder of the app's files on the server) | `search` |
-| Refresh | `POST /api/_c/llm.search/v1/refresh` | `{"bucket", "source"}` | `search` |
-| Remove | `POST /api/_c/llm.search/v1/remove` | `{"bucket", "sources": [...]}` | `search` |
-| Documents | `GET /api/_c/llm.search/v1/documents` | `?bucket=&source=&prefix=` | `search:read` |
-| Search | `POST /api/_c/llm.search/v1/search` | `{"buckets": [...], "query", "limit", "prefix", "viewer"}` | `search:read` |
-| Sample | `POST /api/_c/llm.search/v1/sample` | `{"buckets": [...], "count", "prefix"}`: chunks picked at random (no query, no embedding) | `search:read` |
+| Status | `GET /api/_c/llm.search/v1/status` | | `llm_search:read` |
+| Set model | `POST /api/_c/llm.search/v1/set-model` | `{"model"}` (`""` picks one again) | `llm_search` |
+| Buckets | `GET /api/_c/llm.search/v1/buckets` | | `llm_search:read` |
+| Bucket | `GET /api/_c/llm.search/v1/bucket` | `?name=` | `llm_search:read` |
+| Ensure | `POST /api/_c/llm.search/v1/ensure` | `{"name", "title", "description", "owner"}` | `llm_search` |
+| Update | `POST /api/_c/llm.search/v1/update` | `{"name", "title"?, "description"?, "maxDocuments"?, "maxBytes"?}` | `llm_search` |
+| Delete | `POST /api/_c/llm.search/v1/delete` | `{"name"}` | `llm_search` |
+| Sources | `GET /api/_c/llm.search/v1/sources` | `?bucket=` | `llm_search:read` |
+| Add | `POST /api/_c/llm.search/v1/add` | `{"bucket", "name", "text", "kind"?, "replace"?}` (a file or text) | `llm_search` |
+| Upload | `POST /api/_c/llm.search/v1/upload` | `?bucket=&name=&replace=`, the file (or `.zip`) as the body | `llm_search` |
+| Put | `POST /api/_c/llm.search/v1/put` | `{"bucket", "source", "path", "text", "replace"?}` (a folder's file) | `llm_search` |
+| Prune | `POST /api/_c/llm.search/v1/prune` | `{"bucket", "source", "keep": [...]}` (ends a folder) | `llm_search` |
+| Add URL | `POST /api/_c/llm.search/v1/add-url` | `{"bucket", "url", "kind"?, "every"?, "commits"?, "exclude"?}` | `llm_search` |
+| Detect URL | `POST /api/_c/llm.search/v1/detect-url` | `{"url"}` → `{"kind"}`: `git` when the server answers the Git protocol, else `page` | `llm_search:read` |
+| Follow | `POST /api/_c/llm.search/v1/follow` | `{"bucket", "collection", "fields": [...], "filter"?}` | `llm_search` |
+| Add folder | `POST /api/_c/llm.search/v1/add-folder` | `{"bucket", "path", "include"?, "exclude"?, "url"?}` (a folder of the app's files on the server) | `llm_search` |
+| Refresh | `POST /api/_c/llm.search/v1/refresh` | `{"bucket", "source"}` | `llm_search` |
+| Remove | `POST /api/_c/llm.search/v1/remove` | `{"bucket", "sources": [...]}` | `llm_search` |
+| Documents | `GET /api/_c/llm.search/v1/documents` | `?bucket=&source=&prefix=` | `llm_search:read` |
+| Search | `POST /api/_c/llm.search/v1/search` | `{"buckets": [...], "query", "limit", "prefix", "viewer"}` | `llm_search:read` |
+| Sample | `POST /api/_c/llm.search/v1/sample` | `{"buckets": [...], "count", "prefix"}`: chunks picked at random (no query, no embedding) | `llm_search:read` |
 
 A source answers `{"bucket", "name", "kind", "url", "every", "commits", "exclude", "collection", "fields", "filter",
 "path", "include", "pageURL", "hash", "status", "error", "documents", "chunks", "embedded", "bytes", "pending", "costMicroUSD", "refreshed", "next"}` (`embedded` below `chunks`: embedding under way; documents carry the same); `kind` is

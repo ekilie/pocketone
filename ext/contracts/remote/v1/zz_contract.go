@@ -35,7 +35,7 @@ var W = extkit.NewWire(Contract, "remote", func(inner Remote, g *extkit.Guard[Re
 		Desc:   "Says who the credential is, the app's name and URL, and the contracts it offers.",
 		Method: "GET",
 		Path:   "",
-		Scope:  "public",
+		Access: "anyone",
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Remote, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Whoami(ctx, a)
@@ -46,7 +46,6 @@ var W = extkit.NewWire(Contract, "remote", func(inner Remote, g *extkit.Guard[Re
 		Desc:   "Reports whether the app is running, its versions, uptime and mode.",
 		Method: "GET",
 		Path:   "status",
-		Scope:  "remote:read",
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Remote, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Status(ctx, a)
@@ -57,7 +56,6 @@ var W = extkit.NewWire(Contract, "remote", func(inner Remote, g *extkit.Guard[Re
 		Desc:   "Restarts the app; requests in flight finish first.",
 		Method: "POST",
 		Path:   "restart",
-		Scope:  "remote",
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Remote, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Restart(ctx, a)
@@ -68,7 +66,6 @@ var W = extkit.NewWire(Contract, "remote", func(inner Remote, g *extkit.Guard[Re
 		Desc:   "Streams the app's log: the last entries, then new ones as they're written.",
 		Method: "GET",
 		Path:   "logs",
-		Scope:  "remote:read",
 		In:     reflect.TypeOf(LogsInput{}),
 		Out:    extkit.OutStream,
 		Invoke: func(ctx context.Context, impl Remote, a extkit.Auth, req extkit.OpRequest) (any, error) {

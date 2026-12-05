@@ -28,59 +28,58 @@ import (
 //
 //contract:id billing/v1
 //contract:kind wire
-//contract:scope billing
 //contract:js hooks
 type Billing interface {
 	// Checkout starts a purchase of a SKU. Signed in, it's for the caller; signed out, it's pay-first when the
 	// app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim
 	// lets the browser claim it.
 	//
-	//op: POST checkout scope=public
+	//op: POST checkout access=anyone
 	Checkout(ctx context.Context, a extkit.Auth, in CheckoutInput) (CheckoutResult, error)
 
 	// Pay serves the checkout page for processors whose checkout must run on a page of the app's.
 	//
-	//op: GET pay scope=public
+	//op: GET pay access=anyone
 	Pay(ctx context.Context, a extkit.Auth, in PayInput) (extkit.RawOut, error)
 
 	// Portal links an owner to their processor's customer portal (cards, invoices), for one item or their latest.
 	//
-	//op: POST portal scope=public
+	//op: POST portal access=anyone
 	Portal(ctx context.Context, a extkit.Auth, in PortalInput) (Link, error)
 
 	// Items lists an owner's items: the caller's own, or anyone's for a superuser.
 	//
-	//op: GET items scope=public
+	//op: GET items access=anyone
 	Items(ctx context.Context, a extkit.Auth, in OwnerRef) (ItemList, error)
 
 	// Entitlements sums what an owner's active items grant (instances = 5), with the items each unit comes from.
 	//
-	//op: GET entitlements scope=public
+	//op: GET entitlements access=anyone
 	Entitlements(ctx context.Context, a extkit.Auth, in OwnerRef) (Entitlements, error)
 
 	// Cancel cancels a subscription now or at the end of its paid period.
 	//
-	//op: POST cancel scope=public
+	//op: POST cancel access=anyone
 	Cancel(ctx context.Context, a extkit.Auth, in CancelInput) (Item, error)
 
 	// Resume undoes a cancel scheduled for the end of the period.
 	//
-	//op: POST resume scope=public
+	//op: POST resume access=anyone
 	Resume(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
 
 	// Quantity changes how many units a subscription bills for.
 	//
-	//op: POST quantity scope=public
+	//op: POST quantity access=anyone
 	Quantity(ctx context.Context, a extkit.Auth, in QuantityInput) (Item, error)
 
 	// Plan moves a subscription to another SKU.
 	//
-	//op: POST plan scope=public
+	//op: POST plan access=anyone
 	Plan(ctx context.Context, a extkit.Auth, in PlanInput) (Item, error)
 
 	// Webhook takes a processor's webhook call (?provider=stripe). Point each processor's webhook here.
 	//
-	//op: POST webhook scope=public
+	//op: POST webhook access=anyone
 	Webhook(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Ack, error)
 
 	// Refund asks the item's processor to refund it (in full, or Amount). The item changes when the refund arrives.
@@ -110,13 +109,13 @@ type Billing interface {
 
 	// Check looks up the prices that sell a SKU at each installed processor, so an admin can check the ids.
 	//
-	//op: POST check scope=billing:read
+	//op: POST check read
 	Check(ctx context.Context, a extkit.Auth, in SKURef) (CheckResult, error)
 
 	// Processors lists the installed payment processors: which takes checkouts, whether each is set up, and the
 	// webhook URL to give it.
 	//
-	//op: GET processors scope=billing:read
+	//op: GET processors
 	Processors(ctx context.Context, a extkit.Auth) (ProcessorList, error)
 }
 

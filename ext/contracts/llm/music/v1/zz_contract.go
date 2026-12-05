@@ -51,7 +51,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Music, g *extkit.Guard[Music]
 		Desc:   "Says how a job is going.",
 		Method: "POST",
 		Path:   "get",
-		Scope:  "llm:read",
+		Read:   true,
 		In:     reflect.TypeOf(llm.JobRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Music, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -67,7 +67,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Music, g *extkit.Guard[Music]
 		Desc:   "Fetches one of a done job's files.",
 		Method: "POST",
 		Path:   "content",
-		Scope:  "llm:read",
+		Read:   true,
 		In:     reflect.TypeOf(llm.ContentInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Music, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -83,7 +83,6 @@ var W = extkit.NewWire(Contract, "llm", func(inner Music, g *extkit.Guard[Music]
 		Desc:   "Lists the music models of every provider in Settings → LLM.",
 		Method: "GET",
 		Path:   "models",
-		Scope:  "llm:read",
 		In:     reflect.TypeOf(llm.ModelsInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Music, a extkit.Auth, req extkit.OpRequest) (any, error) {

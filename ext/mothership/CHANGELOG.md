@@ -16,6 +16,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- instance.watch/v1 calls need the `instance_watch` scope (was `fleet`); edges signing in as superusers with full rights are unaffected.
+
 ## 0.0.1 (2026-12-03)
 
 ### Fixed

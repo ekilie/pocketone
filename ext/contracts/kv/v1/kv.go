@@ -30,27 +30,26 @@ import (
 //
 //contract:id kv/v1
 //contract:kind wire
-//contract:scope kv
 type Store interface {
 	// List returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names
 	// (starting with _) are left out.
 	//
-	//op: GET / scope=kv:read
+	//op: GET /
 	List(ctx context.Context, a extkit.Auth, in ListInput) (Listing, error)
 
 	// Get returns one value. A name with no value is a not_found error; a private name is a private error.
 	//
-	//op: GET get scope=kv:read
+	//op: GET get
 	Get(ctx context.Context, a extkit.Auth, in Key) (Entry, error)
 
 	// Set stores a JSON value under a name, replacing any value it had.
 	//
-	//op: POST set scope=kv
+	//op: POST set
 	Set(ctx context.Context, a extkit.Auth, in SetInput) (Entry, error)
 
 	// Delete removes a value. Deleting a name with no value is not an error.
 	//
-	//op: POST delete scope=kv
+	//op: POST delete
 	Delete(ctx context.Context, a extkit.Auth, in Key) error
 }
 

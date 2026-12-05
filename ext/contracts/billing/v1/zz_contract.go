@@ -35,7 +35,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Starts a purchase of a SKU. Signed in, it's for the caller; signed out, it's pay-first when the app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim lets the browser claim it.",
 		Method: "POST",
 		Path:   "checkout",
-		Scope:  "public",
+		Access: "anyone",
 		In:     reflect.TypeOf(CheckoutInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -51,7 +51,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Serves the checkout page for processors whose checkout must run on a page of the app's.",
 		Method: "GET",
 		Path:   "pay",
-		Scope:  "public",
+		Access: "anyone",
 		In:     reflect.TypeOf(PayInput{}),
 		Out:    extkit.OutRaw,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -67,7 +67,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Links an owner to their processor's customer portal (cards, invoices), for one item or their latest.",
 		Method: "POST",
 		Path:   "portal",
-		Scope:  "public",
+		Access: "anyone",
 		In:     reflect.TypeOf(PortalInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -83,7 +83,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Lists an owner's items: the caller's own, or anyone's for a superuser.",
 		Method: "GET",
 		Path:   "items",
-		Scope:  "public",
+		Access: "anyone",
 		In:     reflect.TypeOf(OwnerRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -99,7 +99,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Sums what an owner's active items grant (instances = 5), with the items each unit comes from.",
 		Method: "GET",
 		Path:   "entitlements",
-		Scope:  "public",
+		Access: "anyone",
 		In:     reflect.TypeOf(OwnerRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -115,7 +115,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Cancels a subscription now or at the end of its paid period.",
 		Method: "POST",
 		Path:   "cancel",
-		Scope:  "public",
+		Access: "anyone",
 		In:     reflect.TypeOf(CancelInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -131,7 +131,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Undoes a cancel scheduled for the end of the period.",
 		Method: "POST",
 		Path:   "resume",
-		Scope:  "public",
+		Access: "anyone",
 		In:     reflect.TypeOf(ItemRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -147,7 +147,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Changes how many units a subscription bills for.",
 		Method: "POST",
 		Path:   "quantity",
-		Scope:  "public",
+		Access: "anyone",
 		In:     reflect.TypeOf(QuantityInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -163,7 +163,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Moves a subscription to another SKU.",
 		Method: "POST",
 		Path:   "plan",
-		Scope:  "public",
+		Access: "anyone",
 		In:     reflect.TypeOf(PlanInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -179,7 +179,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Takes a processor's webhook call (?provider=stripe). Point each processor's webhook here.",
 		Method: "POST",
 		Path:   "webhook",
-		Scope:  "public",
+		Access: "anyone",
 		RawIn:  true,
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -267,7 +267,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Looks up the prices that sell a SKU at each installed processor, so an admin can check the ids.",
 		Method: "POST",
 		Path:   "check",
-		Scope:  "billing:read",
+		Read:   true,
 		In:     reflect.TypeOf(SKURef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -283,7 +283,6 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Lists the installed payment processors: which takes checkouts, whether each is set up, and the webhook URL to give it.",
 		Method: "GET",
 		Path:   "processors",
-		Scope:  "billing:read",
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Processors(ctx, a)

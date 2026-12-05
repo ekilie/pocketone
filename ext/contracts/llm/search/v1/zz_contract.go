@@ -27,7 +27,7 @@ var Contract = extkit.NewContract[Search]("llm.search/v1", extkit.One).JS(extkit
 var jsTypes string
 
 // W is llm.search/v1's wire side: routes at /api/_c/llm.search/v1/<op>, action hooks, MCP tools and the client.
-var W = extkit.NewWire(Contract, "search", func(inner Search, g *extkit.Guard[Search]) Search {
+var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guard[Search]) Search {
 	return &guardSearch{inner, g}
 },
 	extkit.Op[Search]{
@@ -35,7 +35,6 @@ var W = extkit.NewWire(Contract, "search", func(inner Search, g *extkit.Guard[Se
 		Desc:   "Is the app's embedding model and how far embedding has got across every bucket.",
 		Method: "GET",
 		Path:   "status",
-		Scope:  "search:read",
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Status(ctx, a)
@@ -61,7 +60,6 @@ var W = extkit.NewWire(Contract, "search", func(inner Search, g *extkit.Guard[Se
 		Desc:   "Lists the app's buckets with their counts.",
 		Method: "GET",
 		Path:   "buckets",
-		Scope:  "search:read",
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Buckets(ctx, a)
@@ -72,7 +70,6 @@ var W = extkit.NewWire(Contract, "search", func(inner Search, g *extkit.Guard[Se
 		Desc:   "Returns one bucket with its counts.",
 		Method: "GET",
 		Path:   "bucket",
-		Scope:  "search:read",
 		In:     reflect.TypeOf(Ref{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -133,7 +130,6 @@ var W = extkit.NewWire(Contract, "search", func(inner Search, g *extkit.Guard[Se
 		Desc:   "Lists a bucket's sources, by name.",
 		Method: "GET",
 		Path:   "sources",
-		Scope:  "search:read",
 		In:     reflect.TypeOf(BucketRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -202,7 +198,7 @@ var W = extkit.NewWire(Contract, "search", func(inner Search, g *extkit.Guard[Se
 		},
 	},
 	extkit.Op[Search]{
-		Name:   "add_u_r_l",
+		Name:   "add_url",
 		Desc:   "Adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads it in the background; Every keeps it current.",
 		Method: "POST",
 		Path:   "add-url",
@@ -232,11 +228,11 @@ var W = extkit.NewWire(Contract, "search", func(inner Search, g *extkit.Guard[Se
 		},
 	},
 	extkit.Op[Search]{
-		Name:   "detect_u_r_l",
+		Name:   "detect_url",
 		Desc:   "Says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any host, with or without .git), otherwise as a web page.",
 		Method: "POST",
 		Path:   "detect-url",
-		Scope:  "search:read",
+		Read:   true,
 		In:     reflect.TypeOf(URLRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -297,7 +293,6 @@ var W = extkit.NewWire(Contract, "search", func(inner Search, g *extkit.Guard[Se
 		Desc:   "Lists a bucket's documents (or one source's), by source and name.",
 		Method: "GET",
 		Path:   "documents",
-		Scope:  "search:read",
 		In:     reflect.TypeOf(DocumentsInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -313,7 +308,7 @@ var W = extkit.NewWire(Contract, "search", func(inner Search, g *extkit.Guard[Se
 		Desc:   "Returns the chunks that best match a query across the buckets named, best first.",
 		Method: "POST",
 		Path:   "search",
-		Scope:  "search:read",
+		Read:   true,
 		In:     reflect.TypeOf(SearchInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -329,7 +324,7 @@ var W = extkit.NewWire(Contract, "search", func(inner Search, g *extkit.Guard[Se
 		Desc:   "Returns chunks picked at random from the buckets named: material to draw from (\"surprise me\", a topic nobody asked about), not matches. No query, no embedding, so it costs nothing. Like Search without a viewer, it may return any chunk, a followed record's included.",
 		Method: "POST",
 		Path:   "sample",
-		Scope:  "search:read",
+		Read:   true,
 		In:     reflect.TypeOf(SampleInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Search, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -519,15 +514,15 @@ func OnPrune(owner any, fn func(e *extkit.CallEvent, in *PruneInput) error) {
 }
 
 func (d *guardSearch) AddURL(ctx context.Context, a extkit.Auth, in URLInput) (Source, error) {
-	return extkit.Run(d.g, a, "add_u_r_l", &in, func(in *URLInput) (Source, error) {
+	return extkit.Run(d.g, a, "add_url", &in, func(in *URLInput) (Source, error) {
 		return d.inner.AddURL(ctx, a, *in)
 	})
 }
 
-// OnAddURL binds fn to add_u_r_l calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// OnAddURL binds fn to add_url calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
 // to continue; return an error to refuse. in is the call's input; changes reach the provider.
 func OnAddURL(owner any, fn func(e *extkit.CallEvent, in *URLInput) error) {
-	W.On(owner, "add_u_r_l").BindFunc(func(e *extkit.CallEvent) error {
+	W.On(owner, "add_url").BindFunc(func(e *extkit.CallEvent) error {
 		return fn(e, e.Input.(*URLInput))
 	})
 }
@@ -547,15 +542,15 @@ func OnAddFolder(owner any, fn func(e *extkit.CallEvent, in *FolderInput) error)
 }
 
 func (d *guardSearch) DetectURL(ctx context.Context, a extkit.Auth, in URLRef) (URLKind, error) {
-	return extkit.Run(d.g, a, "detect_u_r_l", &in, func(in *URLRef) (URLKind, error) {
+	return extkit.Run(d.g, a, "detect_url", &in, func(in *URLRef) (URLKind, error) {
 		return d.inner.DetectURL(ctx, a, *in)
 	})
 }
 
-// OnDetectURL binds fn to detect_u_r_l calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// OnDetectURL binds fn to detect_url calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
 // to continue; return an error to refuse. in is the call's input; changes reach the provider.
 func OnDetectURL(owner any, fn func(e *extkit.CallEvent, in *URLRef) error) {
-	W.On(owner, "detect_u_r_l").BindFunc(func(e *extkit.CallEvent) error {
+	W.On(owner, "detect_url").BindFunc(func(e *extkit.CallEvent) error {
 		return fn(e, e.Input.(*URLRef))
 	})
 }

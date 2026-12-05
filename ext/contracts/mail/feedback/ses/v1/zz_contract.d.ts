@@ -14,9 +14,9 @@ declare namespace contracts.mail.feedback.ses.v1 {
  * SNS takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint
  * notification (raised as mail.feedback/v1 events). Point an SNS HTTPS subscription here.
  *
- * Runs on every s_n_s call to mail.feedback.ses/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+ * Runs on every sns call to mail.feedback.ses/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.
  *
  * @group PocketOne
  */
-declare function onMailFeedbackSesSNS(handler: (e: contracts.CallEvent<contracts.mail.feedback.ses.v1.ExtkitRawIn>) => void): void;
+declare function onMailFeedbackSesSns(handler: (e: contracts.CallEvent<contracts.mail.feedback.ses.v1.ExtkitRawIn>) => void): void;

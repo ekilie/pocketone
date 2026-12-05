@@ -51,7 +51,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Speech, g *extkit.Guard[Speec
 		Desc:   "Lists a model's voices, when the provider says.",
 		Method: "POST",
 		Path:   "voices",
-		Scope:  "llm:read",
+		Read:   true,
 		In:     reflect.TypeOf(VoicesInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Speech, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -67,7 +67,6 @@ var W = extkit.NewWire(Contract, "llm", func(inner Speech, g *extkit.Guard[Speec
 		Desc:   "Lists the speech models of every provider in Settings → LLM.",
 		Method: "GET",
 		Path:   "models",
-		Scope:  "llm:read",
 		In:     reflect.TypeOf(llm.ModelsInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Speech, a extkit.Auth, req extkit.OpRequest) (any, error) {

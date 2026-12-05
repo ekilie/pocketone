@@ -27,7 +27,7 @@ var Contract = extkit.NewContract[Chats]("llm.chat/v1", extkit.One).JS(extkit.JS
 var jsTypes string
 
 // W is llm.chat/v1's wire side: routes at /api/_c/llm.chat/v1/<op>, action hooks, MCP tools and the client.
-var W = extkit.NewWire(Contract, "chat", func(inner Chats, g *extkit.Guard[Chats]) Chats {
+var W = extkit.NewWire(Contract, "llm_chat", func(inner Chats, g *extkit.Guard[Chats]) Chats {
 	return &guardChats{inner, g}
 },
 	extkit.Op[Chats]{
@@ -80,7 +80,7 @@ var W = extkit.NewWire(Contract, "chat", func(inner Chats, g *extkit.Guard[Chats
 		Desc:   "Returns a chat.",
 		Method: "POST",
 		Path:   "get",
-		Scope:  "chat:read",
+		Read:   true,
 		In:     reflect.TypeOf(Ref{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Chats, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -96,7 +96,7 @@ var W = extkit.NewWire(Contract, "chat", func(inner Chats, g *extkit.Guard[Chats
 		Desc:   "Returns a chat's messages, oldest first: the last Limit before the message Before (all when 0 and \"\").",
 		Method: "POST",
 		Path:   "history",
-		Scope:  "chat:read",
+		Read:   true,
 		In:     reflect.TypeOf(HistoryInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Chats, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -127,7 +127,7 @@ var W = extkit.NewWire(Contract, "chat", func(inner Chats, g *extkit.Guard[Chats
 		Desc:   "Returns chats, most recently updated first; Meta keeps those whose meta has each of its top-level keys with that value.",
 		Method: "POST",
 		Path:   "list",
-		Scope:  "chat:read",
+		Read:   true,
 		In:     reflect.TypeOf(ListInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Chats, a extkit.Auth, req extkit.OpRequest) (any, error) {

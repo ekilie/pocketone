@@ -27,15 +27,15 @@ var Contract = extkit.NewContract[Receiver]("mail.feedback.ses/v1", extkit.One).
 var jsTypes string
 
 // W is mail.feedback.ses/v1's wire side: routes at /api/_c/mail.feedback.ses/v1/<op>, action hooks, MCP tools and the client.
-var W = extkit.NewWire(Contract, "public", func(inner Receiver, g *extkit.Guard[Receiver]) Receiver {
+var W = extkit.NewWire(Contract, "mail_feedback_ses", func(inner Receiver, g *extkit.Guard[Receiver]) Receiver {
 	return &guardReceiver{inner, g}
 },
 	extkit.Op[Receiver]{
-		Name:   "s_n_s",
+		Name:   "sns",
 		Desc:   "Takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint notification (raised as mail.feedback/v1 events). Point an SNS HTTPS subscription here.",
 		Method: "POST",
 		Path:   "sns",
-		Scope:  "public",
+		Access: "anyone",
 		RawIn:  true,
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Receiver, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -52,15 +52,15 @@ type guardReceiver struct {
 }
 
 func (d *guardReceiver) SNS(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Ack, error) {
-	return extkit.Run(d.g, a, "s_n_s", &in, func(in *extkit.RawIn) (Ack, error) {
+	return extkit.Run(d.g, a, "sns", &in, func(in *extkit.RawIn) (Ack, error) {
 		return d.inner.SNS(ctx, a, *in)
 	})
 }
 
-// OnSNS binds fn to s_n_s calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// OnSNS binds fn to sns calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
 // to continue; return an error to refuse. in is the call's input; changes reach the provider.
 func OnSNS(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error) {
-	W.On(owner, "s_n_s").BindFunc(func(e *extkit.CallEvent) error {
+	W.On(owner, "sns").BindFunc(func(e *extkit.CallEvent) error {
 		return fn(e, e.Input.(*extkit.RawIn))
 	})
 }

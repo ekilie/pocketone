@@ -53,26 +53,45 @@ func TestBadContracts(t *testing.T) {
 		"no id": `type X interface{ A(ctx context.Context) error }`,
 		"<name>/v<N>": `//contract:id deploy
 type X interface{ A(ctx context.Context) error }`,
-		"wire contracts name the token scope": `//contract:id x/v1
+		"contract:scope is gone": `//contract:id x/v1
+//contract:scope x
 //contract:kind wire
 type X interface{
 	// A does a.
 	A(ctx context.Context, a extkit.Auth) error
 }`,
+		"scope= is gone": `//contract:id x/v1
+//contract:kind wire
+type X interface{
+	// A does a.
+	//op: GET a scope=x:read
+	A(ctx context.Context, a extkit.Auth) error
+}`,
+		"access \"admin\"": `//contract:id x/v1
+//contract:kind wire
+type X interface{
+	// A does a.
+	//op: GET a access=admin
+	A(ctx context.Context, a extkit.Auth) error
+}`,
+		"read halves come from the method": `//contract:id x/v1
+//contract:kind wire
+type X interface{
+	// A does a.
+	//op: GET a perm=a:read
+	A(ctx context.Context, a extkit.Auth) error
+}`,
 		"parameter 2 must be extkit.Auth": `//contract:id x/v1
 //contract:kind wire
-//contract:scope x
 type X interface{
 	// A does a.
 	A(ctx context.Context, in string) error
 }`,
 		"the comment is the MCP tool's description": `//contract:id x/v1
 //contract:kind wire
-//contract:scope x
 type X interface{ A(ctx context.Context, a extkit.Auth) error }`,
 		"wire contracts are one": `//contract:id x/v1
 //contract:kind wire
-//contract:scope x
 //contract:cardinality many
 type X interface{
 	// A does a.

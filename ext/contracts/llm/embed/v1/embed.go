@@ -16,7 +16,7 @@ import (
 //
 //contract:id llm.embed/v1
 //contract:kind wire
-//contract:scope llm
+//contract:perm llm
 //contract:js hooks
 type Embed interface {
 	// Embed returns one vector per input text, in order.
@@ -25,7 +25,7 @@ type Embed interface {
 	Embed(ctx context.Context, a extkit.Auth, in EmbedInput) (Result, error)
 	// Models lists the embedding models of every provider in Settings → LLM.
 	//
-	//op: GET models scope=llm:read
+	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
 }
 

@@ -52,7 +52,7 @@ plus remote/v1's whoami (`/api/_c/remote/v1`); anywhere else it gets `403`. Exte
 |---|---|---|---|
 | `deploy` | [Deploy](../deploy/README.md) | Deploy code (hooks, migrations, pages, public files, packages), read files and logs | superusers |
 | `deploy:read` | [Deploy](../deploy/README.md) | Read deployed files and stream logs | superusers |
-| `<name>`, `<name>:read` | each [contract](../contracts/README.md) the app provides | That contract's operations under `/api/_c/<id>/`: `remote` and `remote:read`, `restore` and `restore:read`, `settings` and `settings:read`, `bulkmail:read`, `cache`, ... | per contract |
+| `<name>`, `<name>:read` | each [contract](../contracts/README.md) the app provides | That contract's operations under `/api/_c/<id>/`, named for the contract (`remote`, `restore`, `settings`, `mail_suppression`, `cache_clear`, ...); `<name>` covers its reads too, `<name>:read` only the reads ([Access and scopes](../contracts/ADDING.md#access-and-scopes)) | per contract |
 
 Contract scopes are registered when the app serves, so **Settings → API tokens** on the running app lists every
 scope. The `pocketone token` command works offline and doesn't see them: `token scopes` lists only `deploy` and

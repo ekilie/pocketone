@@ -27,19 +27,19 @@ $llm.chat.list({ meta: { user: ctx.auth.id } })
 $llm.chat.forget({ meta: { user: deletedUserId } })
 ```
 
-Over HTTP (a superuser, or a token with the `chat` scope):
+Over HTTP (a superuser, or a token with the `llm_chat` scope):
 
 | Operation | HTTP (`POST`) | Body | Token scope |
 |---|---|---|---|
-| New | `/api/_c/llm.chat/v1/new` | `{"title": "", "meta": {}}` | `chat` |
-| Send | `/api/_c/llm.chat/v1/send` | `{"id": "...", "text": "...", "model": "vultr/glm-5.2", "system": "", "window": 12, "summarizeEvery": 6, "context": ""}` | `chat` |
-| Send, streamed | `/api/_c/llm.chat/v1/send-stream` | as Send; server-sent events of llm.text/v1 chunks | `chat` |
-| Get | `/api/_c/llm.chat/v1/get` | `{"id": "..."}` | `chat:read` |
-| History | `/api/_c/llm.chat/v1/history` | `{"id": "...", "limit": 0, "before": ""}` | `chat:read` |
-| Update | `/api/_c/llm.chat/v1/update` | `{"id": "...", "title": "...", "meta": {}}` | `chat` |
-| List | `/api/_c/llm.chat/v1/list` | `{"meta": {"user": "..."}, "limit": 50, "offset": 0}` | `chat:read` |
-| Forget | `/api/_c/llm.chat/v1/forget` | `{"id": "..."}` | `chat` |
-| Forget by meta | `/api/_c/llm.chat/v1/forget-where` | `{"meta": {"user": "..."}}` | `chat` |
+| New | `/api/_c/llm.chat/v1/new` | `{"title": "", "meta": {}}` | `llm_chat` |
+| Send | `/api/_c/llm.chat/v1/send` | `{"id": "...", "text": "...", "model": "vultr/glm-5.2", "system": "", "window": 12, "summarizeEvery": 6, "context": ""}` | `llm_chat` |
+| Send, streamed | `/api/_c/llm.chat/v1/send-stream` | as Send; server-sent events of llm.text/v1 chunks | `llm_chat` |
+| Get | `/api/_c/llm.chat/v1/get` | `{"id": "..."}` | `llm_chat:read` |
+| History | `/api/_c/llm.chat/v1/history` | `{"id": "...", "limit": 0, "before": ""}` | `llm_chat:read` |
+| Update | `/api/_c/llm.chat/v1/update` | `{"id": "...", "title": "...", "meta": {}}` | `llm_chat` |
+| List | `/api/_c/llm.chat/v1/list` | `{"meta": {"user": "..."}, "limit": 50, "offset": 0}` | `llm_chat:read` |
+| Forget | `/api/_c/llm.chat/v1/forget` | `{"id": "..."}` | `llm_chat` |
+| Forget by meta | `/api/_c/llm.chat/v1/forget-where` | `{"meta": {"user": "..."}}` | `llm_chat` |
 
 `send` needs `model` and answers `{"answer": <llm.text/v1's result>, "summarized": bool}`; it also takes `reasoning`,
 `schema`, `maxTokens` and `temperature`. A chat is `{id, title, summary, meta, messages, created, updated}`. `meta`

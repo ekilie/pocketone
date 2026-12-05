@@ -27,7 +27,7 @@ var Contract = extkit.NewContract[List]("mail.suppression/v1", extkit.One).JS(ex
 var jsTypes string
 
 // W is mail.suppression/v1's wire side: routes at /api/_c/mail.suppression/v1/<op>, action hooks, MCP tools and the client.
-var W = extkit.NewWire(Contract, "suppression", func(inner List, g *extkit.Guard[List]) List {
+var W = extkit.NewWire(Contract, "mail_suppression", func(inner List, g *extkit.Guard[List]) List {
 	return &guardList{inner, g}
 },
 	extkit.Op[List]{
@@ -35,7 +35,6 @@ var W = extkit.NewWire(Contract, "suppression", func(inner List, g *extkit.Guard
 		Desc:   "Says whether an address is suppressed, and why.",
 		Method: "GET",
 		Path:   "check",
-		Scope:  "suppression:read",
 		In:     reflect.TypeOf(Address{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -81,7 +80,7 @@ var W = extkit.NewWire(Contract, "suppression", func(inner List, g *extkit.Guard
 		Desc:   "Is the page an unsubscribe link opens (?t=<signed token>). It never unsubscribes by itself: link scanners open every URL in a message.",
 		Method: "GET",
 		Path:   "unsubscribe",
-		Scope:  "public",
+		Access: "anyone",
 		In:     reflect.TypeOf(Link{}),
 		Out:    extkit.OutRaw,
 		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -97,7 +96,7 @@ var W = extkit.NewWire(Contract, "suppression", func(inner List, g *extkit.Guard
 		Desc:   "Confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click).",
 		Method: "POST",
 		Path:   "unsubscribe",
-		Scope:  "public",
+		Access: "anyone",
 		RawIn:  true,
 		Out:    extkit.OutRaw,
 		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {

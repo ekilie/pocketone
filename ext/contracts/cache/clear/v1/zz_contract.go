@@ -21,7 +21,7 @@ var (
 var Contract = extkit.NewContract[Clearer]("cache.clear/v1", extkit.One)
 
 // W is cache.clear/v1's wire side: routes at /api/_c/cache.clear/v1/<op>, action hooks, MCP tools and the client.
-var W = extkit.NewWire(Contract, "cache", func(inner Clearer, g *extkit.Guard[Clearer]) Clearer {
+var W = extkit.NewWire(Contract, "cache_clear", func(inner Clearer, g *extkit.Guard[Clearer]) Clearer {
 	return &guardClearer{inner, g}
 },
 	extkit.Op[Clearer]{
@@ -29,7 +29,6 @@ var W = extkit.NewWire(Contract, "cache", func(inner Clearer, g *extkit.Guard[Cl
 		Desc:   "Empties one of the app's cache buckets, or every bucket it has.",
 		Method: "POST",
 		Path:   "",
-		Scope:  "cache",
 		In:     reflect.TypeOf(ClearInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Clearer, a extkit.Auth, req extkit.OpRequest) (any, error) {

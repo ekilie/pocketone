@@ -17,11 +17,10 @@ import (
 //
 //contract:id cache.clear/v1
 //contract:kind wire
-//contract:scope cache
 type Clearer interface {
 	// Clear empties one of the app's cache buckets, or every bucket it has.
 	//
-	//op: POST / scope=cache
+	//op: POST /
 	Clear(ctx context.Context, a extkit.Auth, in ClearInput) (ClearResult, error)
 }
 

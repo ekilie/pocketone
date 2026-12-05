@@ -35,7 +35,7 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 		Desc:   "Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses.",
 		Method: "POST",
 		Path:   "count",
-		Scope:  "bulkmail:read",
+		Read:   true,
 		In:     reflect.TypeOf(CountInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -111,7 +111,7 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 		Desc:   "Renders a campaign's message for one recipient (the first in its audience when Email is empty).",
 		Method: "POST",
 		Path:   "preview",
-		Scope:  "bulkmail:read",
+		Read:   true,
 		In:     reflect.TypeOf(PreviewInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {

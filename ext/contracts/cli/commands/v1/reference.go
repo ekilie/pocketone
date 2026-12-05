@@ -10,6 +10,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	mcpv1 "pocketone.dev/ext/contracts/mcp/v1"
 	"pocketone.dev/ext/extkit"
 )
 
@@ -72,9 +73,10 @@ type OpRef struct {
 	Name     string     `json:"name"`
 	Desc     string     `json:"desc,omitempty"`
 	Method   string     `json:"method"`
-	REST     string     `json:"rest"` // METHOD's path: /api/_c/<id>/<path>
-	Scope    string     `json:"scope"`
-	Out      string     `json:"out"` // json, stream or raw
+	REST     string     `json:"rest"`            // METHOD's path: /api/_c/<id>/<path>
+	Access   string     `json:"access"`          // superuser, signed-in or anyone
+	Scope    string     `json:"scope,omitempty"` // the token scope; a readOnly op also takes scope + ":read"
+	Out      string     `json:"out"`             // json, stream or raw
 	RawIn    bool       `json:"rawIn,omitempty"`
 	Command  string     `json:"command,omitempty"` // the pocketone command; "" for raw public operations
 	Tool     string     `json:"tool,omitempty"`    // the MCP tool; "" for uploads and downloads
@@ -114,16 +116,16 @@ func BuildReference(app core.App, root *cobra.Command) Reference {
 	for _, api := range extkit.APIs(app) {
 		cr := ContractRef{ID: string(api.ID), Prefix: api.Prefix, Routed: api.Routed, Provider: api.Provider, Provided: api.Provided}
 		for _, op := range api.Ops {
-			or := OpRef{Name: op.Name, Desc: op.Desc, Method: op.Method, REST: api.Prefix, Scope: op.Scope,
-				Out: outName(op.Out), RawIn: op.RawIn, ReadOnly: op.Method == "GET"}
+			or := OpRef{Name: op.Name, Desc: op.Desc, Method: op.Method, REST: api.Prefix, Access: op.Access, Scope: op.Scope,
+				Out: outName(op.Out), RawIn: op.RawIn, ReadOnly: op.Read}
 			if op.Path != "" {
 				or.REST += "/" + op.Path
 			}
-			if !(op.Scope == extkit.ScopePublic && (op.RawIn || op.Out == extkit.OutRaw)) {
+			if !(op.Access == extkit.AccessAnyone && (op.RawIn || op.Out == extkit.OutRaw)) {
 				or.Command = PathOf(api.ID, op.Name)
 			}
 			if op.HasTool() {
-				or.Tool = extkit.ToolName(api.ID, op.Name)
+				or.Tool = mcpv1.ToolName(api.ID, op.Name)
 			}
 			for _, f := range inputFields(op.In) {
 				or.Input = append(or.Input, FieldRef{Name: f.json, Flag: f.flag, Type: f.kind.String()})

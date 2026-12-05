@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"sort"
+	"strings"
 	"sync"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
@@ -96,8 +97,11 @@ type Tool struct {
 	InputSchema map[string]any
 	ReadOnly    bool
 	Destructive bool
-	// Scope is the token scope a connection limited to scopes needs to see and call it ("" for any).
+	// Scope is the token scope a connection limited to scopes needs to see and call it ("" for any). A ReadOnly tool
+	// also passes with its read half (Scope + ":read").
 	Scope string
+	// Contract is the contract whose operation it calls ("" for a tool an extension added).
+	Contract extkit.ContractID
 	// SuperuserOnly hides it from other callers in tools/list (presentation: Call still decides).
 	SuperuserOnly bool
 	// Roles, when not empty, hides it in tools/list from callers who hold none of these roles (presentation: Call
@@ -144,13 +148,26 @@ func Instructions(app core.App) []string {
 	return append([]string(nil), r.instructions...)
 }
 
+// ToolName is the MCP tool of operation op of contract id: the contract's name with dots and dashes as "_", then the
+// op, without repeating a last word the name already ends with (mail.suppression/v1's check is
+// mail_suppression_check, cache.clear/v1's clear is cache_clear). Naming is MCP's business, not the contract's.
+func ToolName(id extkit.ContractID, op string) string {
+	base := strings.NewReplacer(".", "_", "-", "_").Replace(strings.SplitN(string(id), "/", 2)[0])
+	op = strings.ReplaceAll(op, "-", "_")
+	if base == op || strings.HasSuffix(base, "_"+op) {
+		return base
+	}
+	return base + "_" + op
+}
+
 // Tools are the tools every provider serves on app, by name: every provided wire contract's operations, then the
 // ones extensions added (which win on a name clash).
 func Tools(app core.App) []Tool {
 	byName := map[string]Tool{}
 	for _, t := range extkit.ProvidedTools(app) {
-		byName[t.Name] = Tool{Name: t.Name, Description: t.Description, InputSchema: t.InputSchema, ReadOnly: t.ReadOnly,
-			Scope: t.Scope, SuperuserOnly: t.Scope != extkit.ScopePublic, Call: t.Call} // contract operations other than public ones need a superuser
+		name := ToolName(t.Contract, t.Op)
+		byName[name] = Tool{Name: name, Description: t.Description, InputSchema: t.InputSchema, ReadOnly: t.ReadOnly,
+			Scope: t.Scope, Contract: t.Contract, SuperuserOnly: t.Access == extkit.AccessSuperuser, Call: t.Call}
 	}
 	r := registryOf(app)
 	r.mu.Lock()

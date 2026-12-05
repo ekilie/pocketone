@@ -16,7 +16,7 @@ import (
 //
 //contract:id llm.image/v1
 //contract:kind wire
-//contract:scope llm
+//contract:perm llm
 //contract:js hooks
 type Image interface {
 	// Generate makes pictures from a prompt, and from the reference pictures it's given.
@@ -25,7 +25,7 @@ type Image interface {
 	Generate(ctx context.Context, a extkit.Auth, in GenerateInput) (Result, error)
 	// Models lists the image models of every provider in Settings → LLM.
 	//
-	//op: GET models scope=llm:read
+	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
 }
 

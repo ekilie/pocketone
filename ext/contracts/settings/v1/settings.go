@@ -22,29 +22,28 @@ import (
 //
 //contract:id settings/v1
 //contract:kind wire
-//contract:scope settings
 //contract:host
 //contract:js hooks
 type Settings interface {
 	// List names the extensions whose settings this app's admins can change.
 	//
-	//op: GET / scope=settings:read
+	//op: GET /
 	List(ctx context.Context, a extkit.Auth) (List, error)
 
 	// Get returns one extension's settings. Secrets come back empty, with a flag saying they're set.
 	//
-	//op: GET get scope=settings:read
+	//op: GET get
 	Get(ctx context.Context, a extkit.Auth, in Ref) (Values, error)
 
 	// Save replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a
 	// host sets are read-only here.
 	//
-	//op: POST save scope=settings
+	//op: POST save
 	Save(ctx context.Context, a extkit.Auth, in Change) (Values, error)
 
 	// Test checks one extension's settings without saving them (a test write to a bucket, a test message).
 	//
-	//op: POST test scope=settings
+	//op: POST test
 	Test(ctx context.Context, a extkit.Auth, in Change) (TestResult, error)
 }
 

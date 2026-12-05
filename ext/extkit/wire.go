@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -25,11 +26,15 @@ import (
 // ContractPrefix is where wire contracts are served: /api/_c/<id>/<path>.
 const ContractPrefix = "/api/_c/"
 
-// Scopes with a special meaning in an operation's scope.
+// Who may call an operation at all (its Access). The token scope it needs comes on top, except for AccessAnyone.
 const (
-	ScopePublic = "public" // no credential needed
-	ScopeAny    = "any"    // any valid credential, whatever its scopes
+	AccessSuperuser = "superuser" // the default: a superuser, or a token a superuser owns
+	AccessSignedIn  = "signed-in" // any credential: an auth record, a token, a superuser
+	AccessAnyone    = "anyone"    // no credential needed, no scope checked
 )
+
+// ReadSuffix ends the read-only half of a scope: "kv:read" may call kv's read operations, "kv" all of them.
+const ReadSuffix = ":read"
 
 // Auth is who a contract call acts as, however it arrived.
 type Auth struct {
@@ -62,7 +67,7 @@ func (a Auth) Has(scope string) bool {
 	if a.Kind == "" {
 		return false
 	}
-	if a.Scopes == nil || scope == "" || scope == ScopeAny {
+	if a.Scopes == nil || scope == "" {
 		return true
 	}
 	for _, s := range a.Scopes {
@@ -71,6 +76,12 @@ func (a Auth) Has(scope string) bool {
 		}
 	}
 	return false
+}
+
+// Can reports whether a may call an operation needing scope: a read operation also passes with scope's read-only
+// half (scope + ReadSuffix), a write operation only with scope itself.
+func (a Auth) Can(scope string, read bool) bool {
+	return a.Has(scope) || (read && a.Kind != "" && a.Has(scope+ReadSuffix))
 }
 
 // Error is a contract's typed error. Each surface maps it: HTTP status, MCP tool error, CLI message.
@@ -152,7 +163,9 @@ type Op[T any] struct {
 	Desc   string
 	Method string       // default POST
 	Path   string       // under the contract's prefix; "" is the prefix itself
-	Scope  string       // the token scope it needs ("" = the wire's; ScopePublic, ScopeAny)
+	Access string       // who may call it: AccessSuperuser (""), AccessSignedIn or AccessAnyone
+	Perm   string       // its permission group: the scope is "<namespace>:<Perm>" ("": the namespace itself)
+	Read   bool         // it only reads, though not a GET; a GET always reads
 	RawIn  bool         // the input is the request body (RawIn)
 	In     reflect.Type // the input's type (nil: none, or RawIn), for clients that build it (the CLI's flags)
 	Out    OutKind
@@ -168,9 +181,9 @@ func (op *Op[T]) method() string {
 
 // Wire is a contract with an HTTP API, action hooks, MCP tools and a client, all from one list of ops.
 type Wire[T any] struct {
-	C     *Contract[T]
-	Scope string // the default token scope of its operations
-	Ops   []Op[T]
+	C   *Contract[T]
+	NS  string // the namespace of its token scopes: the contract id's name ("mail_suppression"), or one contracts share
+	Ops []Op[T]
 
 	mu    sync.Mutex
 	hooks map[any]map[string]*hook.Hook[*CallEvent] // owner (core.App or host *Scope) → op → hook
@@ -186,11 +199,11 @@ type CallEvent struct {
 }
 
 // NewWire declares a wire contract. guarded builds the outermost layer: a T whose methods call [Run].
-func NewWire[T any](c *Contract[T], scope string, guarded func(inner T, g *Guard[T]) T, ops ...Op[T]) *Wire[T] {
+func NewWire[T any](c *Contract[T], ns string, guarded func(inner T, g *Guard[T]) T, ops ...Op[T]) *Wire[T] {
 	if c.card != One {
 		panic("extkit: wire contracts are One")
 	}
-	w := &Wire[T]{C: c, Scope: scope, Ops: ops, hooks: map[any]map[string]*hook.Hook[*CallEvent]{}}
+	w := &Wire[T]{C: c, NS: ns, Ops: ops, hooks: map[any]map[string]*hook.Hook[*CallEvent]{}}
 	c.guard = func(owner any, inner T) T { return guarded(inner, &Guard[T]{w: w, owner: owner}) }
 	wiresMu.Lock()
 	wires = append(wires, w)
@@ -212,12 +225,22 @@ func (w *Wire[T]) op(name string) *Op[T] {
 	return nil
 }
 
+// scopeOf is the token scope op needs: the namespace, or "<namespace>:<perm>".
 func (w *Wire[T]) scopeOf(op *Op[T]) string {
-	if op != nil && op.Scope != "" {
-		return op.Scope
+	if op != nil && op.Perm != "" {
+		return w.NS + ":" + op.Perm
 	}
-	return w.Scope
+	return w.NS
 }
+
+func (op *Op[T]) access() string {
+	if op.Access == "" {
+		return AccessSuperuser
+	}
+	return op.Access
+}
+
+func (op *Op[T]) reads() bool { return op.Read || op.method() == http.MethodGet }
 
 // On returns the action hook of op for owner (an app, or a host scope for calls the host answers).
 func (w *Wire[T]) On(owner any, op string) *hook.Hook[*CallEvent] {
@@ -319,24 +342,18 @@ func APIs(app core.App) []APIInfo {
 	return out
 }
 
-// ToolName is the MCP tool of operation op of contract id: the id's name with dots as underscores, then the op
-// (deploy/v1's check is deploy_check, mail.suppression/v1's check is mail_suppression_check).
-func ToolName(id ContractID, op string) string {
-	return strings.ReplaceAll(strings.SplitN(string(id), "/", 2)[0], ".", "_") + "_" + op
-}
-
 // HasTool says whether an operation gets an MCP tool: uploads and downloads don't.
 func (op OpInfo) HasTool() bool { return !op.RawIn && op.Out != OutRaw }
 
 func (w *Wire[T]) info() WireInfo {
 	wi := WireInfo{ID: w.C.id, Ops: make([]OpInfo, len(w.Ops))}
-	for i, op := range w.Ops {
-		scope := op.Scope
-		if scope == "" {
-			scope = w.Scope
+	for i := range w.Ops {
+		op := &w.Ops[i]
+		wi.Ops[i] = OpInfo{Name: op.Name, Desc: op.Desc, Method: op.method(), Path: op.Path, Access: op.access(),
+			Read: op.reads(), RawIn: op.RawIn, In: op.In, Out: op.Out}
+		if op.access() != AccessAnyone {
+			wi.Ops[i].Scope = w.scopeOf(op)
 		}
-		wi.Ops[i] = OpInfo{Name: op.Name, Desc: op.Desc, Method: op.method(), Path: op.Path, Scope: scope,
-			RawIn: op.RawIn, In: op.In, Out: op.Out}
 	}
 	return wi
 }
@@ -353,7 +370,9 @@ type OpInfo struct {
 	Desc   string
 	Method string
 	Path   string
-	Scope  string // the token scope it needs (ScopePublic: anyone)
+	Access string // AccessSuperuser, AccessSignedIn or AccessAnyone
+	Scope  string // the token scope it needs ("" for AccessAnyone); a Read op also takes Scope + ReadSuffix
+	Read   bool
 	RawIn  bool
 	In     reflect.Type // nil: no input (or RawIn)
 	Out    OutKind
@@ -400,7 +419,7 @@ func ProvidedScopes(app core.App) []WireScope {
 	return out
 }
 
-// WireScopes lists the token scopes of every wire contract linked into the binary (not ScopePublic or ScopeAny), so
+// WireScopes lists the token scopes of every wire contract linked into the binary, so
 // a token service (ext/api-tokens) can offer and enforce them.
 func WireScopes() []WireScope {
 	wiresMu.Lock()
@@ -429,23 +448,27 @@ func WireScopes() []WireScope {
 func (w *Wire[T]) scopes() []WireScope {
 	byName := map[string]*WireScope{}
 	var order []string
-	for i := range w.Ops {
-		op := &w.Ops[i]
-		name := w.scopeOf(op)
-		if name == "" || name == ScopePublic || name == ScopeAny {
-			continue
-		}
-		s := byName[name]
-		if s == nil {
-			s = &WireScope{Name: name}
-			byName[name] = s
+	add := func(name, desc, path string) {
+		sc := byName[name]
+		if sc == nil {
+			sc = &WireScope{Name: name, Description: desc}
+			byName[name] = sc
 			order = append(order, name)
 		}
-		s.Paths = append(s.Paths, opPath(w.C.id, op.Path))
-		if s.Description == "" {
-			s.Description = string(w.C.id) + ":"
+		if !slices.Contains(sc.Paths, path) {
+			sc.Paths = append(sc.Paths, path)
 		}
-		s.Description += " " + op.Name
+	}
+	for i := range w.Ops {
+		op := &w.Ops[i]
+		if op.access() == AccessAnyone {
+			continue
+		}
+		name, path := w.scopeOf(op), opPath(w.C.id, op.Path)
+		add(name, "Use "+string(w.C.id)+" ("+name+")", path) // the write half covers its reads too
+		if op.reads() {
+			add(name+ReadSuffix, "Read "+string(w.C.id)+" ("+name+", read only)", path)
+		}
 	}
 	out := make([]WireScope, 0, len(order))
 	for _, n := range order {
@@ -621,15 +644,18 @@ type Guard[T any] struct {
 // Run is the outermost layer of every call: scope check, then the op's action hooks, then call (the next layer).
 func Run[T, In, Out any](g *Guard[T], a Auth, op string, in *In, call func(*In) (Out, error)) (Out, error) {
 	var out Out
-	scope := g.w.scopeOf(g.w.op(op))
-	if scope != ScopePublic {
+	o := g.w.op(op)
+	if o == nil {
+		return out, &Error{Code: "unknown_op", Message: string(g.w.C.id) + " has no operation " + op, Status: http.StatusNotFound}
+	}
+	if acc := o.access(); acc != AccessAnyone {
 		if a.Kind == "" {
 			return out, ErrUnauthorized
 		}
-		if !a.Superuser() {
+		if acc == AccessSuperuser && !a.Superuser() {
 			return out, ErrNotSuperuser
 		}
-		if !a.Has(scope) {
+		if !a.Can(g.w.scopeOf(o), o.reads()) {
 			return out, ErrForbidden
 		}
 	}
@@ -1065,15 +1091,17 @@ func (c *Caller) CallStreamMethod(ctx context.Context, method, path string, in a
 
 // Tool is one MCP tool of a wire contract.
 type Tool struct {
-	Name, Description string
-	Contract          ContractID     // the contract it calls
-	Scope             string         // the token scope it needs (a token limited to other scopes doesn't see it)
-	ReadOnly          bool           // a GET: it only reads
-	InputSchema       map[string]any // JSON Schema of its arguments, from the operation's input type
-	Call              func(ctx context.Context, a Auth, args json.RawMessage) (any, error)
+	Contract    ContractID // the contract it calls
+	Op          string     // the operation's name; an MCP server names the tool from both (mcp/v1's ToolName)
+	Description string
+	Access      string         // AccessSuperuser, AccessSignedIn or AccessAnyone
+	Scope       string         // the token scope it needs ("" for AccessAnyone); ReadOnly tools also take its read half
+	ReadOnly    bool           // it only reads
+	InputSchema map[string]any // JSON Schema of its arguments, from the operation's input type
+	Call        func(ctx context.Context, a Auth, args json.RawMessage) (any, error)
 }
 
-// Tools are the contract's MCP tools on app: <name>_<op>, e.g. deploy_check, remote_status. Uploads and downloads have
+// Tools are the contract's operations as MCP tools on app (mcp/v1 names them). Uploads and downloads have
 // no tool; a stream's tool returns its initial entries, and a pushed stream's (Run) everything it pushes until it ends.
 func (w *Wire[T]) Tools(app core.App) []Tool {
 	out := make([]Tool, 0, len(w.Ops))
@@ -1082,16 +1110,17 @@ func (w *Wire[T]) Tools(app core.App) []Tool {
 		if op.RawIn || op.Out == OutRaw {
 			continue
 		}
-		scope := op.Scope
-		if scope == "" {
-			scope = w.Scope
+		scope := ""
+		if op.access() != AccessAnyone {
+			scope = w.scopeOf(&op)
 		}
 		out = append(out, Tool{
-			Name:        ToolName(w.C.id, op.Name),
-			Description: op.Desc,
 			Contract:    w.C.id,
+			Op:          op.Name,
+			Description: op.Desc,
+			Access:      op.access(),
 			Scope:       scope,
-			ReadOnly:    op.method() == http.MethodGet,
+			ReadOnly:    op.reads(),
 			InputSchema: SchemaOf(op.In),
 			Call: func(ctx context.Context, a Auth, args json.RawMessage) (any, error) {
 				impl, ok := w.C.Of(app)

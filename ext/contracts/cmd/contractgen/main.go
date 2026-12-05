@@ -8,7 +8,6 @@
 //	//
 //	//contract:id deploy/v1
 //	//contract:kind wire
-//	//contract:scope deploy
 //	//contract:host
 //	//contract:js hooks
 //	type Deployer interface {
@@ -22,9 +21,14 @@
 //	contract:kind wire|service        wire: an HTTP API at /api/_c/<id>/, action hooks, MCP tools, a client (default service)
 //	contract:cardinality one|many|keyed   default one; wire contracts are always one
 //	contract:key <Method>             keyed: the method returning each value's key (not an operation)
-//	contract:scope <scope>            wire: the token scope every call needs
+//	contract:perm <namespace>         wire: the namespace of its token scopes (default: the id's name, dots and dashes
+//	                                  as "_": mail.suppression/v1 is mail_suppression); name one to share it on purpose
 //	contract:host                     a multisite host may provide it for its instances
 //	contract:js closed|hooks|open     what an app's pb_hooks may do with it (default closed)
+//
+// A wire method's //op: line is `METHOD [path] [access=superuser|signed-in|anyone] [perm=<group>] [read]`. access says
+// who may call it (default superuser); its token scope is the namespace, or "<namespace>:<group>" with perm; read marks
+// a POST that only reads (a GET always does), so the scope's ":read" half also passes.
 //
 // Methods take ctx first; a wire contract's take extkit.Auth second; then at most one input value. They return error,
 // or one value and error. The generated files are zz_contract.go and, for a contract pb_hooks can touch (contract:js
@@ -60,7 +64,9 @@ type method struct {
 	// wire operations
 	HTTPMethod string // GET, POST, PUT, DELETE
 	Path       string // under the contract's prefix ("" = the prefix)
-	Scope      string // "" = the contract's
+	Access     string // "" (superuser), "signed-in" or "anyone"
+	Perm       string // "" = the namespace itself
+	Read       bool   // a POST that only reads
 	RawIn      bool   // In is extkit.RawIn: the request body
 	QueryIn    bool   // In comes from query parameters (GET, DELETE)
 	OutKind    string // OutJSON, OutRaw, OutStream
@@ -73,7 +79,7 @@ type contract struct {
 	Wire        bool
 	Cardinality string // One, Many, Keyed
 	Key         string
-	Scope       string
+	NS          string // wire: the namespace of its token scopes
 	Host        bool
 	JS          string // JSClosed, JSHooks, JSOpen
 	Methods     []method
@@ -218,7 +224,7 @@ func directives(doc *ast.CommentGroup) map[string]string {
 }
 
 func build(pkg, iface string, d map[string]string, it *ast.InterfaceType) (*contract, error) {
-	c := &contract{Package: pkg, Iface: iface, ID: d["id"], Scope: d["scope"], Host: d["host"] == "true", Key: d["key"]}
+	c := &contract{Package: pkg, Iface: iface, ID: d["id"], NS: d["perm"], Host: d["host"] == "true", Key: d["key"]}
 	if !strings.Contains(c.ID, "/v") {
 		return nil, fmt.Errorf("contract:id %q must be <name>/v<N>", c.ID)
 	}
@@ -256,11 +262,14 @@ func build(pkg, iface string, d map[string]string, it *ast.InterfaceType) (*cont
 		if c.Cardinality != "One" {
 			return nil, fmt.Errorf("wire contracts are one: there'd be no single provider to answer")
 		}
-		if c.Scope == "" {
-			return nil, fmt.Errorf("wire contracts name the token scope their calls need: //contract:scope <name>")
+		if d["scope"] != "" {
+			return nil, fmt.Errorf("contract:scope is gone: ops say access= and perm=; the namespace is the id's name or //contract:perm")
 		}
-		if !validScope(c.Scope) {
-			return nil, fmt.Errorf("contract:scope %q: API token scopes are lower-case letters, digits, \":\" and \"_\" (no dots)", c.Scope)
+		if c.NS == "" {
+			c.NS = strings.NewReplacer(".", "_", "-", "_").Replace(strings.SplitN(c.ID, "/", 2)[0])
+		}
+		if !validScope(c.NS) {
+			return nil, fmt.Errorf("contract:perm %q: API token scopes are lower-case letters, digits, \":\" and \"_\" (no dots)", c.NS)
 		}
 	} else if c.Host {
 		return nil, fmt.Errorf("only wire contracts can be host-provided (the host answers them over HTTP)")
@@ -328,11 +337,23 @@ func wireOp(m *method, op string) error {
 		m.HTTPMethod = strings.ToUpper(f[0])
 		m.Path = ""
 		for _, x := range f[1:] {
-			if v, ok := strings.CutPrefix(x, "scope="); ok {
-				if !validScope(v) {
-					return fmt.Errorf("//op: %q: scope %q: API token scopes are lower-case letters, digits, \":\" and \"_\" (no dots)", op, v)
+			if v, ok := strings.CutPrefix(x, "access="); ok {
+				switch v {
+				case "superuser":
+				case "signed-in", "anyone":
+					m.Access = v
+				default:
+					return fmt.Errorf("//op: %q: access %q: want superuser, signed-in or anyone", op, v)
 				}
-				m.Scope = v
+			} else if v, ok := strings.CutPrefix(x, "perm="); ok {
+				if !validScope(v) || strings.HasSuffix(v, ":read") {
+					return fmt.Errorf("//op: %q: perm %q: lower-case letters, digits, \":\" and \"_\"; read halves come from the method and the read flag", op, v)
+				}
+				m.Perm = v
+			} else if x == "read" {
+				m.Read = true
+			} else if strings.HasPrefix(x, "scope=") {
+				return fmt.Errorf("//op: %q: scope= is gone: say access= (who) and perm= (which group); reads come from the method or the read flag", op)
 			} else if m.Path == "" {
 				m.Path = strings.Trim(x, "/")
 			} else {
@@ -423,13 +444,15 @@ func describe(name, doc string) string {
 	return d
 }
 
+// snake turns a method name into an operation name, keeping acronyms whole: AddURL is add_url, URLKind url_kind.
 func snake(s string) string {
+	r := []rune(s)
 	var b strings.Builder
-	for i, r := range s {
-		if unicode.IsUpper(r) && i > 0 {
+	for i, c := range r {
+		if unicode.IsUpper(c) && i > 0 && (!unicode.IsUpper(r[i-1]) || i+1 < len(r) && unicode.IsLower(r[i+1])) {
 			b.WriteByte('_')
 		}
-		b.WriteRune(unicode.ToLower(r))
+		b.WriteRune(unicode.ToLower(c))
 	}
 	return b.String()
 }
@@ -504,7 +527,7 @@ var jsTypes string
 {{- if .Wire}}
 
 // W is {{.ID}}'s wire side: routes at /api/_c/{{.ID}}/<op>, action hooks, MCP tools and the client.
-var W = extkit.NewWire(Contract, "{{.Scope}}", func(inner {{.Iface}}, g *extkit.Guard[{{.Iface}}]) {{.Iface}} {
+var W = extkit.NewWire(Contract, "{{.NS}}", func(inner {{.Iface}}, g *extkit.Guard[{{.Iface}}]) {{.Iface}} {
 	return &guard{{.Iface}}{inner, g}
 },
 {{- range .Methods}}
@@ -513,8 +536,14 @@ var W = extkit.NewWire(Contract, "{{.Scope}}", func(inner {{.Iface}}, g *extkit.
 		Desc:   {{printf "%q" .Desc}},
 		Method: "{{.HTTPMethod}}",
 		Path:   "{{.Path}}",
-		{{- if .Scope}}
-		Scope:  "{{.Scope}}",
+		{{- if .Access}}
+		Access: "{{.Access}}",
+		{{- end}}
+		{{- if .Perm}}
+		Perm:   "{{.Perm}}",
+		{{- end}}
+		{{- if .Read}}
+		Read:   true,
 		{{- end}}
 		{{- if .RawIn}}
 		RawIn:  true,
@@ -631,7 +660,7 @@ func (j js{{$.Iface}}) {{.Name}}(ctx context.Context{{if $.Wire}}, a extkit.Auth
 `))
 
 // validScope reports whether s may name an API token scope (ext/api-tokens' rule): lower-case letters, digits, ":"
-// and "_", starting with a letter or digit; "public" means no scope.
+// and "_", starting with a letter or digit.
 func validScope(s string) bool {
 	if s == "" {
 		return false

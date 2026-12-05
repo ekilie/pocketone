@@ -384,12 +384,12 @@ declare function onLlmSearchPrune(handler: (e: contracts.CallEvent<contracts.llm
  * AddURL adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads
  * it in the background; Every keeps it current.
  *
- * Runs on every add_u_r_l call to llm.search/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+ * Runs on every add_url call to llm.search/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.
  *
  * @group PocketOne
  */
-declare function onLlmSearchAddURL(handler: (e: contracts.CallEvent<contracts.llm.search.v1.URLInput>) => void): void;
+declare function onLlmSearchAddUrl(handler: (e: contracts.CallEvent<contracts.llm.search.v1.URLInput>) => void): void;
 /**
  * AddFolder adds a folder of the app's own files on the server (named by its path, replacing one of that name):
  * every text file in it, read in the background and read again every few minutes, so changed files are embedded
@@ -405,12 +405,12 @@ declare function onLlmSearchAddFolder(handler: (e: contracts.CallEvent<contracts
  * DetectURL says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any
  * host, with or without .git), otherwise as a web page.
  *
- * Runs on every detect_u_r_l call to llm.search/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+ * Runs on every detect_url call to llm.search/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.
  *
  * @group PocketOne
  */
-declare function onLlmSearchDetectURL(handler: (e: contracts.CallEvent<contracts.llm.search.v1.URLRef>) => void): void;
+declare function onLlmSearchDetectUrl(handler: (e: contracts.CallEvent<contracts.llm.search.v1.URLRef>) => void): void;
 /**
  * Follow adds one of the app's collections as a source (named by the collection): each record the filter keeps is
  * a document, kept in sync as records are saved and deleted.

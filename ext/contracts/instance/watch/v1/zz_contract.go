@@ -21,7 +21,7 @@ var (
 var Contract = extkit.NewContract[Watcher]("instance.watch/v1", extkit.One)
 
 // W is instance.watch/v1's wire side: routes at /api/_c/instance.watch/v1/<op>, action hooks, MCP tools and the client.
-var W = extkit.NewWire(Contract, "fleet", func(inner Watcher, g *extkit.Guard[Watcher]) Watcher {
+var W = extkit.NewWire(Contract, "instance_watch", func(inner Watcher, g *extkit.Guard[Watcher]) Watcher {
 	return &guardWatcher{inner, g}
 },
 	extkit.Op[Watcher]{

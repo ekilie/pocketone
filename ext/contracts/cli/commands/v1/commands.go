@@ -117,7 +117,7 @@ func Generated() []Command {
 	var out []Command
 	for _, wi := range extkit.Wires() {
 		for _, op := range wi.Ops {
-			if op.Scope == extkit.ScopePublic && (op.RawIn || op.Out == extkit.OutRaw) {
+			if op.Access == extkit.AccessAnyone && (op.RawIn || op.Out == extkit.OutRaw) {
 				continue
 			}
 			out = append(out, generated(wi.ID, op))
@@ -132,7 +132,7 @@ func generated(id extkit.ContractID, op extkit.OpInfo) Command {
 		contract: id,
 		Path:     PathOf(id, op.Name),
 		Short:    firstSentence(op.Desc) + " (" + string(id) + ")",
-		Long:     op.Desc + "\n\nCalls " + op.Method + " /api/_c/" + string(id) + "/" + op.Path + " on the remote (token scope: " + op.Scope + ").",
+		Long:     op.Desc + "\n\nCalls " + op.Method + " /api/_c/" + string(id) + "/" + op.Path + " on the remote (" + scopeNote(op) + ").",
 		Args:     cobra.NoArgs,
 		Flags: func(fs *pflag.FlagSet) {
 			for _, f := range fields {
@@ -515,4 +515,15 @@ func child(parent *cobra.Command, name string) *cobra.Command {
 		}
 	}
 	return nil
+}
+
+// scopeNote says who may call op and the token scope it needs, for a command's help.
+func scopeNote(op extkit.OpInfo) string {
+	switch {
+	case op.Access == extkit.AccessAnyone:
+		return "anyone may call it"
+	case op.Read:
+		return "token scope: " + op.Scope + " or " + op.Scope + extkit.ReadSuffix
+	}
+	return "token scope: " + op.Scope
 }

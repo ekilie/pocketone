@@ -27,7 +27,7 @@ var Contract = extkit.NewContract[Ledger]("llm.ledger/v1", extkit.One).JS(extkit
 var jsTypes string
 
 // W is llm.ledger/v1's wire side: routes at /api/_c/llm.ledger/v1/<op>, action hooks, MCP tools and the client.
-var W = extkit.NewWire(Contract, "llm:read", func(inner Ledger, g *extkit.Guard[Ledger]) Ledger {
+var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledger]) Ledger {
 	return &guardLedger{inner, g}
 },
 	extkit.Op[Ledger]{
@@ -35,7 +35,7 @@ var W = extkit.NewWire(Contract, "llm:read", func(inner Ledger, g *extkit.Guard[
 		Desc:   "Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first.",
 		Method: "GET",
 		Path:   "remaining",
-		Scope:  "public",
+		Access: "anyone",
 		In:     reflect.TypeOf(RemainingInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Ledger, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -51,7 +51,7 @@ var W = extkit.NewWire(Contract, "llm:read", func(inner Ledger, g *extkit.Guard[
 		Desc:   "Is what the subject's calls used in a window.",
 		Method: "GET",
 		Path:   "spent",
-		Scope:  "public",
+		Access: "anyone",
 		In:     reflect.TypeOf(SpentInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Ledger, a extkit.Auth, req extkit.OpRequest) (any, error) {

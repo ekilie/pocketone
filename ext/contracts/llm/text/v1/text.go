@@ -18,7 +18,7 @@ import (
 //
 //contract:id llm.text/v1
 //contract:kind wire
-//contract:scope llm
+//contract:perm llm
 //contract:js hooks
 type Text interface {
 	// Complete answers a prompt or a conversation.
@@ -32,11 +32,11 @@ type Text interface {
 	Stream(ctx context.Context, a extkit.Auth, in CompleteInput) (extkit.Stream, error)
 	// Count says about how many tokens a text or a conversation is, for budgeting what to send.
 	//
-	//op: POST count scope=llm:read
+	//op: POST count read
 	Count(ctx context.Context, a extkit.Auth, in CountInput) (CountResult, error)
 	// Models lists the text models of every provider in Settings → LLM.
 	//
-	//op: GET models scope=llm:read
+	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
 }
 

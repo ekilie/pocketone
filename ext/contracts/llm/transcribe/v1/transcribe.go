@@ -16,7 +16,7 @@ import (
 //
 //contract:id llm.transcribe/v1
 //contract:kind wire
-//contract:scope llm
+//contract:perm llm
 //contract:js hooks
 type Transcribe interface {
 	// Transcribe writes down what's said in the audio.
@@ -25,7 +25,7 @@ type Transcribe interface {
 	Transcribe(ctx context.Context, a extkit.Auth, in TranscribeInput) (Result, error)
 	// Models lists the transcription models of every provider in Settings → LLM.
 	//
-	//op: GET models scope=llm:read
+	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
 }
 

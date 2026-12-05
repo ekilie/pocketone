@@ -35,7 +35,6 @@ var W = extkit.NewWire(Contract, "restore", func(inner Restorer, g *extkit.Guard
 		Desc:   "Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running.",
 		Method: "GET",
 		Path:   "",
-		Scope:  "restore:read",
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Restorer, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Points(ctx, a)
@@ -46,7 +45,6 @@ var W = extkit.NewWire(Contract, "restore", func(inner Restorer, g *extkit.Guard
 		Desc:   "Puts the app's data back as it was at the given moment, from the latest point at or before it. The app restarts to apply it; its current data is kept aside until the next restore.",
 		Method: "POST",
 		Path:   "restore",
-		Scope:  "restore",
 		In:     reflect.TypeOf(RestoreInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Restorer, a extkit.Auth, req extkit.OpRequest) (any, error) {

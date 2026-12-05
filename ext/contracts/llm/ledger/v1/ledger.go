@@ -20,17 +20,17 @@ import (
 //
 //contract:id llm.ledger/v1
 //contract:kind wire
-//contract:scope llm:read
+//contract:perm llm
 //contract:js hooks
 type Ledger interface {
 	// Remaining is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in
 	// its current window, the tightest first.
 	//
-	//op: GET remaining scope=public
+	//op: GET remaining access=anyone
 	Remaining(ctx context.Context, a extkit.Auth, in RemainingInput) (Remaining, error)
 	// Spent is what the subject's calls used in a window.
 	//
-	//op: GET spent scope=public
+	//op: GET spent access=anyone
 	Spent(ctx context.Context, a extkit.Auth, in SpentInput) (Totals, error)
 	// Summary is what calls used, grouped by model, kind, subject or day.
 	//

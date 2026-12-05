@@ -66,7 +66,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Text, g *extkit.Guard[Text]) 
 		Desc:   "Says about how many tokens a text or a conversation is, for budgeting what to send.",
 		Method: "POST",
 		Path:   "count",
-		Scope:  "llm:read",
+		Read:   true,
 		In:     reflect.TypeOf(CountInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Text, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -82,7 +82,6 @@ var W = extkit.NewWire(Contract, "llm", func(inner Text, g *extkit.Guard[Text]) 
 		Desc:   "Lists the text models of every provider in Settings → LLM.",
 		Method: "GET",
 		Path:   "models",
-		Scope:  "llm:read",
 		In:     reflect.TypeOf(llm.ModelsInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Text, a extkit.Auth, req extkit.OpRequest) (any, error) {

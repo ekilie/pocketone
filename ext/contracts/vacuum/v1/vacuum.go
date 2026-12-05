@@ -19,12 +19,11 @@ import (
 //
 //contract:id vacuum/v1
 //contract:kind wire
-//contract:scope vacuum
 //contract:host
 type Vacuum interface {
 	// Status says who compacts the app's databases, whether and how often, and how the last run went.
 	//
-	//op: GET / scope=vacuum:read
+	//op: GET /
 	Status(ctx context.Context, a extkit.Auth) (Status, error)
 }
 

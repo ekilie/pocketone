@@ -31,7 +31,6 @@ import (
 //
 //contract:id instance.watch/v1
 //contract:kind wire
-//contract:scope fleet
 type Watcher interface {
 	// Stream opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the
 	// edges list when it changes, and its standing set when that changes.

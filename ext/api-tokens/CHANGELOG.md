@@ -7,6 +7,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+- Contract scopes are named for their contract (`llm_chat`, `llm_search`, `cache_clear`, `mail_suppression`, `instance_watch`; `remote`, `kv` and the rest unchanged), and a contract scope also reaches its read operations, so `<name>` covers what `<name>:read` does.
 - `Reaches` asks a scope's `Match` guard about the method and route instead of counting it as reaching everything, so ext/mcp no longer lists every tool on a connection limited to a guarded scope.
 - The consent page leaves out requested scopes the signed-in account can't hold (a scope's `Collections`) instead of sending the client back with `invalid_scope`. A superuser connecting a client that asks for users-only scopes got bounced on every try while signed in; when nothing is left, the consent page offers full access.
 

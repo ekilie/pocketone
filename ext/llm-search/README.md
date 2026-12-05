@@ -145,7 +145,7 @@ keyword matching (BM25), so exact names like `onRecordCreate` or a character's n
 **Who sees what.** A bucket holds a copy of its records' text, so pass `viewer` to apply the collection's view rules:
 `viewer: ctx.auth` (or `e.auth`) leaves out matches from records that user can't view, and `null` is a signed-out
 guest. Without `viewer` a search sees everything, as your own server code. Over HTTP and MCP only superusers and API
-tokens with the `search` scope (or `search:read` to list and search) get in.
+tokens with the `llm_search` scope (or `llm_search:read` to list and search) get in.
 
 **Enriching a model call.** `enrich` on `$llm.text.completeAsync`, `streamAsync` and LLM Chat's `sendAsync` (or a
 chat's options) searches the buckets with the prompt and sends the best passages after it, numbered so the model can

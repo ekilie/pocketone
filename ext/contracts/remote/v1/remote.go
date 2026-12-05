@@ -17,28 +17,27 @@ import (
 //
 //contract:id remote/v1
 //contract:kind wire
-//contract:scope remote
 //contract:host
 //contract:js hooks
 type Remote interface {
 	// Whoami says who the credential is, the app's name and URL, and the contracts it offers.
 	//
-	//op: GET / scope=public
+	//op: GET / access=anyone
 	Whoami(ctx context.Context, a extkit.Auth) (Whoami, error)
 
 	// Status reports whether the app is running, its versions, uptime and mode.
 	//
-	//op: GET status scope=remote:read
+	//op: GET status
 	Status(ctx context.Context, a extkit.Auth) (Status, error)
 
 	// Restart restarts the app; requests in flight finish first.
 	//
-	//op: POST restart scope=remote
+	//op: POST restart
 	Restart(ctx context.Context, a extkit.Auth) (RestartResult, error)
 
 	// Logs streams the app's log: the last entries, then new ones as they're written.
 	//
-	//op: GET logs scope=remote:read
+	//op: GET logs
 	Logs(ctx context.Context, a extkit.Auth, in LogsInput) (extkit.Stream, error)
 }
 

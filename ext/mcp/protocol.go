@@ -153,7 +153,7 @@ func (s *Server) dispatch(e *core.RequestEvent, grant *Grant, msg *rpcRequest) e
 			if !roleSees(grant, t.SuperuserOnly, t.Roles) {
 				continue
 			}
-			if !scopeAllows(grant, t.Scope) {
+			if !scopeAllows(grant, t.Scope, t.ReadOnly) {
 				continue
 			}
 			list = append(list, contractToolDef(t))
@@ -266,12 +266,13 @@ func contractToolDef(t mcpv1.Tool) map[string]any {
 	return def
 }
 
-// scopeAllows: a connection limited to scopes sees a contract tool only when it holds the tool's scope.
-func scopeAllows(g *Grant, scope string) bool {
-	if g == nil || len(g.Scopes) == 0 || scope == "" || scope == extkit.ScopePublic || scope == extkit.ScopeAny {
+// scopeAllows: a connection limited to scopes sees a contract tool only when it holds the tool's scope, or for a
+// read-only tool the scope's read half.
+func scopeAllows(g *Grant, scope string, readOnly bool) bool {
+	if g == nil || len(g.Scopes) == 0 || scope == "" {
 		return true
 	}
-	return apitokensv1.HoldsScope(g.Scopes, scope)
+	return apitokensv1.HoldsScope(g.Scopes, scope) || readOnly && apitokensv1.HoldsScope(g.Scopes, scope+extkit.ReadSuffix)
 }
 
 // grantAuth is who an MCP connection acts as, the way contracts see a caller.

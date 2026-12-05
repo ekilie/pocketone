@@ -380,7 +380,7 @@ func (s *Server) ToolInfos() []extkit.ToolInfo {
 		out = append(out, extkit.ToolInfo{Name: t.Name, Description: t.Description, InputSchema: t.InputSchema})
 	}
 	for _, t := range s.contractTools() {
-		out = append(out, extkit.ToolInfo{Name: t.Name, Description: t.Description, InputSchema: t.InputSchema})
+		out = append(out, extkit.ToolInfo{Contract: t.Contract, Name: t.Name, Description: t.Description, InputSchema: t.InputSchema})
 	}
 	return out
 }

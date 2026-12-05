@@ -330,12 +330,9 @@ func CheckMCPTools(t TB, p extkit.Extension, o Options) {
 	for _, tool := range before {
 		had[tool.Name] = true
 	}
-	for _, tool := range extkit.ProvidedTools(app) { // a contract's tools are named for the contract (restore_points)
-		had[tool.Name] = true
-	}
 	prefix := strings.ReplaceAll(p.Name(), "-", "_") + "_"
 	for _, tool := range after {
-		if had[tool.Name] {
+		if had[tool.Name] || tool.Contract != "" { // a contract's tools are named for the contract (restore_points)
 			continue
 		}
 		rest, found := strings.CutPrefix(tool.Name, prefix)

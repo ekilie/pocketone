@@ -18,7 +18,6 @@ import (
 //
 //contract:id api-tokens.verify/v1
 //contract:kind wire
-//contract:scope api_tokens_verify
 type Verifier interface {
 	// Verify checks an API token and says who it acts as and what it may do (its scopes, with their values). A token
 	// that isn't valid is an answer (Valid false), not an error, so callers can tell a refused token from an outage.

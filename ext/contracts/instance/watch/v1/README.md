@@ -10,7 +10,7 @@ hostname, it asks for it; from then on it hears every change to what that hostna
 Nothing is sent that no edge asked for, except the list of edges and the edge's standing set (instances it must hold
 whatever its traffic, such as a copy waiting to be made).
 
-A wire contract ([watch.go](watch.go)) at `/api/_c/instance.watch/v1/`. Superusers only (scope `fleet`).
+A wire contract ([watch.go](watch.go)) at `/api/_c/instance.watch/v1/`. Superusers only (scope `instance_watch`).
 
 ## Use
 

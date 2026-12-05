@@ -19,12 +19,11 @@ import (
 //
 //contract:id mail.suppression/v1
 //contract:kind wire
-//contract:scope suppression
 //contract:js hooks
 type List interface {
 	// Check says whether an address is suppressed, and why.
 	//
-	//op: GET check scope=suppression:read
+	//op: GET check
 	Check(ctx context.Context, a extkit.Auth, in Address) (Status, error)
 
 	// Suppress adds an address (or changes its reason).
@@ -40,12 +39,12 @@ type List interface {
 	// UnsubscribePage is the page an unsubscribe link opens (?t=<signed token>). It never unsubscribes by itself: link
 	// scanners open every URL in a message.
 	//
-	//op: GET unsubscribe scope=public
+	//op: GET unsubscribe access=anyone
 	UnsubscribePage(ctx context.Context, a extkit.Auth, in Link) (extkit.RawOut, error)
 
 	// Unsubscribe confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click).
 	//
-	//op: POST unsubscribe scope=public
+	//op: POST unsubscribe access=anyone
 	Unsubscribe(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
 }
 

@@ -17,13 +17,12 @@ import (
 //
 //contract:id mail.feedback.ses/v1
 //contract:kind wire
-//contract:scope public
 //contract:js hooks
 type Receiver interface {
 	// SNS takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint
 	// notification (raised as mail.feedback/v1 events). Point an SNS HTTPS subscription here.
 	//
-	//op: POST sns scope=public
+	//op: POST sns access=anyone
 	SNS(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Ack, error)
 }
 

@@ -51,7 +51,6 @@ var W = extkit.NewWire(Contract, "llm", func(inner Align, g *extkit.Guard[Align]
 		Desc:   "Lists the alignment models of every provider in Settings → LLM.",
 		Method: "GET",
 		Path:   "models",
-		Scope:  "llm:read",
 		In:     reflect.TypeOf(llm.ModelsInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Align, a extkit.Auth, req extkit.OpRequest) (any, error) {

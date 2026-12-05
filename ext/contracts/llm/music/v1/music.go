@@ -17,7 +17,7 @@ import (
 //
 //contract:id llm.music/v1
 //contract:kind wire
-//contract:scope llm
+//contract:perm llm
 //contract:js hooks
 type Music interface {
 	// Create starts making music. With Wait it returns once the job is done (or failed), its files included;
@@ -27,15 +27,15 @@ type Music interface {
 	Create(ctx context.Context, a extkit.Auth, in CreateInput) (llm.Job, error)
 	// Get says how a job is going.
 	//
-	//op: POST get scope=llm:read
+	//op: POST get read
 	Get(ctx context.Context, a extkit.Auth, in llm.JobRef) (llm.Job, error)
 	// Content fetches one of a done job's files.
 	//
-	//op: POST content scope=llm:read
+	//op: POST content read
 	Content(ctx context.Context, a extkit.Auth, in llm.ContentInput) (llm.File, error)
 	// Models lists the music models of every provider in Settings → LLM.
 	//
-	//op: GET models scope=llm:read
+	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
 }
 

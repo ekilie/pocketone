@@ -4,6 +4,7 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // ToolInfo describes one MCP tool on an app: what clients see in tools/list.
 type ToolInfo struct {
+	Contract    ContractID // set for a contract operation's tool, named for the contract rather than the extension
 	Name        string
 	Description string
 	// InputSchema is the tool's JSON Schema for its arguments (nil: no arguments).

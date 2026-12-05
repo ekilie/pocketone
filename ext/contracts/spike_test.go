@@ -318,7 +318,7 @@ func TestSameHooksOnHTTPMCPAndGo(t *testing.T) {
 	// MCP tool: calls the contract directly, still hooked
 	var upload extkit.Tool
 	for _, tl := range examplev1.W.Tools(app) {
-		if tl.Name == "example_upload" {
+		if tl.Op == "upload" {
 			upload = tl
 		}
 	}

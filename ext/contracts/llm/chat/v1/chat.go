@@ -23,7 +23,6 @@ import (
 //
 //contract:id llm.chat/v1
 //contract:kind wire
-//contract:scope chat
 //contract:js hooks
 type Chats interface {
 	// New starts a chat and returns it; its id is how the app finds it again.
@@ -42,11 +41,11 @@ type Chats interface {
 	SendStream(ctx context.Context, a extkit.Auth, in SendInput) (extkit.Stream, error)
 	// Get returns a chat.
 	//
-	//op: POST get scope=chat:read
+	//op: POST get read
 	Get(ctx context.Context, a extkit.Auth, in Ref) (Chat, error)
 	// History returns a chat's messages, oldest first: the last Limit before the message Before (all when 0 and "").
 	//
-	//op: POST history scope=chat:read
+	//op: POST history read
 	History(ctx context.Context, a extkit.Auth, in HistoryInput) (History, error)
 	// Update sets a chat's title or meta (fields left out stay).
 	//
@@ -55,7 +54,7 @@ type Chats interface {
 	// List returns chats, most recently updated first; Meta keeps those whose meta has each of its top-level keys
 	// with that value.
 	//
-	//op: POST list scope=chat:read
+	//op: POST list read
 	List(ctx context.Context, a extkit.Auth, in ListInput) (ChatList, error)
 	// Forget deletes a chat, its messages and the model's state for it.
 	//

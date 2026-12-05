@@ -35,7 +35,6 @@ var W = extkit.NewWire(Contract, "settings", func(inner Settings, g *extkit.Guar
 		Desc:   "Names the extensions whose settings this app's admins can change.",
 		Method: "GET",
 		Path:   "",
-		Scope:  "settings:read",
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Settings, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.List(ctx, a)
@@ -46,7 +45,6 @@ var W = extkit.NewWire(Contract, "settings", func(inner Settings, g *extkit.Guar
 		Desc:   "Returns one extension's settings. Secrets come back empty, with a flag saying they're set.",
 		Method: "GET",
 		Path:   "get",
-		Scope:  "settings:read",
 		In:     reflect.TypeOf(Ref{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Settings, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -62,7 +60,6 @@ var W = extkit.NewWire(Contract, "settings", func(inner Settings, g *extkit.Guar
 		Desc:   "Replaces one extension's settings and applies them. A secret left empty keeps its saved value. Settings a host sets are read-only here.",
 		Method: "POST",
 		Path:   "save",
-		Scope:  "settings",
 		In:     reflect.TypeOf(Change{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Settings, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -78,7 +75,6 @@ var W = extkit.NewWire(Contract, "settings", func(inner Settings, g *extkit.Guar
 		Desc:   "Checks one extension's settings without saving them (a test write to a bucket, a test message).",
 		Method: "POST",
 		Path:   "test",
-		Scope:  "settings",
 		In:     reflect.TypeOf(Change{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Settings, a extkit.Auth, req extkit.OpRequest) (any, error) {

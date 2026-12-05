@@ -29,7 +29,6 @@ var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store])
 		Desc:   "Returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names (starting with _) are left out.",
 		Method: "GET",
 		Path:   "",
-		Scope:  "kv:read",
 		In:     reflect.TypeOf(ListInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Store, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -45,7 +44,6 @@ var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store])
 		Desc:   "Returns one value. A name with no value is a not_found error; a private name is a private error.",
 		Method: "GET",
 		Path:   "get",
-		Scope:  "kv:read",
 		In:     reflect.TypeOf(Key{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Store, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -61,7 +59,6 @@ var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store])
 		Desc:   "Stores a JSON value under a name, replacing any value it had.",
 		Method: "POST",
 		Path:   "set",
-		Scope:  "kv",
 		In:     reflect.TypeOf(SetInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Store, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -77,7 +74,6 @@ var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store])
 		Desc:   "Removes a value. Deleting a name with no value is not an error.",
 		Method: "POST",
 		Path:   "delete",
-		Scope:  "kv",
 		In:     reflect.TypeOf(Key{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Store, a extkit.Auth, req extkit.OpRequest) (any, error) {

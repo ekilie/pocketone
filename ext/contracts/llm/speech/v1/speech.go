@@ -16,7 +16,7 @@ import (
 //
 //contract:id llm.speech/v1
 //contract:kind wire
-//contract:scope llm
+//contract:perm llm
 //contract:js hooks
 type Speech interface {
 	// Speak reads the text aloud and returns the audio.
@@ -25,11 +25,11 @@ type Speech interface {
 	Speak(ctx context.Context, a extkit.Auth, in SpeakInput) (Result, error)
 	// Voices lists a model's voices, when the provider says.
 	//
-	//op: POST voices scope=llm:read
+	//op: POST voices read
 	Voices(ctx context.Context, a extkit.Auth, in VoicesInput) (VoiceList, error)
 	// Models lists the speech models of every provider in Settings → LLM.
 	//
-	//op: GET models scope=llm:read
+	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
 }
 

@@ -19,12 +19,11 @@ import (
 //
 //contract:id bulkmail/v1
 //contract:kind wire
-//contract:scope bulkmail
 //contract:js hooks
 type Campaigns interface {
 	// Count says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses.
 	//
-	//op: POST count scope=bulkmail:read
+	//op: POST count read
 	Count(ctx context.Context, a extkit.Auth, in CountInput) (CountResult, error)
 
 	// Start queues a campaign's recipients and starts sending (Limit > 0: at most that many new recipients).
@@ -49,7 +48,7 @@ type Campaigns interface {
 
 	// Preview renders a campaign's message for one recipient (the first in its audience when Email is empty).
 	//
-	//op: POST preview scope=bulkmail:read
+	//op: POST preview read
 	Preview(ctx context.Context, a extkit.Auth, in PreviewInput) (Preview, error)
 
 	// Test sends a campaign's message to one address, marked as a test.

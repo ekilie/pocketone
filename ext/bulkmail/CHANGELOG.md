@@ -6,6 +6,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- The suppression list (mail.suppression/v1) needs `mail_suppression` / `mail_suppression:read` (were `suppression` / `suppression:read`); `bulkmail` now also covers `bulkmail_count` and `bulkmail_preview`.
+
 ### Added
 
 - **Transactional (account notice)** on a campaign (`transactional`): no unsubscribe footer or `List-Unsubscribe`

@@ -52,7 +52,8 @@ contract that doesn't exist).
 
 - **Service:** a Go interface, looked up in the same process (`fallbackv1.Contract.Of(app)`).
 - **Wire:** a service with an HTTP API under `/api/_c/<id>/`, generated from its interface: each method is an
-  operation with its own HTTP method, path and token scope (`//op: POST restart scope=remote`); inputs and results are
+  operation with its own HTTP method and path (`//op: POST restart`), plus who may call it (see
+  [Access and scopes](#access-and-scopes)); inputs and results are
   JSON, uploads (`extkit.RawIn`), downloads (`extkit.RawOut`) or streams (`extkit.Stream`, sent as server-sent events:
   a GET or a POST, pushed as they happen with `Run` or polled with `Poll`). It gets action hooks (`remotev1.OnRestart`,
   `onRemoteRestart` in `pb_hooks`), an MCP tool per JSON operation and a client. Every caller (HTTP, MCP, Go) passes
@@ -75,7 +76,6 @@ A contract is an interface with `//contract:` directives; [`contractgen`](cmd/co
 //
 //contract:id deploy/v1
 //contract:kind wire
-//contract:scope deploy
 //contract:host
 //contract:js hooks
 type Deployer interface {
@@ -92,6 +92,22 @@ A contract `pb_hooks` can touch (`//contract:js hooks` or `open`) also gets `zz_
 contracts.CallEvent<contracts.example.v1.UploadInput>) => void)`), and for `open` the interface `e.provide` checks
 (`contracts.Providers["mail.fallback/v1"]`). Hooks see the Go value, so fields carry Go names with the first letter
 lowered (`maxTokens`); a JS provider gets JSON, so fields carry their json names, `omitempty` ones optional.
+
+## Access and scopes
+
+A wire operation says what its API allows, nothing about MCP, OAuth or consent screens. Its `//op:` line is
+`METHOD [path] [access=...] [perm=...] [read]`:
+
+- `access=` is who may call it at all: `superuser` (the default), `signed-in` (any auth record or token; the operation
+  checks whose data it touches) or `anyone` (no credential, no scope: webhooks, unsubscribe links, checkout).
+- Its token scope is the contract's namespace: the id's name with dots and dashes as `_` (`mail.suppression/v1` →
+  `mail_suppression`). `perm=<group>` gives it a group of its own (`perm=refunds` → `billing:refunds`).
+  `//contract:perm <namespace>` shares one namespace on purpose (the `llm.*` contracts share `llm`).
+- A GET only reads; `read` marks a POST that only reads. A read operation also passes with the scope's `:read` half
+  (`mail_suppression:read`), a write operation only with the scope itself, which covers its reads too.
+
+Token services register the scopes from these declarations (`<scope>`, and `<scope>:read` when the group has reads);
+MCP names the tools (`<namespace>_<op>`) and decides who sees them. Neither is declared in the contract.
 
 After changing a contract interface, run `go generate ./...` in `ext/contracts`, then
 `go run ./.github/extensions contracts` and `go run ./.github/extensions check`.

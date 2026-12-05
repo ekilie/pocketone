@@ -25,12 +25,11 @@ import (
 //
 //contract:id llm.search/v1
 //contract:kind wire
-//contract:scope search
 //contract:js hooks
 type Search interface {
 	// Status is the app's embedding model and how far embedding has got across every bucket.
 	//
-	//op: GET status scope=search:read
+	//op: GET status
 	Status(ctx context.Context, a extkit.Auth) (Status, error)
 	// SetModel changes the app's embedding model ("provider/model" from llm.embed/v1's models; "" picks one again).
 	// Every bucket is embedded again in the background; until a chunk is, keywords still find it.
@@ -39,11 +38,11 @@ type Search interface {
 	SetModel(ctx context.Context, a extkit.Auth, in ModelInput) (Status, error)
 	// Buckets lists the app's buckets with their counts.
 	//
-	//op: GET buckets scope=search:read
+	//op: GET buckets
 	Buckets(ctx context.Context, a extkit.Auth) (BucketList, error)
 	// Bucket returns one bucket with its counts.
 	//
-	//op: GET bucket scope=search:read
+	//op: GET bucket
 	Bucket(ctx context.Context, a extkit.Auth, in Ref) (Bucket, error)
 	// Ensure makes a bucket if it's missing and returns it. An existing bucket keeps its settings, except that an
 	// empty title, description or owner is filled in. Apps call it at startup for the bucket they need.
@@ -60,7 +59,7 @@ type Search interface {
 	Delete(ctx context.Context, a extkit.Auth, in Ref) (Removed, error)
 	// Sources lists a bucket's sources, by name.
 	//
-	//op: GET sources scope=search:read
+	//op: GET sources
 	Sources(ctx context.Context, a extkit.Auth, in BucketRef) (SourceList, error)
 	// Add puts a file or pasted text in a bucket as its own source (one document), replacing the source of that name.
 	// The same text again costs nothing; changed text embeds only its new chunks. It returns at once; the document is
@@ -96,7 +95,7 @@ type Search interface {
 	// DetectURL says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any
 	// host, with or without .git), otherwise as a web page.
 	//
-	//op: POST detect-url scope=search:read
+	//op: POST detect-url read
 	DetectURL(ctx context.Context, a extkit.Auth, in URLRef) (URLKind, error)
 	// Follow adds one of the app's collections as a source (named by the collection): each record the filter keeps is
 	// a document, kept in sync as records are saved and deleted.
@@ -113,17 +112,17 @@ type Search interface {
 	Remove(ctx context.Context, a extkit.Auth, in RemoveInput) (Removed, error)
 	// Documents lists a bucket's documents (or one source's), by source and name.
 	//
-	//op: GET documents scope=search:read
+	//op: GET documents
 	Documents(ctx context.Context, a extkit.Auth, in DocumentsInput) (DocumentList, error)
 	// Search returns the chunks that best match a query across the buckets named, best first.
 	//
-	//op: POST search scope=search:read
+	//op: POST search read
 	Search(ctx context.Context, a extkit.Auth, in SearchInput) (Results, error)
 	// Sample returns chunks picked at random from the buckets named: material to draw from ("surprise me", a topic
 	// nobody asked about), not matches. No query, no embedding, so it costs nothing. Like Search without a viewer, it
 	// may return any chunk, a followed record's included.
 	//
-	//op: POST sample scope=search:read
+	//op: POST sample read
 	Sample(ctx context.Context, a extkit.Auth, in SampleInput) (Results, error)
 }
 

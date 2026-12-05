@@ -51,7 +51,6 @@ var W = extkit.NewWire(Contract, "llm", func(inner Transcribe, g *extkit.Guard[T
 		Desc:   "Lists the transcription models of every provider in Settings → LLM.",
 		Method: "GET",
 		Path:   "models",
-		Scope:  "llm:read",
 		In:     reflect.TypeOf(llm.ModelsInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Transcribe, a extkit.Auth, req extkit.OpRequest) (any, error) {

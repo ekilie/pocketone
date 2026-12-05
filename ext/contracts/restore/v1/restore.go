@@ -20,20 +20,19 @@ import (
 //
 //contract:id restore/v1
 //contract:kind wire
-//contract:scope restore
 //contract:host
 //contract:js hooks
 type Restorer interface {
 	// Points says what the app's data can be restored to: a window of time (continuous history) or a list of
 	// moments (backups), and whether a restore is running.
 	//
-	//op: GET / scope=restore:read
+	//op: GET /
 	Points(ctx context.Context, a extkit.Auth) (Points, error)
 
 	// RestoreTo puts the app's data back as it was at the given moment, from the latest point at or before it. The
 	// app restarts to apply it; its current data is kept aside until the next restore.
 	//
-	//op: POST restore scope=restore
+	//op: POST restore
 	RestoreTo(ctx context.Context, a extkit.Auth, in RestoreInput) (RestoreResult, error)
 }
 

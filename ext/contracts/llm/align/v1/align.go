@@ -19,7 +19,7 @@ import (
 //
 //contract:id llm.align/v1
 //contract:kind wire
-//contract:scope llm
+//contract:perm llm
 //contract:js hooks
 type Align interface {
 	// Align says when each line and word of the text is said in the audio.
@@ -28,7 +28,7 @@ type Align interface {
 	Align(ctx context.Context, a extkit.Auth, in AlignInput) (Result, error)
 	// Models lists the alignment models of every provider in Settings → LLM.
 	//
-	//op: GET models scope=llm:read
+	//op: GET models
 	Models(ctx context.Context, a extkit.Auth, in llm.ModelsInput) (llm.Models, error)
 }
 
