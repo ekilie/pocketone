@@ -70,9 +70,13 @@ type Settings struct {
 	LinksURL string `json:"linksUrl"`
 	// Footer, when set, is the footer template campaigns use instead of Config.Footer or [DefaultFooter].
 	Footer string `json:"footer"`
-	// UnverifyOnFeedback also marks the accounts with an address (records of auth collections other than superusers)
-	// unverified when a provider reports a permanent bounce or a complaint for it.
-	UnverifyOnFeedback bool `json:"unverifyOnFeedback"`
+	// UnverifyOnBounce also marks the accounts with an address (records of auth collections other than superusers)
+	// unverified when a provider reports a permanent bounce for it: the address no longer works. Default: on.
+	UnverifyOnBounce bool `json:"unverifyOnBounce"`
+	// ComplaintUnsubscribesAll makes a spam complaint unsubscribe the address from all bulk mail (a complained
+	// suppression). Off, it unsubscribes them only from the topic of the campaign they complained about, when that's
+	// known. Default: on.
+	ComplaintUnsubscribesAll bool `json:"complaintUnsubscribesAll"`
 	// Secret signs unsubscribe links. Generated on first use; never returned by the API.
 	Secret string `json:"secret"`
 }
@@ -118,7 +122,7 @@ type SuppressEvent struct {
 	Reason     string // unsubscribed, bounced, complained
 	Source     string // link, one-click, js, or the mail provider that reported it (ses, ...)
 	CampaignId string
-	// Topic is the topic id for an unsubscribe from one topic; empty for an unsubscribe from everything.
+	// Topic is the topic id for an unsubscribe (or a complaint) that covers one topic; empty for everything.
 	Topic string
 	// Suppression is the suppression record written (nil for an unsubscribe from one topic).
 	Suppression *core.Record
@@ -236,7 +240,7 @@ func (bm *BulkMail) Settings() (Settings, error) {
 		return *bm.settings, nil
 	}
 
-	s := &Settings{}
+	s := &Settings{UnverifyOnBounce: true, ComplaintUnsubscribesAll: true} // the defaults, until saved otherwise
 	if err := kvv1.MoveParamOnce(bm.app, legacyParam, settingsName); err != nil {
 		return Settings{}, fmt.Errorf("bulkmail: settings: %w", err)
 	}

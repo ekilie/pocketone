@@ -34,6 +34,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Changed
 
+- **Bounces and complaints are two settings** on Mail → Settings, replacing **Unverify accounts on a bounce or
+  complaint** (`unverifyOnFeedback`): **Unverify accounts on a bounce** (`unverifyOnBounce`, on by default) and
+  **Unsubscribe from everything on a spam complaint** (`complaintUnsubscribesAll`, on by default; off, a complaint
+  unsubscribes the address from the complained-about campaign's topic only). A complaint no longer unverifies accounts.
+  A saved `unverifyOnFeedback` is ignored.
 - **Unsubscribe mailbox setting removed** (`unsubscribeMailto`): nothing read that mailbox. `List-Unsubscribe` carries
   only the unsubscribe link, the one in the footer, which mail apps' one-click Unsubscribe buttons POST to.
 - **Bulk mail settings moved to Mail → Settings**, a page in the Mail sidebar, from under the form on Settings → Mail
@@ -61,9 +66,9 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- **Links URL** setting (Mail → Settings, `linksUrl`): the base of unsubscribe links and the feedback URLs,
+- **Links URL** setting (Settings → Mail → Bulk mail, `linksUrl`): the base of unsubscribe links and the feedback URLs,
   for an app whose Application URL doesn't reach its API.
-- **Unverify accounts on a bounce or complaint** (Mail → Settings, `unverifyOnFeedback`, off by
+- **Unverify accounts on a bounce or complaint** (Settings → Mail → Bulk mail, `unverifyOnFeedback`, off by
   default): a permanent bounce or a complaint also marks the accounts with that address unverified.
 
 ### Changed

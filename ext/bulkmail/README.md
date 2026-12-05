@@ -71,9 +71,13 @@ own settings are on **Mail → Settings**, the last link in the Mail sidebar:
   you type, with the reason when it can't be saved; **Text version** shows the plain-text part. Saved as the default, it
   follows `pocketone.yaml`.
 - **Links URL**: optional. The base of unsubscribe links instead of the Application URL.
-- **Unverify accounts on a bounce or complaint**: off by default. When on, a permanent bounce or a complaint also
-  marks the accounts with that address unverified (in every auth collection but superusers), so mail that checks
-  `verified` stops until the owner confirms the address again.
+- **Unverify accounts on a bounce**: on by default. A permanent bounce suppresses the address and also marks the
+  accounts with it unverified (in every auth collection but superusers), so mail that checks `verified` stops until
+  the owner confirms an address again. Off, the address is only suppressed.
+- **Unsubscribe from everything on a spam complaint**: on by default, so a complaint suppresses the address from all
+  bulk mail. Off, a complaint unsubscribes it only from the topic of the campaign it was about; when that campaign
+  isn't known, or was transactional, the address is still suppressed. Topic unsubscribes a complaint made count
+  toward the campaign's complaint brake.
 
 Bounces and complaints reach Bulk Mail as [mail.feedback/v1](../contracts/mail/feedback/v1/README.md) events, from
 whichever extension receives your mail provider's reports: [Amazon SES](../ses/README.md) for SES, configured in its

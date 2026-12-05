@@ -65,23 +65,47 @@ func (bm *BulkMail) Unsubscribe(email, campaignId, source string) error {
 	return bm.suppressWithHook(bm.OnUnsubscribe, email, ReasonUnsubscribed, source, campaignId)
 }
 
-// Feedback records a provider's bounce or complaint and fires OnFeedback.
+// Feedback records a provider's bounce or complaint and fires OnFeedback. A permanent bounce suppresses the address
+// (and, with UnverifyOnBounce, unverifies its accounts). A complaint suppresses it too, or, with
+// ComplaintUnsubscribesAll off, unsubscribes it from the complained-about campaign's topic only, when there is one.
 func (bm *BulkMail) Feedback(email, reason, source, campaignId string) error {
+	s, err := bm.Settings()
+	if err != nil {
+		return err
+	}
+	if reason == ReasonComplained && !s.ComplaintUnsubscribesAll {
+		if topic := bm.topicOf(campaignId); topic != nil {
+			e := &SuppressEvent{App: bm.app, Email: NormalizeEmail(email), Reason: reason, Source: source,
+				CampaignId: campaignId, Topic: topic.Id}
+			if e.Email == "" {
+				return errors.New("invalid email")
+			}
+			if err := bm.OnFeedback.Trigger(e, func(e *SuppressEvent) error {
+				return bm.addTopicUnsubscribe(bm.app, e.Email, e.Topic, complaintSource+e.Source, e.CampaignId)
+			}); err != nil {
+				return err
+			}
+			bm.complaintBrake(campaignId)
+			return nil
+		}
+	}
 	if err := bm.suppressWithHook(bm.OnFeedback, email, reason, source, campaignId); err != nil {
 		return err
 	}
 	if reason == ReasonComplained && campaignId != "" {
 		bm.complaintBrake(campaignId)
 	}
-	s, err := bm.Settings()
-	if err != nil || !s.UnverifyOnFeedback {
-		return err
+	if reason == ReasonBounced && s.UnverifyOnBounce {
+		return bm.unverify(email)
 	}
-	return bm.unverify(email)
+	return nil
 }
 
-// unverify marks every account with this address unverified (superusers excepted): the address is dead or unwilling
-// until its owner confirms it again.
+// complaintSource starts the source of a topic unsubscribe a complaint made, so the complaint brake counts it.
+const complaintSource = "complaint:"
+
+// unverify marks every account with this address unverified (superusers excepted): the address is dead until its
+// owner confirms it again.
 func (bm *BulkMail) unverify(email string) error {
 	cols, err := bm.app.FindAllCollections(core.CollectionTypeAuth)
 	if err != nil {
@@ -129,9 +153,12 @@ func (bm *BulkMail) complaintBrake(campaignId string) {
 	if err != nil || c.GetString("status") != StatusSending {
 		return
 	}
-	var n int
+	var n, m int
 	_ = bm.app.DB().Select("COUNT(*)").From(SuppressionsCollection).
 		Where(dbx.HashExp{"campaign": campaignId, "reason": ReasonComplained}).Row(&n)
+	_ = bm.app.DB().Select("COUNT(*)").From(UnsubscribesCollection).
+		Where(dbx.HashExp{"campaign": campaignId}).AndWhere(dbx.Like("source", complaintSource).Match(false, true)).Row(&m)
+	n += m
 	sent := c.GetInt("sent")
 	if n >= 3 && sent > 0 && float64(n)/float64(sent) > 0.003 {
 		_ = bm.setStatus(c, StatusPaused, "Paused automatically: too many spam complaints.", StatusSending)

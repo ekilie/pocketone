@@ -975,7 +975,8 @@
                     postalAddress: data.s.postalAddress,
                     linksUrl: data.s.linksUrl,
                     footer: isDefault(data.s) ? "" : data.s.footer, // the default is saved as none, so it follows pocketone.yaml
-                    unverifyOnFeedback: !!data.s.unverifyOnFeedback,
+                    unverifyOnBounce: !!data.s.unverifyOnBounce,
+                    complaintUnsubscribesAll: !!data.s.complaintUnsubscribesAll,
                 }));
                 data.initSerialized = snapshot();
                 app.toasts.success("Saved bulk mail settings.");
@@ -1037,10 +1038,18 @@
                 t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Links URL"),
                     t.input({ type: "url", placeholder: "Same as the Application URL", value: () => s.linksUrl || "", oninput: (e) => (s.linksUrl = e.target.value) })),
                     t.div({ className: "field-help" }, "Optional. Unsubscribe links start with this instead of the Application URL, for when that address doesn't reach this app's API.")),
+                t.div({ className: "col-lg-12" },
+                    t.p({ className: "txt-hint m-b-0" }, "Bounces and spam complaints come from your mail provider's extension (Amazon SES: its section on ",
+                        t.a({ href: "#/settings/mail" }, "Settings → Mail settings"),
+                        "). A permanent bounce always stops bulk mail to the address.")),
                 t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
-                    t.input({ type: "checkbox", checked: () => !!s.unverifyOnFeedback, onchange: (e) => (s.unverifyOnFeedback = e.target.checked) }),
-                    t.span({}, "Unverify accounts on a bounce or complaint")),
-                    t.div({ className: "field-help" }, "Bounces and complaints come from your mail provider's extension (Amazon SES: its section on Settings → Mail settings) and suppress the address. This also marks the accounts with that address unverified, so mail that checks verified stops until the owner confirms it again.")),
+                    t.input({ type: "checkbox", checked: () => !!s.unverifyOnBounce, onchange: (e) => (s.unverifyOnBounce = e.target.checked) }),
+                    t.span({}, "Unverify accounts on a bounce")),
+                    t.div({ className: "field-help" }, "The address no longer works, so its accounts are marked unverified: mail that checks verified stops until the owner confirms an address again.")),
+                t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
+                    t.input({ type: "checkbox", checked: () => !!s.complaintUnsubscribesAll, onchange: (e) => (s.complaintUnsubscribesAll = e.target.checked) }),
+                    t.span({}, "Unsubscribe from everything on a spam complaint")),
+                    t.div({ className: "field-help" }, "Off: a complaint unsubscribes the address only from the topic of the campaign they complained about (from everything when that isn't known, or the campaign was transactional).")),
                 t.div({ className: "col-lg-12 flex" },
                     t.div({ className: "m-r-auto" }),
                     t.button({ type: "submit", className: "btn expanded", disabled: () => data.initSerialized == snapshot() },

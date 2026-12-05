@@ -11,7 +11,7 @@ import (
 // campaignHeader is put on every campaign message, so a provider's report can name the campaign it was about.
 const campaignHeader = "X-Bulkmail-Campaign"
 
-// handleFeedback acts on one mail.feedback/v1 event: a permanent bounce or a complaint suppresses the address, credited
+// handleFeedback acts on one mail.feedback/v1 event through [BulkMail.Feedback] (bounces and complaints), credited
 // to the campaign it was about; an unsubscribe suppresses it as unsubscribed. Soft bounces are only logged.
 func (bm *BulkMail) handleFeedback(e *feedbackv1.Event) error {
 	switch e.Kind {

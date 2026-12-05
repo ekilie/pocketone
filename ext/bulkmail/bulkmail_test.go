@@ -841,37 +841,73 @@ func TestViewRecipientCheckedAgainAtSendTime(t *testing.T) {
 	sentAndSkipped(t, app, bm, c.Id, len(users)-1, left)
 }
 
-func TestUnverifyOnFeedback(t *testing.T) {
-	for _, on := range []bool{false, true} {
+func TestBounceAndComplaintSettings(t *testing.T) {
+	verified := func(t *testing.T, app core.App, email string) bool {
+		t.Helper()
+		u, err := app.FindAuthRecordByEmail("users", email)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return u.Verified()
+	}
+	for _, unverify := range []bool{true, false} {
 		app, bm := newApp(t, Config{})
-		if err := bm.SaveSettings(Settings{UnverifyOnFeedback: on}); err != nil {
+		s, _ := bm.Settings()
+		if !s.UnverifyOnBounce || !s.ComplaintUnsubscribesAll {
+			t.Fatalf("defaults: %+v", s)
+		}
+		s.UnverifyOnBounce = unverify
+		if err := bm.SaveSettings(s); err != nil {
 			t.Fatal(err)
 		}
 		users := verifiedUsers(t, app)
 		bounced, complained := users[0].Email(), users[1].Email()
-		if err := bm.Feedback(bounced, ReasonBounced, "ses", ""); err != nil {
-			t.Fatal(err)
-		}
-		if err := bm.Feedback(complained, ReasonComplained, "ses", ""); err != nil {
-			t.Fatal(err)
-		}
-		if err := bm.Feedback("stranger@example.com", ReasonBounced, "ses", ""); err != nil { // no account: suppressed only
-			t.Fatal(err)
-		}
-		for _, e := range []string{bounced, complained} {
-			u, err := app.FindAuthRecordByEmail("users", e)
-			if err != nil {
+		for _, f := range [][2]string{{bounced, ReasonBounced}, {complained, ReasonComplained}, {"stranger@example.com", ReasonBounced}} {
+			if err := bm.Feedback(f[0], f[1], "ses", ""); err != nil {
 				t.Fatal(err)
 			}
-			if u.Verified() == on {
-				t.Errorf("unverifyOnFeedback=%v: %s verified=%v", on, e, u.Verified())
-			}
+		}
+		if verified(t, app, bounced) == unverify {
+			t.Errorf("unverifyOnBounce=%v: bounced verified=%v", unverify, !unverify)
+		}
+		if !verified(t, app, complained) {
+			t.Error("a complaint unverified the account")
 		}
 		for _, e := range []string{bounced, complained, "stranger@example.com"} {
 			if ok, err := bm.IsSuppressed(e); err != nil || !ok {
 				t.Errorf("%s: suppressed=%v err=%v", e, ok, err)
 			}
 		}
+	}
+
+	// complaints that unsubscribe from the topic only
+	app, bm := newApp(t, Config{})
+	s, _ := bm.Settings()
+	s.ComplaintUnsubscribesAll = false
+	if err := bm.SaveSettings(s); err != nil {
+		t.Fatal(err)
+	}
+	tp, err := bm.CreateTopic("News", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := newCampaign(t, app, map[string]any{"topic": tp.Id})
+	if err := bm.Feedback("ann@example.com", ReasonComplained, "ses", c.Id); err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := bm.IsSuppressed("ann@example.com"); ok {
+		t.Fatal("a topic complaint unsubscribed from everything")
+	}
+	row, err := app.FindFirstRecordByData(UnsubscribesId, "email", "ann@example.com")
+	if err != nil || row.GetString("topic") != tp.Id || row.GetString("source") != "complaint:ses" || row.GetString("campaign") != c.Id {
+		t.Fatalf("topic unsubscribe: %v %v", row, err)
+	}
+	// no campaign known: everything
+	if err := bm.Feedback("bob@example.com", ReasonComplained, "ses", ""); err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := bm.IsSuppressed("bob@example.com"); !ok {
+		t.Fatal("a complaint about an unknown campaign wasn't suppressed")
 	}
 }
 
