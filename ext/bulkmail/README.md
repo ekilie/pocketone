@@ -39,12 +39,15 @@ The module is `pocketone.dev/ext/bulkmail`.
 ```yaml
 bulkmail:
   footer: |
-    <a href="{{unsubscribe_url}}">Unsubscribe</a> &middot; <a href="{{settings_url}}">Settings</a>
+    <div style="color:#999;font-size:11px;line-height:1.5">
+    <a href="{{unsubscribe_url}}" style="color:#999">Unsubscribe</a> &middot;
+    <a href="{{settings_url}}" style="color:#999">Settings</a><br>{{postal_address}}</div>
 ```
 
 The footer is a small template in the campaign syntax ([Placeholders](#placeholders)): `{{unsubscribe_url}}` and
 `{{postal_address}}` are required, and `{{settings_url}}`, `{{topic}}` and `{{app_name}}` are there too. Without it the
-footer is the built-in one above, followed by the postal address. The **Footer** setting overrides it. The plain-text
+footer is the built-in one above: small grey text, styled in the template itself, so a footer of your own sets its own
+look. The **Footer** setting overrides it. The plain-text
 part shows each link as `label: url`.
 
 The limits are fixed in the binary; `pocketone` uses the defaults:

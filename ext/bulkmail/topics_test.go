@@ -371,7 +371,7 @@ func TestFooterLayers(t *testing.T) {
 	}
 	app.Settings().Meta.AppName = "Acme & Co"
 	msg, _ = bm.Preview(c.Id, "")
-	if !strings.Contains(msg.HTML, `Acme &amp; Co: <a href=`) || !strings.Contains(msg.HTML, `>Leave News</a><br>1 Main St<br>Town</p>`) {
+	if !strings.Contains(msg.HTML, `Acme &amp; Co: <a href=`) || !strings.Contains(msg.HTML, `>Leave News</a><br>1 Main St<br>Town</div>`) {
 		t.Fatalf("setting footer: %s", msg.HTML)
 	}
 	if !strings.Contains(msg.Text, "Leave News: https://") || !strings.Contains(msg.Text, "1 Main St\nTown") {
@@ -453,6 +453,9 @@ func TestPreviewFooter(t *testing.T) {
 
 	// empty renders the default, with the sample reader's links and the topic
 	h, txt, err := bm.PreviewFooter("", "1 Main St\nTown")
+	if !strings.Contains(h, `<div style="color:#999;font-size:11px;line-height:1.5"><a href=`) || !strings.Contains(h, `style="color:#999">Settings</a>`) {
+		t.Fatalf("default footer isn't small and grey: %s", h)
+	}
 	if err != nil || !strings.Contains(h, `">Unsubscribe</a> &middot; <a href="https://app.test/api/_c/mail.suppression/v1/manage?t=`) ||
 		!strings.Contains(h, "1 Main St<br>Town") || !strings.Contains(txt, "Settings: https://app.test/") {
 		t.Fatalf("default: %v\n%s\n%s", err, h, txt)

@@ -206,9 +206,11 @@ func ConvertLegacyTemplate(src string) string {
 // bulk sender rules), unless pocketone.yaml (bulkmail.footer) or Mail → Settings sets another.
 // It's HTML in the campaign template syntax: {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}},
 // {{topic}}, {{email}} and the app's {{app_name}}. The text version of a message gets the same footer with each link
-// written as "label: url".
-const DefaultFooter = `<a href="{{unsubscribe_url}}">Unsubscribe</a> &middot; <a href="{{settings_url}}">Settings</a>` +
-	`<br>{{postal_address}}`
+// written as "label: url". Its look is in the template (small and grey; links need their own color, since mail
+// apps don't pass it down), so an edited footer controls its own.
+const DefaultFooter = `<div style="color:#999;font-size:11px;line-height:1.5">` +
+	`<a href="{{unsubscribe_url}}" style="color:#999">Unsubscribe</a> &middot; ` +
+	`<a href="{{settings_url}}" style="color:#999">Settings</a><br>{{postal_address}}</div>`
 
 // validateFooter checks a footer template: it must parse and carry the unsubscribe link and the postal address.
 func validateFooter(src string) error {
@@ -258,8 +260,8 @@ func (bm *BulkMail) PreviewFooter(src, postal string) (htmlOut, textOut string, 
 
 const postalMark = "\x00postal\x00"
 
-// renderFooter renders a footer template for one message, as HTML (inside a small grey paragraph under a rule) and as
-// text. The postal address keeps its line breaks.
+// renderFooter renders a footer template for one message, as HTML (set apart from the body by a margin; the template
+// styles itself) and as text. The postal address keeps its line breaks.
 func renderFooter(src string, data map[string]any, postal string) (htmlOut, textOut string, err error) {
 	d := make(map[string]any, len(data)+1)
 	for k, v := range data {
@@ -276,8 +278,7 @@ func renderFooter(src string, data map[string]any, postal string) (htmlOut, text
 		return "", "", fmt.Errorf("footer: %w", err)
 	}
 	htmlBody := strings.ReplaceAll(body, postalMark, strings.ReplaceAll(html.EscapeString(postal), "\n", "<br>"))
-	htmlOut = `<hr style="border:0;border-top:1px solid #ddd;margin:24px 0 12px"><p style="font-size:12px;color:#777">` +
-		htmlBody + `</p>`
+	htmlOut = `<div style="margin-top:32px">` + htmlBody + `</div>`
 	textBody := linkRe.ReplaceAllString(htmlBody, "$2: $1")
 	textOut = "\n\n--\n" + htmlToText(textBody)
 	return htmlOut, textOut, nil

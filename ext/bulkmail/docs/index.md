@@ -173,7 +173,9 @@ put it in `pocketone.yaml`; the setting wins over it:
 ```yaml
 bulkmail:
   footer: |
-    <a href="{{unsubscribe_url}}">Unsubscribe</a> &middot; <a href="{{settings_url}}">Settings</a>
+    <div style="color:#999;font-size:11px;line-height:1.5">
+    <a href="{{unsubscribe_url}}" style="color:#999">Unsubscribe</a> &middot;
+    <a href="{{settings_url}}" style="color:#999">Settings</a><br>{{postal_address}}</div>
 ```
 
 Sending uses your **Settings → Mail settings** server and sender, and you lower the pace per campaign with **Max per second**.
