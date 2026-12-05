@@ -67,7 +67,8 @@ ran `pocketone serve`.
 
 ## 3. Set it up in the dashboard
 
-Open the dashboard and go to **Billing → Settings**.
+Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the main menu (beside **Collections**,
+**Logs** and **Settings**), then **Settings** in the Billing sidebar.
 
 | Setting | What it does |
 |---|---|

@@ -18,8 +18,8 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
 
 ## Before your first campaign
 
-1. Sign in to the dashboard as a superuser and open **Settings → Mail**. Set up your mail server and sender there, as
-   you would for any PocketBase app. Campaigns send through them.
+1. Sign in to the dashboard as a superuser and open **Settings → Mail settings**. Set up your mail server and sender
+   there, as you would for any PocketBase app. Campaigns send through them.
 2. Below that form, in the **Bulk mail** section, fill in **Postal address**. It's shown in every campaign footer, and
    anti-spam laws require one. Click **Save bulk mail settings**.
 3. Open **Settings → Application** and check that **Application URL** is the address people reach your app on.
@@ -129,7 +129,7 @@ pocketone serve --dev
 ## Change it
 
 There's no `pocketone.yaml` section for bulk mail; the [pocketone.yaml reference](/docs/config-reference) lists none.
-Sending uses your **Settings → Mail** server and sender, and you lower the pace per campaign with **Max per second**.
+Sending uses your **Settings → Mail settings** server and sender, and you lower the pace per campaign with **Max per second**.
 
 ## How it works
 

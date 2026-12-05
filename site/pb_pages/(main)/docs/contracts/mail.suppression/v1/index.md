@@ -16,9 +16,9 @@ A wire contract ([suppression.go](https://github.com/pocketonehq/pocketone/blob/
 
 | Operation | HTTP | Who |
 |---|---|---|
-| Check | `GET /api/_c/mail.suppression/v1/check?email=` | superusers (`suppression:read`) |
-| Suppress | `POST /api/_c/mail.suppression/v1/suppress` `{"email", "reason", "source", "campaign"}` | superusers (`suppression`) |
-| Unsuppress | `POST /api/_c/mail.suppression/v1/unsuppress` `{"email"}` | superusers (`suppression`) |
+| Check | `GET /api/_c/mail.suppression/v1/check?email=` | superusers (`mail_suppression:read`) |
+| Suppress | `POST /api/_c/mail.suppression/v1/suppress` `{"email", "reason", "source", "campaign"}` | superusers (`mail_suppression`) |
+| Unsuppress | `POST /api/_c/mail.suppression/v1/unsuppress` `{"email"}` | superusers (`mail_suppression`) |
 | UnsubscribePage | `GET /api/_c/mail.suppression/v1/unsubscribe?t=<signed token>` | public: the link in a message |
 | Unsubscribe | `POST /api/_c/mail.suppression/v1/unsubscribe` | public: the page's form, or a mail provider's one-click POST |
 
@@ -44,7 +44,7 @@ Says whether an address is suppressed, and why.
 | REST | `GET /api/_c/mail.suppression/v1/check` |
 | CLI | `pocketone remote mail suppression check --email <value>` |
 | MCP | `mail_suppression_check` |
-| Token scope | `suppression:read` |
+| Token scope | `mail_suppression` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -59,7 +59,7 @@ Adds an address (or changes its reason).
 | REST | `POST /api/_c/mail.suppression/v1/suppress` |
 | CLI | `pocketone remote mail suppression suppress --email <value> --reason <value> --source <value> --campaign <value>` |
 | MCP | `mail_suppression_suppress` |
-| Token scope | `suppression` |
+| Token scope | `mail_suppression` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -77,7 +77,7 @@ Removes an address, so it receives bulk mail again.
 | REST | `POST /api/_c/mail.suppression/v1/unsuppress` |
 | CLI | `pocketone remote mail suppression unsuppress --email <value>` |
 | MCP | `mail_suppression_unsuppress` |
-| Token scope | `suppression` |
+| Token scope | `mail_suppression` |
 
 | Input field | Flag | Type |
 |---|---|---|

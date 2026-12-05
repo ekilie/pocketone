@@ -85,7 +85,7 @@ Returns the values whose names start with prefix (all of them when it's empty), 
 | REST | `GET /api/_c/kv/v1` |
 | CLI | `pocketone remote kv list --prefix <value>` |
 | MCP | `kv_list` |
-| Token scope | `kv:read` |
+| Token scope | `kv` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -100,7 +100,7 @@ Returns one value. A name with no value is a not\_found error; a private name is
 | REST | `GET /api/_c/kv/v1/get` |
 | CLI | `pocketone remote kv get --name <value>` |
 | MCP | `kv_get` |
-| Token scope | `kv:read` |
+| Token scope | `kv` |
 
 | Input field | Flag | Type |
 |---|---|---|

@@ -29,19 +29,19 @@ $llm.chat.list({ meta: { user: ctx.auth.id } })
 $llm.chat.forget({ meta: { user: deletedUserId } })
 ```
 
-Over HTTP (a superuser, or a token with the `chat` scope):
+Over HTTP (a superuser, or a token with the `llm_chat` scope):
 
 | Operation | HTTP (`POST`) | Body | Token scope |
 |---|---|---|---|
-| New | `/api/_c/llm.chat/v1/new` | `{"title": "", "meta": {}}` | `chat` |
-| Send | `/api/_c/llm.chat/v1/send` | `{"id": "...", "text": "...", "model": "vultr/glm-5.2", "system": "", "window": 12, "summarizeEvery": 6, "context": ""}` | `chat` |
-| Send, streamed | `/api/_c/llm.chat/v1/send-stream` | as Send; server-sent events of llm.text/v1 chunks | `chat` |
-| Get | `/api/_c/llm.chat/v1/get` | `{"id": "..."}` | `chat:read` |
-| History | `/api/_c/llm.chat/v1/history` | `{"id": "...", "limit": 0, "before": ""}` | `chat:read` |
-| Update | `/api/_c/llm.chat/v1/update` | `{"id": "...", "title": "...", "meta": {}}` | `chat` |
-| List | `/api/_c/llm.chat/v1/list` | `{"meta": {"user": "..."}, "limit": 50, "offset": 0}` | `chat:read` |
-| Forget | `/api/_c/llm.chat/v1/forget` | `{"id": "..."}` | `chat` |
-| Forget by meta | `/api/_c/llm.chat/v1/forget-where` | `{"meta": {"user": "..."}}` | `chat` |
+| New | `/api/_c/llm.chat/v1/new` | `{"title": "", "meta": {}}` | `llm_chat` |
+| Send | `/api/_c/llm.chat/v1/send` | `{"id": "...", "text": "...", "model": "vultr/glm-5.2", "system": "", "window": 12, "summarizeEvery": 6, "context": ""}` | `llm_chat` |
+| Send, streamed | `/api/_c/llm.chat/v1/send-stream` | as Send; server-sent events of llm.text/v1 chunks | `llm_chat` |
+| Get | `/api/_c/llm.chat/v1/get` | `{"id": "..."}` | `llm_chat:read` |
+| History | `/api/_c/llm.chat/v1/history` | `{"id": "...", "limit": 0, "before": ""}` | `llm_chat:read` |
+| Update | `/api/_c/llm.chat/v1/update` | `{"id": "...", "title": "...", "meta": {}}` | `llm_chat` |
+| List | `/api/_c/llm.chat/v1/list` | `{"meta": {"user": "..."}, "limit": 50, "offset": 0}` | `llm_chat:read` |
+| Forget | `/api/_c/llm.chat/v1/forget` | `{"id": "..."}` | `llm_chat` |
+| Forget by meta | `/api/_c/llm.chat/v1/forget-where` | `{"meta": {"user": "..."}}` | `llm_chat` |
 
 `send` needs `model` and answers `{"answer": <llm.text/v1's result>, "summarized": bool}`; it also takes `reasoning`,
 `schema`, `maxTokens` and `temperature`. A chat is `{id, title, summary, meta, messages, created, updated}`. `meta`
@@ -68,7 +68,7 @@ Starts a chat and returns it; its id is how the app finds it again.
 | REST | `POST /api/_c/llm.chat/v1/new` |
 | CLI | `pocketone remote llm chat new --title <value> --meta <json>` |
 | MCP | `llm_chat_new` |
-| Token scope | `chat` |
+| Token scope | `llm_chat` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -84,7 +84,7 @@ Asks the chat a question: the provider sends the system text, the chat's summary
 | REST | `POST /api/_c/llm.chat/v1/send` |
 | CLI | `pocketone remote llm chat send --id <value> --text <value> --system <value> --window <n> --summarizeevery <n> --context <value> --schema <json> --maxtokens <n> --temperature <json> --model <value> --reasoning <value> --enrich <json>` |
 | MCP | `llm_chat_send` |
-| Token scope | `chat` |
+| Token scope | `llm_chat` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -110,7 +110,7 @@ Is Send with the answer as it's written: llm.text/v1 chunks, the last one with d
 | REST | `POST /api/_c/llm.chat/v1/send-stream` |
 | CLI | `pocketone remote llm chat send-stream --id <value> --text <value> --system <value> --window <n> --summarizeevery <n> --context <value> --schema <json> --maxtokens <n> --temperature <json> --model <value> --reasoning <value> --enrich <json>` |
 | MCP | `llm_chat_send_stream` |
-| Token scope | `chat` |
+| Token scope | `llm_chat` |
 | Answer | a stream of JSON entries (server-sent events); the command prints one line each |
 
 | Input field | Flag | Type |
@@ -137,7 +137,7 @@ Returns a chat.
 | REST | `POST /api/_c/llm.chat/v1/get` |
 | CLI | `pocketone remote llm chat get --id <value>` |
 | MCP | `llm_chat_get` |
-| Token scope | `chat:read` |
+| Token scope | `llm_chat` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -152,7 +152,7 @@ Returns a chat's messages, oldest first: the last Limit before the message Befor
 | REST | `POST /api/_c/llm.chat/v1/history` |
 | CLI | `pocketone remote llm chat history --id <value> --limit <n> --before <value>` |
 | MCP | `llm_chat_history` |
-| Token scope | `chat:read` |
+| Token scope | `llm_chat` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -169,7 +169,7 @@ Sets a chat's title or meta (fields left out stay).
 | REST | `POST /api/_c/llm.chat/v1/update` |
 | CLI | `pocketone remote llm chat update --id <value> --title <json> --meta <json>` |
 | MCP | `llm_chat_update` |
-| Token scope | `chat` |
+| Token scope | `llm_chat` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -186,7 +186,7 @@ Returns chats, most recently updated first; Meta keeps those whose meta has each
 | REST | `POST /api/_c/llm.chat/v1/list` |
 | CLI | `pocketone remote llm chat list --meta <json> --limit <n> --offset <n>` |
 | MCP | `llm_chat_list` |
-| Token scope | `chat:read` |
+| Token scope | `llm_chat` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -203,7 +203,7 @@ Deletes a chat, its messages and the model's state for it.
 | REST | `POST /api/_c/llm.chat/v1/forget` |
 | CLI | `pocketone remote llm chat forget --id <value>` |
 | MCP | `llm_chat_forget` |
-| Token scope | `chat` |
+| Token scope | `llm_chat` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -218,7 +218,7 @@ Deletes every chat whose meta matches (as in List), e.g. all of a user the app d
 | REST | `POST /api/_c/llm.chat/v1/forget-where` |
 | CLI | `pocketone remote llm chat forget-where --meta <json> --limit <n> --offset <n>` |
 | MCP | `llm_chat_forget_where` |
-| Token scope | `chat` |
+| Token scope | `llm_chat` |
 
 | Input field | Flag | Type |
 |---|---|---|

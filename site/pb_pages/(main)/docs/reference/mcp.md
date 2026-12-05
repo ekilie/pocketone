@@ -14,7 +14,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `api-tokens_verify_verify` | Checks an API token and says who it acts as and what it may do (its scopes, with their values). |  | `api_tokens_verify` | `token` (string), `ip` (string) |
+| `api_tokens_verify` | Checks an API token and says who it acts as and what it may do (its scopes, with their values). |  | `api_tokens_verify` | `token` (string), `ip` (string) |
 
 ## bulkmail/v1
 
@@ -22,12 +22,12 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `bulkmail_count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. |  | `bulkmail:read` | `audience` (json), `transactional` (bool) |
+| `bulkmail_count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | yes | `bulkmail` | `audience` (json), `transactional` (bool) |
 | `bulkmail_start` | Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients). |  | `bulkmail` | `campaign` (string), `limit` (int) |
 | `bulkmail_pause` | Stops sending a campaign; Resume carries on. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_resume` | Carries on sending a paused campaign. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_cancel` | Stops a campaign for good; recipients not yet sent to are dropped. |  | `bulkmail` | `campaign` (string) |
-| `bulkmail_preview` | Renders a campaign's message for one recipient (the first in its audience when Email is empty). |  | `bulkmail:read` | `campaign` (string), `email` (string) |
+| `bulkmail_preview` | Renders a campaign's message for one recipient (the first in its audience when Email is empty). | yes | `bulkmail` | `campaign` (string), `email` (string) |
 | `bulkmail_test` | Sends a campaign's message to one address, marked as a test. |  | `bulkmail` | `campaign` (string), `to` (string) |
 
 ## cache.clear/v1
@@ -36,7 +36,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `cache_clear_clear` | Empties one of the app's cache buckets, or every bucket it has. |  | `cache` | `bucket` (string) |
+| `cache_clear` | Empties one of the app's cache buckets, or every bucket it has. |  | `cache_clear` | `bucket` (string) |
 
 ## instance.watch/v1
 
@@ -44,9 +44,9 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `instance_watch_stream` | Opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the edges list when it changes, and its standing set when that changes. | yes | `fleet` | `edge` (string) |
-| `instance_watch_watch` | Registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply). |  | `fleet` | `conn` (string), `edge` (string), `host` (string) |
-| `instance_watch_unwatch` | Stops changes for a hostname on a stream. |  | `fleet` | `conn` (string), `host` (string) |
+| `instance_watch_stream` | Opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the edges list when it changes, and its standing set when that changes. | yes | `instance_watch` | `edge` (string) |
+| `instance_watch` | Registers a hostname on a stream and sends its answer there (or, with no live stream, in the reply). |  | `instance_watch` | `conn` (string), `edge` (string), `host` (string) |
+| `instance_watch_unwatch` | Stops changes for a hostname on a stream. |  | `instance_watch` | `conn` (string), `host` (string) |
 
 ## kv/v1
 
@@ -54,8 +54,8 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `kv_list` | Returns the values whose names start with prefix (all of them when it's empty), sorted by name. | yes | `kv:read` | `prefix` (string) |
-| `kv_get` | Returns one value. | yes | `kv:read` | `name` (string) |
+| `kv_list` | Returns the values whose names start with prefix (all of them when it's empty), sorted by name. | yes | `kv` | `prefix` (string) |
+| `kv_get` | Returns one value. | yes | `kv` | `name` (string) |
 | `kv_set` | Stores a JSON value under a name, replacing any value it had. |  | `kv` | `name` (string), `value` (json) |
 | `kv_delete` | Removes a value. |  | `kv` | `name` (string) |
 
@@ -65,8 +65,8 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `llm_align_align` | Says when each line and word of the text is said in the audio. |  | `llm` | `model` (string), `audio` (json), `text` (string), `mode` (string), `language` (string), `options` (json) |
-| `llm_align_models` | Lists the alignment models of every provider in Settings → LLM. | yes | `llm:read` | `provider` (string) |
+| `llm_align` | Says when each line and word of the text is said in the audio. |  | `llm` | `model` (string), `audio` (json), `text` (string), `mode` (string), `language` (string), `options` (json) |
+| `llm_align_models` | Lists the alignment models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.chat/v1
 
@@ -74,15 +74,15 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `llm_chat_new` | Starts a chat and returns it; its id is how the app finds it again. |  | `chat` | `title` (string), `meta` (json) |
-| `llm_chat_send` | Asks the chat a question: the provider sends the system text, the chat's summary, its recent messages and the question (with Context after it) to llm.text/v1, saves both turns, and folds older messages into the summary when it's due. |  | `chat` | `id` (string), `text` (string), `system` (string), `window` (int), `summarizeEvery` (int), `context` (string), `schema` (json), `maxTokens` (int), `temperature` (json), `model` (string), `reasoning` (string), `enrich` (json) |
-| `llm_chat_send_stream` | Is Send with the answer as it's written: llm.text/v1 chunks, the last one with done and the result. |  | `chat` | `id` (string), `text` (string), `system` (string), `window` (int), `summarizeEvery` (int), `context` (string), `schema` (json), `maxTokens` (int), `temperature` (json), `model` (string), `reasoning` (string), `enrich` (json) |
-| `llm_chat_get` | Returns a chat. |  | `chat:read` | `id` (string) |
-| `llm_chat_history` | Returns a chat's messages, oldest first: the last Limit before the message Before (all when 0 and ""). |  | `chat:read` | `id` (string), `limit` (int), `before` (string) |
-| `llm_chat_update` | Sets a chat's title or meta (fields left out stay). |  | `chat` | `id` (string), `title` (json), `meta` (json) |
-| `llm_chat_list` | Returns chats, most recently updated first; Meta keeps those whose meta has each of its top-level keys with that value. |  | `chat:read` | `meta` (json), `limit` (int), `offset` (int) |
-| `llm_chat_forget` | Deletes a chat, its messages and the model's state for it. |  | `chat` | `id` (string) |
-| `llm_chat_forget_where` | Deletes every chat whose meta matches (as in List), e.g. |  | `chat` | `meta` (json), `limit` (int), `offset` (int) |
+| `llm_chat_new` | Starts a chat and returns it; its id is how the app finds it again. |  | `llm_chat` | `title` (string), `meta` (json) |
+| `llm_chat_send` | Asks the chat a question: the provider sends the system text, the chat's summary, its recent messages and the question (with Context after it) to llm.text/v1, saves both turns, and folds older messages into the summary when it's due. |  | `llm_chat` | `id` (string), `text` (string), `system` (string), `window` (int), `summarizeEvery` (int), `context` (string), `schema` (json), `maxTokens` (int), `temperature` (json), `model` (string), `reasoning` (string), `enrich` (json) |
+| `llm_chat_send_stream` | Is Send with the answer as it's written: llm.text/v1 chunks, the last one with done and the result. |  | `llm_chat` | `id` (string), `text` (string), `system` (string), `window` (int), `summarizeEvery` (int), `context` (string), `schema` (json), `maxTokens` (int), `temperature` (json), `model` (string), `reasoning` (string), `enrich` (json) |
+| `llm_chat_get` | Returns a chat. | yes | `llm_chat` | `id` (string) |
+| `llm_chat_history` | Returns a chat's messages, oldest first: the last Limit before the message Before (all when 0 and ""). | yes | `llm_chat` | `id` (string), `limit` (int), `before` (string) |
+| `llm_chat_update` | Sets a chat's title or meta (fields left out stay). |  | `llm_chat` | `id` (string), `title` (json), `meta` (json) |
+| `llm_chat_list` | Returns chats, most recently updated first; Meta keeps those whose meta has each of its top-level keys with that value. | yes | `llm_chat` | `meta` (json), `limit` (int), `offset` (int) |
+| `llm_chat_forget` | Deletes a chat, its messages and the model's state for it. |  | `llm_chat` | `id` (string) |
+| `llm_chat_forget_where` | Deletes every chat whose meta matches (as in List), e.g. |  | `llm_chat` | `meta` (json), `limit` (int), `offset` (int) |
 
 ## llm.embed/v1
 
@@ -90,8 +90,8 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `llm_embed_embed` | Returns one vector per input text, in order. |  | `llm` | `model` (string), `input` (strings), `dimensions` (int), `options` (json) |
-| `llm_embed_models` | Lists the embedding models of every provider in Settings → LLM. | yes | `llm:read` | `provider` (string) |
+| `llm_embed` | Returns one vector per input text, in order. |  | `llm` | `model` (string), `input` (strings), `dimensions` (int), `options` (json) |
+| `llm_embed_models` | Lists the embedding models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.image/v1
 
@@ -100,7 +100,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_image_generate` | Makes pictures from a prompt, and from the reference pictures it's given. |  | `llm` | `model` (string), `prompt` (string), `n` (int), `size` (string), `aspectRatio` (string), `references` (json), `options` (json) |
-| `llm_image_models` | Lists the image models of every provider in Settings → LLM. | yes | `llm:read` | `provider` (string) |
+| `llm_image_models` | Lists the image models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.ledger/v1
 
@@ -110,8 +110,8 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 |---|---|---|---|---|
 | `llm_ledger_remaining` | Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | yes | public | `subject` (string) |
 | `llm_ledger_spent` | Is what the subject's calls used in a window. | yes | public | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
-| `llm_ledger_summary` | Is what calls used, grouped by model, kind, subject or day. | yes | `llm:read` | `by` (string), `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `limit` (int) |
-| `llm_ledger_calls` | Lists the ledger's rows, newest first. | yes | `llm:read` | `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `status` (string), `limit` (int), `offset` (int) |
+| `llm_ledger_summary` | Is what calls used, grouped by model, kind, subject or day. | yes | `llm` | `by` (string), `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `limit` (int) |
+| `llm_ledger_calls` | Lists the ledger's rows, newest first. | yes | `llm` | `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `status` (string), `limit` (int), `offset` (int) |
 
 ## llm.music/v1
 
@@ -120,9 +120,9 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_music_create` | Starts making music. |  | `llm` | `model` (string), `prompt` (string), `lyrics` (string), `seconds` (float), `wait` (string), `options` (json) |
-| `llm_music_get` | Says how a job is going. |  | `llm:read` | `id` (string) |
-| `llm_music_content` | Fetches one of a done job's files. |  | `llm:read` | `id` (string), `index` (int) |
-| `llm_music_models` | Lists the music models of every provider in Settings → LLM. | yes | `llm:read` | `provider` (string) |
+| `llm_music_get` | Says how a job is going. | yes | `llm` | `id` (string) |
+| `llm_music_content` | Fetches one of a done job's files. | yes | `llm` | `id` (string), `index` (int) |
+| `llm_music_models` | Lists the music models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.search/v1
 
@@ -130,26 +130,26 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `llm_search_status` | Is the app's embedding model and how far embedding has got across every bucket. | yes | `search:read` |  |
-| `llm_search_set_model` | Changes the app's embedding model ("provider/model" from llm.embed/v1's models; "" picks one again). |  | `search` | `model` (string) |
-| `llm_search_buckets` | Lists the app's buckets with their counts. | yes | `search:read` |  |
-| `llm_search_bucket` | Returns one bucket with its counts. | yes | `search:read` | `name` (string) |
-| `llm_search_ensure` | Makes a bucket if it's missing and returns it. |  | `search` | `name` (string), `title` (string), `description` (string), `owner` (string) |
-| `llm_search_update` | Changes a bucket's title, description or limits (fields left out stay). |  | `search` | `name` (string), `title` (json), `description` (json), `maxDocuments` (json), `maxBytes` (json) |
-| `llm_search_delete` | Removes a bucket and everything in it. |  | `search` | `name` (string) |
-| `llm_search_sources` | Lists a bucket's sources, by name. | yes | `search:read` | `bucket` (string) |
-| `llm_search_add` | Puts a file or pasted text in a bucket as its own source (one document), replacing the source of that name. |  | `search` | `bucket` (string), `name` (string), `text` (string), `kind` (string), `replace` (string) |
-| `llm_search_put` | Adds one file to a folder source (made on the first one), the way the dashboard sends a dropped folder; Prune ends it. |  | `search` | `bucket` (string), `source` (string), `path` (string), `text` (string), `replace` (string) |
-| `llm_search_prune` | Removes the documents of a folder source that aren't in Keep: the files the folder no longer has. |  | `search` | `bucket` (string), `source` (string), `keep` (strings) |
-| `llm_search_add_u_r_l` | Adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads it in the background; Every keeps it current. |  | `search` | `bucket` (string), `url` (string), `kind` (string), `every` (string), `commits` (int), `exclude` (strings) |
-| `llm_search_add_folder` | Adds a folder of the app's own files on the server (named by its path, replacing one of that name): every text file in it, read in the background and read again every few minutes, so changed files are embedded again and removed ones leave. |  | `search` | `bucket` (string), `path` (string), `include` (strings), `exclude` (strings), `url` (string) |
-| `llm_search_detect_u_r_l` | Says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any host, with or without .git), otherwise as a web page. |  | `search:read` | `url` (string) |
-| `llm_search_follow` | Adds one of the app's collections as a source (named by the collection): each record the filter keeps is a document, kept in sync as records are saved and deleted. |  | `search` | `bucket` (string), `collection` (string), `fields` (strings), `filter` (string) |
-| `llm_search_refresh` | Reads a source again now: fetches a URL or repository, rereads a collection, resplits a file or zip. |  | `search` | `bucket` (string), `source` (string) |
-| `llm_search_remove` | Takes sources out of a bucket, with their documents. |  | `search` | `bucket` (string), `sources` (strings) |
-| `llm_search_documents` | Lists a bucket's documents (or one source's), by source and name. | yes | `search:read` | `bucket` (string), `source` (string), `prefix` (string) |
-| `llm_search_search` | Returns the chunks that best match a query across the buckets named, best first. |  | `search:read` | `buckets` (strings), `bucket` (string), `query` (string), `limit` (int), `prefix` (string), `viewer` (json) |
-| `llm_search_sample` | Returns chunks picked at random from the buckets named: material to draw from ("surprise me", a topic nobody asked about), not matches. |  | `search:read` | `buckets` (strings), `bucket` (string), `count` (int), `prefix` (string) |
+| `llm_search_status` | Is the app's embedding model and how far embedding has got across every bucket. | yes | `llm_search` |  |
+| `llm_search_set_model` | Changes the app's embedding model ("provider/model" from llm.embed/v1's models; "" picks one again). |  | `llm_search` | `model` (string) |
+| `llm_search_buckets` | Lists the app's buckets with their counts. | yes | `llm_search` |  |
+| `llm_search_bucket` | Returns one bucket with its counts. | yes | `llm_search` | `name` (string) |
+| `llm_search_ensure` | Makes a bucket if it's missing and returns it. |  | `llm_search` | `name` (string), `title` (string), `description` (string), `owner` (string) |
+| `llm_search_update` | Changes a bucket's title, description or limits (fields left out stay). |  | `llm_search` | `name` (string), `title` (json), `description` (json), `maxDocuments` (json), `maxBytes` (json) |
+| `llm_search_delete` | Removes a bucket and everything in it. |  | `llm_search` | `name` (string) |
+| `llm_search_sources` | Lists a bucket's sources, by name. | yes | `llm_search` | `bucket` (string) |
+| `llm_search_add` | Puts a file or pasted text in a bucket as its own source (one document), replacing the source of that name. |  | `llm_search` | `bucket` (string), `name` (string), `text` (string), `kind` (string), `replace` (string) |
+| `llm_search_put` | Adds one file to a folder source (made on the first one), the way the dashboard sends a dropped folder; Prune ends it. |  | `llm_search` | `bucket` (string), `source` (string), `path` (string), `text` (string), `replace` (string) |
+| `llm_search_prune` | Removes the documents of a folder source that aren't in Keep: the files the folder no longer has. |  | `llm_search` | `bucket` (string), `source` (string), `keep` (strings) |
+| `llm_search_add_url` | Adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads it in the background; Every keeps it current. |  | `llm_search` | `bucket` (string), `url` (string), `kind` (string), `every` (string), `commits` (int), `exclude` (strings) |
+| `llm_search_add_folder` | Adds a folder of the app's own files on the server (named by its path, replacing one of that name): every text file in it, read in the background and read again every few minutes, so changed files are embedded again and removed ones leave. |  | `llm_search` | `bucket` (string), `path` (string), `include` (strings), `exclude` (strings), `url` (string) |
+| `llm_search_detect_url` | Says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any host, with or without .git), otherwise as a web page. | yes | `llm_search` | `url` (string) |
+| `llm_search_follow` | Adds one of the app's collections as a source (named by the collection): each record the filter keeps is a document, kept in sync as records are saved and deleted. |  | `llm_search` | `bucket` (string), `collection` (string), `fields` (strings), `filter` (string) |
+| `llm_search_refresh` | Reads a source again now: fetches a URL or repository, rereads a collection, resplits a file or zip. |  | `llm_search` | `bucket` (string), `source` (string) |
+| `llm_search_remove` | Takes sources out of a bucket, with their documents. |  | `llm_search` | `bucket` (string), `sources` (strings) |
+| `llm_search_documents` | Lists a bucket's documents (or one source's), by source and name. | yes | `llm_search` | `bucket` (string), `source` (string), `prefix` (string) |
+| `llm_search` | Returns the chunks that best match a query across the buckets named, best first. | yes | `llm_search` | `buckets` (strings), `bucket` (string), `query` (string), `limit` (int), `prefix` (string), `viewer` (json) |
+| `llm_search_sample` | Returns chunks picked at random from the buckets named: material to draw from ("surprise me", a topic nobody asked about), not matches. | yes | `llm_search` | `buckets` (strings), `bucket` (string), `count` (int), `prefix` (string) |
 
 ## llm.speech/v1
 
@@ -158,8 +158,8 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_speech_speak` | Reads the text aloud and returns the audio. |  | `llm` | `model` (string), `text` (string), `voice` (string), `format` (string), `speed` (float), `instructions` (string), `reference` (json), `options` (json) |
-| `llm_speech_voices` | Lists a model's voices, when the provider says. |  | `llm:read` | `model` (string) |
-| `llm_speech_models` | Lists the speech models of every provider in Settings → LLM. | yes | `llm:read` | `provider` (string) |
+| `llm_speech_voices` | Lists a model's voices, when the provider says. | yes | `llm` | `model` (string) |
+| `llm_speech_models` | Lists the speech models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.text/v1
 
@@ -169,8 +169,8 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 |---|---|---|---|---|
 | `llm_text_complete` | Answers a prompt or a conversation. |  | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
 | `llm_text_stream` | Answers like Complete, sending the answer as it's written: a chunk with text (or reasoning) for each piece, then one with done and the whole result. |  | `llm` | `model` (string), `system` (string), `prompt` (string), `messages` (json), `schema` (json), `maxTokens` (int), `temperature` (json), `stop` (strings), `reasoning` (string), `options` (json), `enrich` (json) |
-| `llm_text_count` | Says about how many tokens a text or a conversation is, for budgeting what to send. |  | `llm:read` | `model` (string), `text` (string), `system` (string), `messages` (json) |
-| `llm_text_models` | Lists the text models of every provider in Settings → LLM. | yes | `llm:read` | `provider` (string) |
+| `llm_text_count` | Says about how many tokens a text or a conversation is, for budgeting what to send. | yes | `llm` | `model` (string), `text` (string), `system` (string), `messages` (json) |
+| `llm_text_models` | Lists the text models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.transcribe/v1
 
@@ -178,8 +178,8 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `llm_transcribe_transcribe` | Writes down what's said in the audio. |  | `llm` | `model` (string), `audio` (json), `language` (string), `prompt` (string), `options` (json) |
-| `llm_transcribe_models` | Lists the transcription models of every provider in Settings → LLM. | yes | `llm:read` | `provider` (string) |
+| `llm_transcribe` | Writes down what's said in the audio. |  | `llm` | `model` (string), `audio` (json), `language` (string), `prompt` (string), `options` (json) |
+| `llm_transcribe_models` | Lists the transcription models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
 
 ## llm.video/v1
 
@@ -188,9 +188,9 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `llm_video_create` | Starts making a video. |  | `llm` | `model` (string), `prompt` (string), `image` (json), `seconds` (float), `size` (string), `aspectRatio` (string), `wait` (string), `options` (json) |
-| `llm_video_get` | Says how a job is going. |  | `llm:read` | `id` (string) |
-| `llm_video_content` | Fetches one of a done job's files. |  | `llm:read` | `id` (string), `index` (int) |
-| `llm_video_models` | Lists the video models of every provider in Settings → LLM. | yes | `llm:read` | `provider` (string) |
+| `llm_video_get` | Says how a job is going. | yes | `llm` | `id` (string) |
+| `llm_video_content` | Fetches one of a done job's files. | yes | `llm` | `id` (string), `index` (int) |
+| `llm_video_models` | Lists the video models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
 
 ## mail.suppression/v1
 
@@ -198,9 +198,9 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `mail_suppression_check` | Says whether an address is suppressed, and why. | yes | `suppression:read` | `email` (string) |
-| `mail_suppression_suppress` | Adds an address (or changes its reason). |  | `suppression` | `email` (string), `reason` (string), `source` (string), `campaign` (string) |
-| `mail_suppression_unsuppress` | Removes an address, so it receives bulk mail again. |  | `suppression` | `email` (string) |
+| `mail_suppression_check` | Says whether an address is suppressed, and why. | yes | `mail_suppression` | `email` (string) |
+| `mail_suppression_suppress` | Adds an address (or changes its reason). |  | `mail_suppression` | `email` (string), `reason` (string), `source` (string), `campaign` (string) |
+| `mail_suppression_unsuppress` | Removes an address, so it receives bulk mail again. |  | `mail_suppression` | `email` (string) |
 
 ## remote/v1
 
@@ -209,9 +209,9 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
 | `remote_whoami` | Says who the credential is, the app's name and URL, and the contracts it offers. | yes | public |  |
-| `remote_status` | Reports whether the app is running, its versions, uptime and mode. | yes | `remote:read` |  |
+| `remote_status` | Reports whether the app is running, its versions, uptime and mode. | yes | `remote` |  |
 | `remote_restart` | Restarts the app; requests in flight finish first. |  | `remote` |  |
-| `remote_logs` | Streams the app's log: the last entries, then new ones as they're written. | yes | `remote:read` | `n` (int) |
+| `remote_logs` | Streams the app's log: the last entries, then new ones as they're written. | yes | `remote` | `n` (int) |
 
 ## restore/v1
 
@@ -219,7 +219,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `restore_points` | Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running. | yes | `restore:read` |  |
+| `restore_points` | Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running. | yes | `restore` |  |
 | `restore_restore_to` | Puts the app's data back as it was at the given moment, from the latest point at or before it. |  | `restore` | `at` (time) |
 
 ## settings/v1
@@ -228,8 +228,8 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `settings_list` | Names the extensions whose settings this app's admins can change. | yes | `settings:read` |  |
-| `settings_get` | Returns one extension's settings. | yes | `settings:read` | `extension` (string) |
+| `settings_list` | Names the extensions whose settings this app's admins can change. | yes | `settings` |  |
+| `settings_get` | Returns one extension's settings. | yes | `settings` | `extension` (string) |
 | `settings_save` | Replaces one extension's settings and applies them. |  | `settings` | `extension` (string), `values` (json) |
 | `settings_test` | Checks one extension's settings without saving them (a test write to a bucket, a test message). |  | `settings` | `extension` (string), `values` (json) |
 
@@ -239,5 +239,5 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `vacuum_status` | Says who compacts the app's databases, whether and how often, and how the last run went. | yes | `vacuum:read` |  |
+| `vacuum_status` | Says who compacts the app's databases, whether and how often, and how the last run went. | yes | `vacuum` |  |
 

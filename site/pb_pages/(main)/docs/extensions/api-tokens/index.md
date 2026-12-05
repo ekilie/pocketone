@@ -55,7 +55,7 @@ plus remote/v1's whoami (`/api/_c/remote/v1`); anywhere else it gets `403`. Exte
 |---|---|---|---|
 | `deploy` | [Deploy](/docs/extensions/deploy) | Deploy code (hooks, migrations, pages, public files, packages), read files and logs | superusers |
 | `deploy:read` | [Deploy](/docs/extensions/deploy) | Read deployed files and stream logs | superusers |
-| `<name>`, `<name>:read` | each [contract](/docs/contracts) the app provides | That contract's operations under `/api/_c/<id>/`: `remote` and `remote:read`, `restore` and `restore:read`, `settings` and `settings:read`, `bulkmail:read`, `cache`, ... | per contract |
+| `<name>`, `<name>:read` | each [contract](/docs/contracts) the app provides | That contract's operations under `/api/_c/<id>/`, named for the contract (`remote`, `restore`, `settings`, `mail_suppression`, `cache_clear`, ...); `<name>` covers its reads too, `<name>:read` only the reads ([Access and scopes](/docs/contracts/adding#access-and-scopes)) | per contract |
 
 Contract scopes are registered when the app serves, so **Settings → API tokens** on the running app lists every
 scope. The `pocketone token` command works offline and doesn't see them: `token scopes` lists only `deploy` and
@@ -213,7 +213,7 @@ What it adds to the `pocketone` binary ([CLI reference](/docs/reference/cli)):
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [verify](/docs/contracts/api-tokens.verify/v1#verify) | `pocketone remote api-tokens verify --token <value> --ip <value>` | `POST /api/_c/api-tokens.verify/v1` | `api-tokens_verify_verify` |
+| [verify](/docs/contracts/api-tokens.verify/v1#verify) | `pocketone remote api-tokens verify --token <value> --ip <value>` | `POST /api/_c/api-tokens.verify/v1` | `api_tokens_verify` |
 
 ### [api-tokens/v1](/docs/contracts/api-tokens/v1)
 

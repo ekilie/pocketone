@@ -52,7 +52,7 @@ Names the extensions whose settings this app's admins can change.
 | REST | `GET /api/_c/settings/v1` |
 | CLI | `pocketone remote settings list` |
 | MCP | `settings_list` |
-| Token scope | `settings:read` |
+| Token scope | `settings` |
 
 ### get
 
@@ -63,7 +63,7 @@ Returns one extension's settings. Secrets come back empty, with a flag saying th
 | REST | `GET /api/_c/settings/v1/get` |
 | CLI | `pocketone remote settings get --extension <value>` |
 | MCP | `settings_get` |
-| Token scope | `settings:read` |
+| Token scope | `settings` |
 
 | Input field | Flag | Type |
 |---|---|---|

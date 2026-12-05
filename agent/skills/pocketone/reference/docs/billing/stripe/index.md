@@ -19,7 +19,8 @@ The module is `pocketone.dev/ext/stripe`.
 
 ## Keys
 
-In the dashboard, open **Billing → Settings**. Stripe's section is below Billing's own.
+Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the main menu (beside **Collections**,
+**Logs** and **Settings**), then **Settings** in the Billing sidebar. Stripe's section is below Billing's own.
 
 | Setting | Where to find it |
 |---|---|

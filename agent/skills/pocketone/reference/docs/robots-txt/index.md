@@ -7,6 +7,7 @@ already. Open `https://<your app>/robots.txt`:
 
 ```
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Disallow: /_/
 Disallow: /mcp
 
@@ -16,8 +17,17 @@ Sitemap: https://notes.example.com/sitemap.xml
 The dashboard (`/_/`) and the [MCP](https://pocketone.dev/docs/mcp) endpoint are closed; everything else is open. The `Sitemap` line points
 crawlers at your [sitemap](https://pocketone.dev/docs/sitemap-xml), and appears when there's a page to list.
 
+The `Content-Signal` line tells crawlers what they may do with your pages: put them in a search index (`search`), use
+them to answer someone's question with AI (`ai-input`), and train AI models on them (`ai-train`). Out of the box the
+first two are `yes` and training is `no`. See [Content signals](#content-signals) to change them.
+
 **It's a request, not a lock.** Anyone can read robots.txt, and only polite crawlers follow it. To keep data private,
 use [API rules](https://pocketone.dev/docs/api-rules).
+
+## Where the settings are
+
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Extensions** in the sidebar. The
+**robots.txt** section on that page holds every setting below. Change what you need and click **Save**.
 
 ## Keep pages out of search
 
@@ -27,7 +37,7 @@ search results even when someone links to it.
 
 Three ways, use any:
 
-- In the dashboard, **Settings → Extensions → robots.txt → Private paths**, one per line:
+- In the dashboard's [robots.txt settings](#where-the-settings-are), **Private paths**, one per line:
 
   ```
   /account
@@ -50,17 +60,41 @@ A prefix covers whole path segments: `/account` covers `/account` and `/account/
 
 ## Keep a staging app out of search
 
-On a staging or preview copy of your app, turn on **Keep this app out of search results**. Every response then says
-`noindex` and the sitemap is empty. Apps started with `--dev` always do this.
+On a staging or preview copy of your app, turn on **Keep this app out of search results** in the [robots.txt
+settings](#where-the-settings-are). Every response then says `noindex`, robots.txt says `search=no` and the sitemap is
+empty. Apps started with `--dev` always do this.
 
 robots.txt itself stays open on purpose: a crawler has to fetch a page to see its `noindex`, and that's how pages it
 already found leave search results.
 
 ## AI training crawlers
 
-They're let in by default, like any other crawler. To close your app to crawlers that collect pages to train AI
-models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), turn on
-**Block AI training crawlers**. Assistants that fetch a page because someone asked about it are still let in.
+They can fetch your pages by default, like any other crawler, and the `Content-Signal` line asks them not to train on
+them (`ai-train=no`). Not every crawler reads that line. To close your app to crawlers that collect pages to train AI
+models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), turn on **Block
+AI training crawlers** in the [robots.txt settings](#where-the-settings-are). Assistants that fetch a page because
+someone asked about it are still let in.
+
+## Content signals
+
+In the dashboard's [robots.txt settings](#where-the-settings-are), tick or untick **search**, **ai-input** and
+**ai-train** (ticked is `yes`), and list the crawlers the line is for under **Content signals: user agents**, one per line (`*` is every
+crawler).
+
+You can also set them in `pocketone.yaml`; any key you leave out keeps its default:
+
+```yaml
+robots-txt:
+  content_signal:
+    ai_train: true
+```
+
+When a signal is set in both places, the value saved in the dashboard is used. The form opens with the values from
+`pocketone.yaml` (or the defaults). Change a field and save, and that field uses your value from then on; a field you
+didn't change keeps following `pocketone.yaml`.
+
+Two switches override both: while the app is kept out of search, `search` is `no`, and while AI training crawlers
+are blocked, `ai-train` is `no`, whatever the dashboard or the file says.
 
 ## Add rules from your code
 

@@ -359,13 +359,17 @@ Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 
 #### `robots-txt:`
 
-Turns the robots-txt extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.robots-txt`.
+The generated /robots.txt: on or off, and its Content-Signal line (user agents, search, ai-input, ai-train). Values saved in Settings → Extensions → robots.txt are used instead.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+| `enabled` | bool |  | On unless false. |
+| `content_signal.user_agents` | list of string |  | The User-agent lines the Content-Signal line is for. Default ["*"], every crawler. |
+| `content_signal.search` | bool |  | May build a search index and show results. Default true; no while the app is kept out of search. |
+| `content_signal.ai_input` | bool |  | May use a page in an AI answer (RAG, grounding, AI search). Default true. |
+| `content_signal.ai_train` | bool |  | May train or fine-tune AI models. Default false; no while AI training crawlers are blocked. |
 
-Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+Owned by [robots.txt](https://pocketone.dev/docs/extensions/robots-txt).
 
 #### `s3redirect:`
 

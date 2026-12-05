@@ -23,10 +23,15 @@ learn it can connect to `/mcp`.
 
 **Anyone can read it.** Put nothing there you wouldn't put on your home page.
 
+## Where the settings are
+
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Extensions** in the sidebar. The
+**llms.txt** section on that page holds the settings below. Change what you need and click **Save**.
+
 ## Say what your app is
 
-In the dashboard, open **Settings → Extensions → llms.txt** and write the **preamble**: Markdown that goes right
-under the app's name. A one-line summary as a quote, then a few sentences an agent needs before it does anything:
+In the [llms.txt settings](#where-the-settings-are), write the **preamble**: Markdown that goes right under the
+app's name. A one-line summary as a quote, then a few sentences an agent needs before it does anything:
 
 ```markdown
 > Acme Notes: shared notes for small teams.

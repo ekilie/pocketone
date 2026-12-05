@@ -9,7 +9,7 @@ process: isolates (an isolate runtime such as [Pocker](https://pocketone.dev/doc
 Stock PocketBase falls back to the host's `sendmail` when SMTP is off. With apps sharing a process, that would run
 `sendmail` on the shared host for every tenant. With this extension:
 
-- **SMTP on** in an instance's Settings → Mail: the app sends the mail itself. Bring your own SMTP always wins.
+- **SMTP on** in an instance's Settings → Mail settings: the app sends the mail itself. Bring your own SMTP always wins.
 - **SMTP off:** the mail goes through your relay as `<instance>@<Domain>`, within per-instance limits. `sendmail`
   never runs.
 
@@ -59,7 +59,7 @@ Limits set in Go win over this section. Each instance can override it (see [Per-
 
 Once it's in, there's nothing to run. Each instance's mail is relayed whenever its SMTP is off.
 
-- **Settings → Mail** in an instance's dashboard shows its superusers the relay: the address it sends as, its limits
+- **Settings → Mail settings** in an instance's dashboard shows its superusers the relay: the address it sends as, its limits
   and how many messages it sent today. When sending is off for the instance, it says so and points to the SMTP
   settings.
 - **The app's log** (Admin > Logs, which Pocker copies to the instance's own log) gets one line per message, with
@@ -115,7 +115,7 @@ password reset on any instance:
 curl -X POST http://alpha.localhost:8090/api/collections/users/request-password-reset -d email=user@example.com
 ```
 
-Log in to an instance's dashboard as `admin@example.com` / `password` to see the relay on Settings → Mail. `--listen`
+Log in to an instance's dashboard as `admin@example.com` / `password` to see the relay on Settings → Mail settings. `--listen`
 changes the instances' port; `P1_MAILTRAP_HTTP` and `P1_MAILTRAP_SMTP` change the trap's.
 
 ```go
@@ -130,7 +130,7 @@ changes the instances' port; `P1_MAILTRAP_HTTP` and `P1_MAILTRAP_SMTP` change th
 //	curl -X POST http://beta.localhost:8090/api/collections/users/request-password-reset -d email=user@example.com
 //
 // and read it in PocketOne's dev mail trap at http://127.0.0.1:8025 (filter by instance; P1_MAILTRAP_HTTP and
-// P1_MAILTRAP_SMTP change its ports). Settings → Mail in each dashboard shows the relay.
+// P1_MAILTRAP_SMTP change its ports). Settings → Mail settings in each dashboard shows the relay.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
 package main

@@ -658,16 +658,16 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.llm.search.v1.PruneInput>) => void` |  |
 
-### onLlmSearchAddURL()
+### onLlmSearchAddUrl()
 
 ```ts
-onLlmSearchAddURL(handler: (e: contracts.CallEvent<contracts.llm.search.v1.URLInput>) => void): void
+onLlmSearchAddUrl(handler: (e: contracts.CallEvent<contracts.llm.search.v1.URLInput>) => void): void
 ```
 
 AddURL adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads
 it in the background; Every keeps it current.
 
-Runs on every add_u_r_l call to llm.search/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+Runs on every add_url call to llm.search/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
 
 | Parameter | Type | |
@@ -691,16 +691,16 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.llm.search.v1.FolderInput>) => void` |  |
 
-### onLlmSearchDetectURL()
+### onLlmSearchDetectUrl()
 
 ```ts
-onLlmSearchDetectURL(handler: (e: contracts.CallEvent<contracts.llm.search.v1.URLRef>) => void): void
+onLlmSearchDetectUrl(handler: (e: contracts.CallEvent<contracts.llm.search.v1.URLRef>) => void): void
 ```
 
 DetectURL says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any
 host, with or without .git), otherwise as a web page.
 
-Runs on every detect_u_r_l call to llm.search/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+Runs on every detect_url call to llm.search/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
 
 | Parameter | Type | |

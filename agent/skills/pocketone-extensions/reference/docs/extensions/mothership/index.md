@@ -98,7 +98,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
 | [stream](https://pocketone.dev/docs/contracts/instance.watch/v1#stream) | `pocketone remote instance watch stream --edge <value>` | `GET /api/_c/instance.watch/v1/stream` | `instance_watch_stream` |
-| [watch](https://pocketone.dev/docs/contracts/instance.watch/v1#watch) | `pocketone remote instance watch --conn <value> --edge <value> --host <value>` | `POST /api/_c/instance.watch/v1/watch` | `instance_watch_watch` |
+| [watch](https://pocketone.dev/docs/contracts/instance.watch/v1#watch) | `pocketone remote instance watch --conn <value> --edge <value> --host <value>` | `POST /api/_c/instance.watch/v1/watch` | `instance_watch` |
 | [unwatch](https://pocketone.dev/docs/contracts/instance.watch/v1#unwatch) | `pocketone remote instance watch unwatch --conn <value> --host <value>` | `POST /api/_c/instance.watch/v1/unwatch` | `instance_watch_unwatch` |
 
 ## Integrations

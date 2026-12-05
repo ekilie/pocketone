@@ -13,6 +13,7 @@
 - [API rules and filters](/docs/api-rules)
 - [Migrations](/docs/migrations)
 - [Key-Value Store](/docs/kv)
+- [Vacuum](/docs/vacuum)
 
 # Users and sign-in
 
@@ -36,6 +37,8 @@
 # Email
 
 - [Bulk mail](/docs/bulk-mail)
+
+- [Amazon SES bounces and complaints](/docs/ses)
 
 # Billing
 

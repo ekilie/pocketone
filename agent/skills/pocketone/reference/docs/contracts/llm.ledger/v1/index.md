@@ -100,7 +100,7 @@ Is what calls used, grouped by model, kind, subject or day.
 | REST | `GET /api/_c/llm.ledger/v1/summary` |
 | CLI | `pocketone remote llm ledger summary --by <value> --window <value> --since <value> --until <value> --subject <value> --kind <value> --model <value> --limit <n>` |
 | MCP | `llm_ledger_summary` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -122,7 +122,7 @@ Lists the ledger's rows, newest first.
 | REST | `GET /api/_c/llm.ledger/v1/calls` |
 | CLI | `pocketone remote llm ledger calls --window <value> --since <value> --until <value> --subject <value> --kind <value> --model <value> --status <value> --limit <n> --offset <n>` |
 | MCP | `llm_ledger_calls` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|

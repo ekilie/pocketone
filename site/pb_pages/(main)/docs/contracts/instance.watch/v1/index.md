@@ -12,7 +12,7 @@ hostname, it asks for it; from then on it hears every change to what that hostna
 Nothing is sent that no edge asked for, except the list of edges and the edge's standing set (instances it must hold
 whatever its traffic, such as a copy waiting to be made).
 
-A wire contract ([watch.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/watch/v1/watch.go)) at `/api/_c/instance.watch/v1/`. Superusers only (scope `fleet`).
+A wire contract ([watch.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/instance/watch/v1/watch.go)) at `/api/_c/instance.watch/v1/`. Superusers only (scope `instance_watch`).
 
 ## Use
 
@@ -56,7 +56,7 @@ Opens this edge's stream: a hello first, then answers and changes for the hostna
 | REST | `GET /api/_c/instance.watch/v1/stream` |
 | CLI | `pocketone remote instance watch stream --edge <value>` |
 | MCP | `instance_watch_stream` |
-| Token scope | `fleet` |
+| Token scope | `instance_watch` |
 | Answer | a stream of JSON entries (server-sent events); the command prints one line each |
 
 | Input field | Flag | Type |
@@ -71,8 +71,8 @@ Registers a hostname on a stream and sends its answer there (or, with no live st
 |---|---|
 | REST | `POST /api/_c/instance.watch/v1/watch` |
 | CLI | `pocketone remote instance watch --conn <value> --edge <value> --host <value>` |
-| MCP | `instance_watch_watch` |
-| Token scope | `fleet` |
+| MCP | `instance_watch` |
+| Token scope | `instance_watch` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -89,7 +89,7 @@ Stops changes for a hostname on a stream.
 | REST | `POST /api/_c/instance.watch/v1/unwatch` |
 | CLI | `pocketone remote instance watch unwatch --conn <value> --host <value>` |
 | MCP | `instance_watch_unwatch` |
-| Token scope | `fleet` |
+| Token scope | `instance_watch` |
 
 | Input field | Flag | Type |
 |---|---|---|

@@ -91,7 +91,7 @@ Create SMTP credentials in the AWS SES console. These credentials will be used i
 
 ## Configure SMTP in the dashboard
 
-Once you have your SMTP credentials, head over to the dashboard (Settings → Mail).
+Once you have your SMTP credentials, head over to the dashboard (Settings → Mail settings).
 
 Enter the SMTP credentials in the dashboard, and ensure the **SENDER** address is correctly set. If SES hasn't verified your email yet, you can test it by sending an email to `test@<yourdomain>`, which should go through if the domain is the same.
 

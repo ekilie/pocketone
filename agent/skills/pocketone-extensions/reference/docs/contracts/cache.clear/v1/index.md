@@ -34,8 +34,8 @@ Empties one of the app's cache buckets, or every bucket it has.
 |---|---|
 | REST | `POST /api/_c/cache.clear/v1` |
 | CLI | `pocketone remote cache clear --bucket <value>` |
-| MCP | `cache_clear_clear` |
-| Token scope | `cache` |
+| MCP | `cache_clear` |
+| Token scope | `cache_clear` |
 
 | Input field | Flag | Type |
 |---|---|---|

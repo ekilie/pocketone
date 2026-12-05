@@ -26,6 +26,11 @@ Private paths are always left out (see [Keep pages out of search](https://pocket
 nothing to list, or on an app kept out of search (staging, or `--dev`), `/sitemap.xml` answers 404 and robots.txt
 doesn't mention it.
 
+## Where the settings are
+
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Extensions** in the sidebar. The
+**sitemap.xml** section on that page holds the settings below. Change what you need and click **Save**.
+
 ## Leave a page out
 
 In a Markdown page's front matter:
@@ -42,8 +47,8 @@ In a page's `.ts` code:
 export const sitemap = false
 ```
 
-To leave out `pb_public`'s files altogether, turn on **Settings → Extensions → sitemap.xml → Leave out pb_public's
-HTML files**.
+To leave out `pb_public`'s files altogether, turn on **Leave out pb_public's HTML files** in the
+[sitemap.xml settings](#where-the-settings-are).
 
 ## List pages with parameters
 
@@ -63,7 +68,7 @@ Each entry fills the route's `[params]`; `lastmod` is optional. The function may
 
 ## Add URLs
 
-In the dashboard, **Settings → Extensions → sitemap.xml → Extra URLs**, one per line: a path (`/pricing`) or a full
+In the [sitemap.xml settings](#where-the-settings-are), **Extra URLs**, one per line: a path (`/pricing`) or a full
 URL.
 
 From any `pb_hooks` file:

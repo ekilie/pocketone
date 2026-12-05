@@ -83,7 +83,7 @@ Says how a job is going.
 | REST | `POST /api/_c/llm.video/v1/get` |
 | CLI | `pocketone remote llm video get --id <value>` |
 | MCP | `llm_video_get` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -98,7 +98,7 @@ Fetches one of a done job's files.
 | REST | `POST /api/_c/llm.video/v1/content` |
 | CLI | `pocketone remote llm video content --id <value> --index <n>` |
 | MCP | `llm_video_content` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -114,7 +114,7 @@ Lists the video models of every provider in Settings → LLM.
 | REST | `GET /api/_c/llm.video/v1/models` |
 | CLI | `pocketone remote llm video models --provider <value>` |
 | MCP | `llm_video_models` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|

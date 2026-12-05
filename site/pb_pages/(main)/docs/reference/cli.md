@@ -597,7 +597,7 @@ pocketone remote bulkmail count
 
 Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses.
 
-Calls POST /api/\_c/bulkmail/v1/count on the remote (token scope: bulkmail:read).
+Calls POST /api/\_c/bulkmail/v1/count on the remote (token scope: bulkmail or bulkmail:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -638,7 +638,7 @@ pocketone remote bulkmail preview
 
 Renders a campaign's message for one recipient (the first in its audience when Email is empty).
 
-Calls POST /api/\_c/bulkmail/v1/preview on the remote (token scope: bulkmail:read).
+Calls POST /api/\_c/bulkmail/v1/preview on the remote (token scope: bulkmail or bulkmail:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -725,7 +725,7 @@ pocketone remote cache clear
 
 Empties one of the app's cache buckets, or every bucket it has.
 
-Calls POST /api/\_c/cache.clear/v1/ on the remote (token scope: cache).
+Calls POST /api/\_c/cache.clear/v1/ on the remote (token scope: cache\_clear).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -763,7 +763,7 @@ pocketone remote instance watch stream
 
 Opens this edge's stream: a hello first, then answers and changes for the hostnames it watches, the edges list when it changes, and its standing set when that changes.
 
-Calls GET /api/\_c/instance.watch/v1/stream on the remote (token scope: fleet).
+Calls GET /api/\_c/instance.watch/v1/stream on the remote (token scope: instance\_watch or instance\_watch:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -783,7 +783,7 @@ pocketone remote instance watch unwatch
 
 Stops changes for a hostname on a stream.
 
-Calls POST /api/\_c/instance.watch/v1/unwatch on the remote (token scope: fleet).
+Calls POST /api/\_c/instance.watch/v1/unwatch on the remote (token scope: instance\_watch).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -828,7 +828,7 @@ pocketone remote kv get
 
 Returns one value. A name with no value is a not\_found error; a private name is a private error.
 
-Calls GET /api/\_c/kv/v1/get on the remote (token scope: kv:read).
+Calls GET /api/\_c/kv/v1/get on the remote (token scope: kv or kv:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -848,7 +848,7 @@ pocketone remote kv list
 
 Returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names (starting with \_) are left out.
 
-Calls GET /api/\_c/kv/v1/ on the remote (token scope: kv:read).
+Calls GET /api/\_c/kv/v1/ on the remote (token scope: kv or kv:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -930,7 +930,7 @@ pocketone remote llm align models
 
 Lists the alignment models of every provider in Settings → LLM.
 
-Calls GET /api/\_c/llm.align/v1/models on the remote (token scope: llm:read).
+Calls GET /api/\_c/llm.align/v1/models on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -954,7 +954,7 @@ pocketone remote llm chat forget
 
 Deletes a chat, its messages and the model's state for it.
 
-Calls POST /api/\_c/llm.chat/v1/forget on the remote (token scope: chat).
+Calls POST /api/\_c/llm.chat/v1/forget on the remote (token scope: llm\_chat).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -974,7 +974,7 @@ pocketone remote llm chat forget-where
 
 Deletes every chat whose meta matches (as in List), e.g. all of a user the app deleted.
 
-Calls POST /api/\_c/llm.chat/v1/forget-where on the remote (token scope: chat).
+Calls POST /api/\_c/llm.chat/v1/forget-where on the remote (token scope: llm\_chat).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -996,7 +996,7 @@ pocketone remote llm chat get
 
 Returns a chat.
 
-Calls POST /api/\_c/llm.chat/v1/get on the remote (token scope: chat:read).
+Calls POST /api/\_c/llm.chat/v1/get on the remote (token scope: llm\_chat or llm\_chat:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1016,7 +1016,7 @@ pocketone remote llm chat history
 
 Returns a chat's messages, oldest first: the last Limit before the message Before (all when 0 and "").
 
-Calls POST /api/\_c/llm.chat/v1/history on the remote (token scope: chat:read).
+Calls POST /api/\_c/llm.chat/v1/history on the remote (token scope: llm\_chat or llm\_chat:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1038,7 +1038,7 @@ pocketone remote llm chat list
 
 Returns chats, most recently updated first; Meta keeps those whose meta has each of its top-level keys with that value.
 
-Calls POST /api/\_c/llm.chat/v1/list on the remote (token scope: chat:read).
+Calls POST /api/\_c/llm.chat/v1/list on the remote (token scope: llm\_chat or llm\_chat:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1060,7 +1060,7 @@ pocketone remote llm chat new
 
 Starts a chat and returns it; its id is how the app finds it again.
 
-Calls POST /api/\_c/llm.chat/v1/new on the remote (token scope: chat).
+Calls POST /api/\_c/llm.chat/v1/new on the remote (token scope: llm\_chat).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1081,7 +1081,7 @@ pocketone remote llm chat send
 
 Asks the chat a question: the provider sends the system text, the chat's summary, its recent messages and the question (with Context after it) to llm.text/v1, saves both turns, and folds older messages into the summary when it's due.
 
-Calls POST /api/\_c/llm.chat/v1/send on the remote (token scope: chat).
+Calls POST /api/\_c/llm.chat/v1/send on the remote (token scope: llm\_chat).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1112,7 +1112,7 @@ pocketone remote llm chat send-stream
 
 Is Send with the answer as it's written: llm.text/v1 chunks, the last one with done and the result.
 
-Calls POST /api/\_c/llm.chat/v1/send-stream on the remote (token scope: chat).
+Calls POST /api/\_c/llm.chat/v1/send-stream on the remote (token scope: llm\_chat).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1143,7 +1143,7 @@ pocketone remote llm chat update
 
 Sets a chat's title or meta (fields left out stay).
 
-Calls POST /api/\_c/llm.chat/v1/update on the remote (token scope: chat).
+Calls POST /api/\_c/llm.chat/v1/update on the remote (token scope: llm\_chat).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1188,7 +1188,7 @@ pocketone remote llm embed models
 
 Lists the embedding models of every provider in Settings → LLM.
 
-Calls GET /api/\_c/llm.embed/v1/models on the remote (token scope: llm:read).
+Calls GET /api/\_c/llm.embed/v1/models on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1238,7 +1238,7 @@ pocketone remote llm image models
 
 Lists the image models of every provider in Settings → LLM.
 
-Calls GET /api/\_c/llm.image/v1/models on the remote (token scope: llm:read).
+Calls GET /api/\_c/llm.image/v1/models on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1262,7 +1262,7 @@ pocketone remote llm ledger calls
 
 Lists the ledger's rows, newest first.
 
-Calls GET /api/\_c/llm.ledger/v1/calls on the remote (token scope: llm:read).
+Calls GET /api/\_c/llm.ledger/v1/calls on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1290,7 +1290,7 @@ pocketone remote llm ledger remaining
 
 Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first.
 
-Calls GET /api/\_c/llm.ledger/v1/remaining on the remote (token scope: public).
+Calls GET /api/\_c/llm.ledger/v1/remaining on the remote (anyone may call it).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1310,7 +1310,7 @@ pocketone remote llm ledger spent
 
 Is what the subject's calls used in a window.
 
-Calls GET /api/\_c/llm.ledger/v1/spent on the remote (token scope: public).
+Calls GET /api/\_c/llm.ledger/v1/spent on the remote (anyone may call it).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1335,7 +1335,7 @@ pocketone remote llm ledger summary
 
 Is what calls used, grouped by model, kind, subject or day.
 
-Calls GET /api/\_c/llm.ledger/v1/summary on the remote (token scope: llm:read).
+Calls GET /api/\_c/llm.ledger/v1/summary on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1366,7 +1366,7 @@ pocketone remote llm music content
 
 Fetches one of a done job's files.
 
-Calls POST /api/\_c/llm.music/v1/content on the remote (token scope: llm:read).
+Calls POST /api/\_c/llm.music/v1/content on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1412,7 +1412,7 @@ pocketone remote llm music get
 
 Says how a job is going.
 
-Calls POST /api/\_c/llm.music/v1/get on the remote (token scope: llm:read).
+Calls POST /api/\_c/llm.music/v1/get on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1432,7 +1432,7 @@ pocketone remote llm music models
 
 Lists the music models of every provider in Settings → LLM.
 
-Calls GET /api/\_c/llm.music/v1/models on the remote (token scope: llm:read).
+Calls GET /api/\_c/llm.music/v1/models on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1456,7 +1456,7 @@ pocketone remote llm search add
 
 Puts a file or pasted text in a bucket as its own source (one document), replacing the source of that name. The same text again costs nothing; changed text embeds only its new chunks. It returns at once; the document is embedded in the background (its status says how far it got).
 
-Calls POST /api/\_c/llm.search/v1/add on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/add on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1480,7 +1480,7 @@ pocketone remote llm search add-folder
 
 Adds a folder of the app's own files on the server (named by its path, replacing one of that name): every text file in it, read in the background and read again every few minutes, so changed files are embedded again and removed ones leave. With URL, each result from it links to the page that file is published at.
 
-Calls POST /api/\_c/llm.search/v1/add-folder on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/add-folder on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1494,17 +1494,17 @@ Calls POST /api/\_c/llm.search/v1/add-folder on the remote (token scope: search)
 
 From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
 
-### pocketone remote llm search add-u-r-l
+### pocketone remote llm search add-url
 
 Adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads it in the background; Every keeps it current (llm.search/v1)
 
 ```
-pocketone remote llm search add-u-r-l
+pocketone remote llm search add-url
 ```
 
 Adds a web page or a Git repository as a source (named by its URL, replacing one of that name) and reads it in the background; Every keeps it current.
 
-Calls POST /api/\_c/llm.search/v1/add-url on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/add-url on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1529,7 +1529,7 @@ pocketone remote llm search bucket
 
 Returns one bucket with its counts.
 
-Calls GET /api/\_c/llm.search/v1/bucket on the remote (token scope: search:read).
+Calls GET /api/\_c/llm.search/v1/bucket on the remote (token scope: llm\_search or llm\_search:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1549,7 +1549,7 @@ pocketone remote llm search buckets
 
 Lists the app's buckets with their counts.
 
-Calls GET /api/\_c/llm.search/v1/buckets on the remote (token scope: search:read).
+Calls GET /api/\_c/llm.search/v1/buckets on the remote (token scope: llm\_search or llm\_search:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1567,7 +1567,7 @@ pocketone remote llm search delete
 
 Removes a bucket and everything in it.
 
-Calls POST /api/\_c/llm.search/v1/delete on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/delete on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1577,17 +1577,17 @@ Calls POST /api/\_c/llm.search/v1/delete on the remote (token scope: search).
 
 From [llm.search/v1](/docs/contracts/llm.search/v1) (generated).
 
-### pocketone remote llm search detect-u-r-l
+### pocketone remote llm search detect-url
 
 Says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any host, with or without .git), otherwise as a web page (llm.search/v1)
 
 ```
-pocketone remote llm search detect-u-r-l
+pocketone remote llm search detect-url
 ```
 
 Says how AddURL would read a URL: as a Git repository when its server answers the Git protocol (any host, with or without .git), otherwise as a web page.
 
-Calls POST /api/\_c/llm.search/v1/detect-url on the remote (token scope: search:read).
+Calls POST /api/\_c/llm.search/v1/detect-url on the remote (token scope: llm\_search or llm\_search:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1607,7 +1607,7 @@ pocketone remote llm search documents
 
 Lists a bucket's documents (or one source's), by source and name.
 
-Calls GET /api/\_c/llm.search/v1/documents on the remote (token scope: search:read).
+Calls GET /api/\_c/llm.search/v1/documents on the remote (token scope: llm\_search or llm\_search:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1629,7 +1629,7 @@ pocketone remote llm search ensure
 
 Makes a bucket if it's missing and returns it. An existing bucket keeps its settings, except that an empty title, description or owner is filled in. Apps call it at startup for the bucket they need.
 
-Calls POST /api/\_c/llm.search/v1/ensure on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/ensure on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1652,7 +1652,7 @@ pocketone remote llm search follow
 
 Adds one of the app's collections as a source (named by the collection): each record the filter keeps is a document, kept in sync as records are saved and deleted.
 
-Calls POST /api/\_c/llm.search/v1/follow on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/follow on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1675,7 +1675,7 @@ pocketone remote llm search prune
 
 Removes the documents of a folder source that aren't in Keep: the files the folder no longer has.
 
-Calls POST /api/\_c/llm.search/v1/prune on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/prune on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1697,7 +1697,7 @@ pocketone remote llm search put
 
 Adds one file to a folder source (made on the first one), the way the dashboard sends a dropped folder; Prune ends it.
 
-Calls POST /api/\_c/llm.search/v1/put on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/put on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1721,7 +1721,7 @@ pocketone remote llm search refresh
 
 Reads a source again now: fetches a URL or repository, rereads a collection, resplits a file or zip.
 
-Calls POST /api/\_c/llm.search/v1/refresh on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/refresh on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1742,7 +1742,7 @@ pocketone remote llm search remove
 
 Takes sources out of a bucket, with their documents.
 
-Calls POST /api/\_c/llm.search/v1/remove on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/remove on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1763,7 +1763,7 @@ pocketone remote llm search sample
 
 Returns chunks picked at random from the buckets named: material to draw from ("surprise me", a topic nobody asked about), not matches. No query, no embedding, so it costs nothing. Like Search without a viewer, it may return any chunk, a followed record's included.
 
-Calls POST /api/\_c/llm.search/v1/sample on the remote (token scope: search:read).
+Calls POST /api/\_c/llm.search/v1/sample on the remote (token scope: llm\_search or llm\_search:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1786,7 +1786,7 @@ pocketone remote llm search set-model
 
 Changes the app's embedding model ("provider/model" from llm.embed/v1's models; "" picks one again). Every bucket is embedded again in the background; until a chunk is, keywords still find it.
 
-Calls POST /api/\_c/llm.search/v1/set-model on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/set-model on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1806,7 +1806,7 @@ pocketone remote llm search sources
 
 Lists a bucket's sources, by name.
 
-Calls GET /api/\_c/llm.search/v1/sources on the remote (token scope: search:read).
+Calls GET /api/\_c/llm.search/v1/sources on the remote (token scope: llm\_search or llm\_search:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1826,7 +1826,7 @@ pocketone remote llm search status
 
 Is the app's embedding model and how far embedding has got across every bucket.
 
-Calls GET /api/\_c/llm.search/v1/status on the remote (token scope: search:read).
+Calls GET /api/\_c/llm.search/v1/status on the remote (token scope: llm\_search or llm\_search:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1844,7 +1844,7 @@ pocketone remote llm search update
 
 Changes a bucket's title, description or limits (fields left out stay).
 
-Calls POST /api/\_c/llm.search/v1/update on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/update on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1868,7 +1868,7 @@ pocketone remote llm search upload
 
 Adds a file sent as the request body: ?bucket=&lt;name&gt;&name=&lt;file name&gt;[&replace=&lt;source&gt;]. A .zip is one source with a document per text file inside it; anything else is a file source.
 
-Calls POST /api/\_c/llm.search/v1/upload on the remote (token scope: search).
+Calls POST /api/\_c/llm.search/v1/upload on the remote (token scope: llm\_search).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1892,7 +1892,7 @@ pocketone remote llm speech models
 
 Lists the speech models of every provider in Settings → LLM.
 
-Calls GET /api/\_c/llm.speech/v1/models on the remote (token scope: llm:read).
+Calls GET /api/\_c/llm.speech/v1/models on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1939,7 +1939,7 @@ pocketone remote llm speech voices
 
 Lists a model's voices, when the provider says.
 
-Calls POST /api/\_c/llm.speech/v1/voices on the remote (token scope: llm:read).
+Calls POST /api/\_c/llm.speech/v1/voices on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1993,7 +1993,7 @@ pocketone remote llm text count
 
 Says about how many tokens a text or a conversation is, for budgeting what to send.
 
-Calls POST /api/\_c/llm.text/v1/count on the remote (token scope: llm:read).
+Calls POST /api/\_c/llm.text/v1/count on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2016,7 +2016,7 @@ pocketone remote llm text models
 
 Lists the text models of every provider in Settings → LLM.
 
-Calls GET /api/\_c/llm.text/v1/models on the remote (token scope: llm:read).
+Calls GET /api/\_c/llm.text/v1/models on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2090,7 +2090,7 @@ pocketone remote llm transcribe models
 
 Lists the transcription models of every provider in Settings → LLM.
 
-Calls GET /api/\_c/llm.transcribe/v1/models on the remote (token scope: llm:read).
+Calls GET /api/\_c/llm.transcribe/v1/models on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2114,7 +2114,7 @@ pocketone remote llm video content
 
 Fetches one of a done job's files.
 
-Calls POST /api/\_c/llm.video/v1/content on the remote (token scope: llm:read).
+Calls POST /api/\_c/llm.video/v1/content on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2162,7 +2162,7 @@ pocketone remote llm video get
 
 Says how a job is going.
 
-Calls POST /api/\_c/llm.video/v1/get on the remote (token scope: llm:read).
+Calls POST /api/\_c/llm.video/v1/get on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2182,7 +2182,7 @@ pocketone remote llm video models
 
 Lists the video models of every provider in Settings → LLM.
 
-Calls GET /api/\_c/llm.video/v1/models on the remote (token scope: llm:read).
+Calls GET /api/\_c/llm.video/v1/models on the remote (token scope: llm or llm:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2202,7 +2202,7 @@ pocketone remote logs
 
 Streams the app's log: the last entries, then new ones as they're written.
 
-Calls GET /api/\_c/remote/v1/logs on the remote (token scope: remote:read).
+Calls GET /api/\_c/remote/v1/logs on the remote (token scope: remote or remote:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2230,7 +2230,7 @@ pocketone remote mail suppression check
 
 Says whether an address is suppressed, and why.
 
-Calls GET /api/\_c/mail.suppression/v1/check on the remote (token scope: suppression:read).
+Calls GET /api/\_c/mail.suppression/v1/check on the remote (token scope: mail\_suppression or mail\_suppression:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2250,7 +2250,7 @@ pocketone remote mail suppression suppress
 
 Adds an address (or changes its reason).
 
-Calls POST /api/\_c/mail.suppression/v1/suppress on the remote (token scope: suppression).
+Calls POST /api/\_c/mail.suppression/v1/suppress on the remote (token scope: mail\_suppression).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2273,7 +2273,7 @@ pocketone remote mail suppression unsuppress
 
 Removes an address, so it receives bulk mail again.
 
-Calls POST /api/\_c/mail.suppression/v1/unsuppress on the remote (token scope: suppression).
+Calls POST /api/\_c/mail.suppression/v1/unsuppress on the remote (token scope: mail\_suppression).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2315,7 +2315,7 @@ pocketone remote restore points
 
 Says what the app's data can be restored to: a window of time (continuous history) or a list of moments (backups), and whether a restore is running.
 
-Calls GET /api/\_c/restore/v1/ on the remote (token scope: restore:read).
+Calls GET /api/\_c/restore/v1/ on the remote (token scope: restore or restore:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2369,7 +2369,7 @@ pocketone remote settings get
 
 Returns one extension's settings. Secrets come back empty, with a flag saying they're set.
 
-Calls GET /api/\_c/settings/v1/get on the remote (token scope: settings:read).
+Calls GET /api/\_c/settings/v1/get on the remote (token scope: settings or settings:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2389,7 +2389,7 @@ pocketone remote settings list
 
 Names the extensions whose settings this app's admins can change.
 
-Calls GET /api/\_c/settings/v1/ on the remote (token scope: settings:read).
+Calls GET /api/\_c/settings/v1/ on the remote (token scope: settings or settings:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2449,7 +2449,7 @@ pocketone remote status
 
 Reports whether the app is running, its versions, uptime and mode.
 
-Calls GET /api/\_c/remote/v1/status on the remote (token scope: remote:read).
+Calls GET /api/\_c/remote/v1/status on the remote (token scope: remote or remote:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2471,7 +2471,7 @@ pocketone remote vacuum status
 
 Says who compacts the app's databases, whether and how often, and how the last run went.
 
-Calls GET /api/\_c/vacuum/v1/ on the remote (token scope: vacuum:read).
+Calls GET /api/\_c/vacuum/v1/ on the remote (token scope: vacuum or vacuum:read).
 
 | Flag | Type | Default | |
 |---|---|---|---|

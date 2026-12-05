@@ -103,7 +103,7 @@ Lists the image models of every provider in Settings → LLM.
 | REST | `GET /api/_c/llm.image/v1/models` |
 | CLI | `pocketone remote llm image models --provider <value>` |
 | MCP | `llm_image_models` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|

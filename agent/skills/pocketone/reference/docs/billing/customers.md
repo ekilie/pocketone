@@ -39,7 +39,8 @@ when it returns.
 
 ## The Billing page
 
-The dashboard's **Billing** page is for you and your support team:
+The dashboard's **Billing** page is for you and your support team. Open your app's dashboard at
+`https://<your app>/_/` and click **Billing** in the main menu, beside **Collections**, **Logs** and **Settings**:
 
 - **Overview**: the latest changes to items, webhook errors, and **Reconcile** (with a dry run).
 - **Customers**: every owner who bought something. A customer's page shows their entitlements and every item with its

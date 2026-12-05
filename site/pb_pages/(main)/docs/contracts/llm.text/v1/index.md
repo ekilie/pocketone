@@ -117,7 +117,7 @@ Says about how many tokens a text or a conversation is, for budgeting what to se
 | REST | `POST /api/_c/llm.text/v1/count` |
 | CLI | `pocketone remote llm text count --model <value> --text <value> --system <value> --messages <json>` |
 | MCP | `llm_text_count` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -135,7 +135,7 @@ Lists the text models of every provider in Settings → LLM.
 | REST | `GET /api/_c/llm.text/v1/models` |
 | CLI | `pocketone remote llm text models --provider <value>` |
 | MCP | `llm_text_models` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|

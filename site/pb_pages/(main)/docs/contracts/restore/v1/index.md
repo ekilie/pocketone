@@ -56,7 +56,7 @@ Says what the app's data can be restored to: a window of time (continuous histor
 | REST | `GET /api/_c/restore/v1` |
 | CLI | `pocketone remote restore points` |
 | MCP | `restore_points` |
-| Token scope | `restore:read` |
+| Token scope | `restore` |
 
 ### restore_to
 

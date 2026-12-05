@@ -111,7 +111,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [clear](https://pocketone.dev/docs/contracts/cache.clear/v1#clear) | `pocketone remote cache clear --bucket <value>` | `POST /api/_c/cache.clear/v1` | `cache_clear_clear` |
+| [clear](https://pocketone.dev/docs/contracts/cache.clear/v1#clear) | `pocketone remote cache clear --bucket <value>` | `POST /api/_c/cache.clear/v1` | `cache_clear` |
 
 ## Integrations
 

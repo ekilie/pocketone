@@ -180,14 +180,14 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [align](https://pocketone.dev/docs/contracts/llm.align/v1#align) | `pocketone remote llm align --model <value> --audio <json> --text <value> --mode <value> --language <value> --options <json>` | `POST /api/_c/llm.align/v1/align` | `llm_align_align` |
+| [align](https://pocketone.dev/docs/contracts/llm.align/v1#align) | `pocketone remote llm align --model <value> --audio <json> --text <value> --mode <value> --language <value> --options <json>` | `POST /api/_c/llm.align/v1/align` | `llm_align` |
 | [models](https://pocketone.dev/docs/contracts/llm.align/v1#models) | `pocketone remote llm align models --provider <value>` | `GET /api/_c/llm.align/v1/models` | `llm_align_models` |
 
 ### [llm.embed/v1](https://pocketone.dev/docs/contracts/llm.embed/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [embed](https://pocketone.dev/docs/contracts/llm.embed/v1#embed) | `pocketone remote llm embed --model <value> --input <a,b> --dimensions <n> --options <json>` | `POST /api/_c/llm.embed/v1/embed` | `llm_embed_embed` |
+| [embed](https://pocketone.dev/docs/contracts/llm.embed/v1#embed) | `pocketone remote llm embed --model <value> --input <a,b> --dimensions <n> --options <json>` | `POST /api/_c/llm.embed/v1/embed` | `llm_embed` |
 | [models](https://pocketone.dev/docs/contracts/llm.embed/v1#models) | `pocketone remote llm embed models --provider <value>` | `GET /api/_c/llm.embed/v1/models` | `llm_embed_models` |
 
 ### [llm.image/v1](https://pocketone.dev/docs/contracts/llm.image/v1)
@@ -236,7 +236,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [transcribe](https://pocketone.dev/docs/contracts/llm.transcribe/v1#transcribe) | `pocketone remote llm transcribe --model <value> --audio <json> --language <value> --prompt <value> --options <json>` | `POST /api/_c/llm.transcribe/v1/transcribe` | `llm_transcribe_transcribe` |
+| [transcribe](https://pocketone.dev/docs/contracts/llm.transcribe/v1#transcribe) | `pocketone remote llm transcribe --model <value> --audio <json> --language <value> --prompt <value> --options <json>` | `POST /api/_c/llm.transcribe/v1/transcribe` | `llm_transcribe` |
 | [models](https://pocketone.dev/docs/contracts/llm.transcribe/v1#models) | `pocketone remote llm transcribe models --provider <value>` | `GET /api/_c/llm.transcribe/v1/models` | `llm_transcribe_models` |
 
 ### [llm.video/v1](https://pocketone.dev/docs/contracts/llm.video/v1)

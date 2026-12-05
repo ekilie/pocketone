@@ -148,7 +148,7 @@ keyword matching (BM25), so exact names like `onRecordCreate` or a character's n
 **Who sees what.** A bucket holds a copy of its records' text, so pass `viewer` to apply the collection's view rules:
 `viewer: ctx.auth` (or `e.auth`) leaves out matches from records that user can't view, and `null` is a signed-out
 guest. Without `viewer` a search sees everything, as your own server code. Over HTTP and MCP only superusers and API
-tokens with the `search` scope (or `search:read` to list and search) get in.
+tokens with the `llm_search` scope (or `llm_search:read` to list and search) get in.
 
 **Enriching a model call.** `enrich` on `$llm.text.completeAsync`, `streamAsync` and LLM Chat's `sendAsync` (or a
 chat's options) searches the buckets with the prompt and sends the best passages after it, numbered so the model can
@@ -178,14 +178,14 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | [upload](/docs/contracts/llm.search/v1#upload) | `pocketone remote llm search upload --file <path>` | `POST /api/_c/llm.search/v1/upload` | – |
 | [put](/docs/contracts/llm.search/v1#put) | `pocketone remote llm search put --bucket <value> --source <value> --path <value> --text <value> --replace <value>` | `POST /api/_c/llm.search/v1/put` | `llm_search_put` |
 | [prune](/docs/contracts/llm.search/v1#prune) | `pocketone remote llm search prune --bucket <value> --source <value> --keep <a,b>` | `POST /api/_c/llm.search/v1/prune` | `llm_search_prune` |
-| [add_u_r_l](/docs/contracts/llm.search/v1#add_u_r_l) | `pocketone remote llm search add-u-r-l --bucket <value> --url <value> --kind <value> --every <value> --commits <n> --exclude <a,b>` | `POST /api/_c/llm.search/v1/add-url` | `llm_search_add_u_r_l` |
+| [add_url](/docs/contracts/llm.search/v1#add_url) | `pocketone remote llm search add-url --bucket <value> --url <value> --kind <value> --every <value> --commits <n> --exclude <a,b>` | `POST /api/_c/llm.search/v1/add-url` | `llm_search_add_url` |
 | [add_folder](/docs/contracts/llm.search/v1#add_folder) | `pocketone remote llm search add-folder --bucket <value> --path <value> --include <a,b> --exclude <a,b> --url <value>` | `POST /api/_c/llm.search/v1/add-folder` | `llm_search_add_folder` |
-| [detect_u_r_l](/docs/contracts/llm.search/v1#detect_u_r_l) | `pocketone remote llm search detect-u-r-l --url <value>` | `POST /api/_c/llm.search/v1/detect-url` | `llm_search_detect_u_r_l` |
+| [detect_url](/docs/contracts/llm.search/v1#detect_url) | `pocketone remote llm search detect-url --url <value>` | `POST /api/_c/llm.search/v1/detect-url` | `llm_search_detect_url` |
 | [follow](/docs/contracts/llm.search/v1#follow) | `pocketone remote llm search follow --bucket <value> --collection <value> --fields <a,b> --filter <value>` | `POST /api/_c/llm.search/v1/follow` | `llm_search_follow` |
 | [refresh](/docs/contracts/llm.search/v1#refresh) | `pocketone remote llm search refresh --bucket <value> --source <value>` | `POST /api/_c/llm.search/v1/refresh` | `llm_search_refresh` |
 | [remove](/docs/contracts/llm.search/v1#remove) | `pocketone remote llm search remove --bucket <value> --sources <a,b>` | `POST /api/_c/llm.search/v1/remove` | `llm_search_remove` |
 | [documents](/docs/contracts/llm.search/v1#documents) | `pocketone remote llm search documents --bucket <value> --source <value> --prefix <value>` | `GET /api/_c/llm.search/v1/documents` | `llm_search_documents` |
-| [search](/docs/contracts/llm.search/v1#search) | `pocketone remote llm search --buckets <a,b> --bucket <value> --query <value> --limit <n> --prefix <value> --viewer <json>` | `POST /api/_c/llm.search/v1/search` | `llm_search_search` |
+| [search](/docs/contracts/llm.search/v1#search) | `pocketone remote llm search --buckets <a,b> --bucket <value> --query <value> --limit <n> --prefix <value> --viewer <json>` | `POST /api/_c/llm.search/v1/search` | `llm_search` |
 | [sample](/docs/contracts/llm.search/v1#sample) | `pocketone remote llm search sample --buckets <a,b> --bucket <value> --count <n> --prefix <value>` | `POST /api/_c/llm.search/v1/sample` | `llm_search_sample` |
 
 ## Integrations

@@ -21,6 +21,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [API rules and filters](https://pocketone.dev/docs/api-rules): Decide who can list, view, create, update and delete each collection's records with API rules, written in the same filter language clients use to search - with the request, auth and other collections in reach.
 - [Migrations](https://pocketone.dev/docs/migrations): Migrations carry your collection changes and seed data with your code - automigrate writes them when you change collections in the dashboard, deploys apply them, and you can write your own in TypeScript or Go.
 - [Key-Value Store](https://pocketone.dev/docs/kv): $kv keeps your app's settings and small pieces of state as named JSON values: no collection, no migration, and they ride along in backups.
+- [Vacuum](https://pocketone.dev/docs/vacuum): Give disk space back after deleting records, by compacting your app's databases on a schedule.
 
 ## Users and sign-in
 
@@ -43,6 +44,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## Email
 
 - [Bulk mail](https://pocketone.dev/docs/bulk-mail): Send a newsletter or announcement to your app's own users, from the dashboard, your terminal or an agent.
+- [Amazon SES bounces and complaints](https://pocketone.dev/docs/ses): When your app sends through Amazon SES, learn which addresses bounced or complained, so Bulk mail stops mailing them.
 
 ## Billing
 

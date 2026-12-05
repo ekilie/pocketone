@@ -66,7 +66,7 @@ Reports whether the app is running, its versions, uptime and mode.
 | REST | `GET /api/_c/remote/v1/status` |
 | CLI | `pocketone remote status` |
 | MCP | `remote_status` |
-| Token scope | `remote:read` |
+| Token scope | `remote` |
 
 ### restart
 
@@ -88,7 +88,7 @@ Streams the app's log: the last entries, then new ones as they're written.
 | REST | `GET /api/_c/remote/v1/logs` |
 | CLI | `pocketone remote logs --n <n>` |
 | MCP | `remote_logs` |
-| Token scope | `remote:read` |
+| Token scope | `remote` |
 | Answer | a stream of JSON entries (server-sent events); the command prints one line each |
 
 | Input field | Flag | Type |

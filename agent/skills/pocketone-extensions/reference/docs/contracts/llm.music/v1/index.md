@@ -76,7 +76,7 @@ Says how a job is going.
 | REST | `POST /api/_c/llm.music/v1/get` |
 | CLI | `pocketone remote llm music get --id <value>` |
 | MCP | `llm_music_get` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -91,7 +91,7 @@ Fetches one of a done job's files.
 | REST | `POST /api/_c/llm.music/v1/content` |
 | CLI | `pocketone remote llm music content --id <value> --index <n>` |
 | MCP | `llm_music_content` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -107,7 +107,7 @@ Lists the music models of every provider in Settings → LLM.
 | REST | `GET /api/_c/llm.music/v1/models` |
 | CLI | `pocketone remote llm music models --provider <value>` |
 | MCP | `llm_music_models` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|

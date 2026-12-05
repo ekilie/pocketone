@@ -89,7 +89,7 @@ Lists a model's voices, when the provider says.
 | REST | `POST /api/_c/llm.speech/v1/voices` |
 | CLI | `pocketone remote llm speech voices --model <value>` |
 | MCP | `llm_speech_voices` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -104,7 +104,7 @@ Lists the speech models of every provider in Settings → LLM.
 | REST | `GET /api/_c/llm.speech/v1/models` |
 | CLI | `pocketone remote llm speech models --provider <value>` |
 | MCP | `llm_speech_models` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|

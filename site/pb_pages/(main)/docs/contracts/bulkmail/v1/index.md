@@ -45,7 +45,7 @@ Says how many recipients an audience reaches, how many of them are suppressed, a
 | REST | `POST /api/_c/bulkmail/v1/count` |
 | CLI | `pocketone remote bulkmail count --audience <json> --transactional true` |
 | MCP | `bulkmail_count` |
-| Token scope | `bulkmail:read` |
+| Token scope | `bulkmail` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -122,7 +122,7 @@ Renders a campaign's message for one recipient (the first in its audience when E
 | REST | `POST /api/_c/bulkmail/v1/preview` |
 | CLI | `pocketone remote bulkmail preview --campaign <value> --email <value>` |
 | MCP | `bulkmail_preview` |
-| Token scope | `bulkmail:read` |
+| Token scope | `bulkmail` |
 
 | Input field | Flag | Type |
 |---|---|---|

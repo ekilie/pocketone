@@ -28,6 +28,7 @@ With nothing set up, `/robots.txt` closes only the dashboard and MCP, and points
 
 ```
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Disallow: /_/
 Disallow: /mcp
 
@@ -108,8 +109,9 @@ never ends up in search results.
 
 ## AI training crawlers
 
-Crawlers that collect pages to train AI models are let in by default. **Block AI training crawlers** on the same
-settings page closes the app to them (GPTBot, ClaudeBot, Google-Extended and others), while assistants fetching a page
+Crawlers that collect pages to train AI models can fetch pages by default, and robots.txt's `Content-Signal` line
+asks them not to train on them (`ai-train=no`; change it on the same settings page or in `pocketone.yaml`).
+**Block AI training crawlers** closes the app to them (GPTBot, ClaudeBot, Google-Extended and others), while assistants fetching a page
 because someone asked are still let in.
 
 ## Write a file yourself

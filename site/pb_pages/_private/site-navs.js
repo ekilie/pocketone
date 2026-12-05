@@ -105,6 +105,10 @@ module.exports = {
     "path": "/docs/robots-txt",
     "nav": false
   },
+  "ses": {
+    "path": "/docs/ses",
+    "nav": false
+  },
   "sitemap-xml": {
     "path": "/docs/sitemap-xml",
     "nav": false
@@ -119,6 +123,10 @@ module.exports = {
   },
   "tsx": {
     "path": "/docs/starters/tsx",
+    "nav": false
+  },
+  "vacuum": {
+    "path": "/docs/vacuum",
     "nav": false
   },
   "wasm": {

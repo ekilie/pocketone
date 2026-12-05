@@ -68,7 +68,7 @@ Says when each line and word of the text is said in the audio.
 |---|---|
 | REST | `POST /api/_c/llm.align/v1/align` |
 | CLI | `pocketone remote llm align --model <value> --audio <json> --text <value> --mode <value> --language <value> --options <json>` |
-| MCP | `llm_align_align` |
+| MCP | `llm_align` |
 | Token scope | `llm` |
 
 | Input field | Flag | Type |
@@ -89,7 +89,7 @@ Lists the alignment models of every provider in Settings → LLM.
 | REST | `GET /api/_c/llm.align/v1/models` |
 | CLI | `pocketone remote llm align models --provider <value>` |
 | MCP | `llm_align_models` |
-| Token scope | `llm:read` |
+| Token scope | `llm` |
 
 | Input field | Flag | Type |
 |---|---|---|
