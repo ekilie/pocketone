@@ -31,6 +31,11 @@ first two are `yes` and training is `no`. See [Content signals](#content-signals
 **It's a request, not a lock.** Anyone can read robots.txt, and only polite crawlers follow it. To keep data private,
 use [API rules](/docs/api-rules).
 
+## Where the settings are
+
+Open your app's dashboard at `https://<your app>/_/`, click **Settings**, then **Extensions** in the sidebar. The
+**robots.txt** section on that page holds every setting below. Change what you need and click **Save**.
+
 ## Keep pages out of search
 
 Mark a path **private** and it's kept out of search everywhere at once: a `Disallow` line in robots.txt, left out of
@@ -39,7 +44,7 @@ search results even when someone links to it.
 
 Three ways, use any:
 
-- In the dashboard, **Settings → Extensions → robots.txt → Private paths**, one per line:
+- In the dashboard's [robots.txt settings](#where-the-settings-are), **Private paths**, one per line:
 
   ```
   /account
@@ -62,7 +67,8 @@ A prefix covers whole path segments: `/account` covers `/account` and `/account/
 
 ## Keep a staging app out of search
 
-On a staging or preview copy of your app, turn on **Keep this app out of search results**. Every response then says
+On a staging or preview copy of your app, turn on **Keep this app out of search results** in the
+[robots.txt settings](#where-the-settings-are). Every response then says
 `noindex`, robots.txt says `search=no` and the sitemap is empty. Apps started with `--dev` always do this.
 
 robots.txt itself stays open on purpose: a crawler has to fetch a page to see its `noindex`, and that's how pages it
@@ -73,12 +79,12 @@ already found leave search results.
 They can fetch your pages by default, like any other crawler, and the `Content-Signal` line asks them not to train
 on them (`ai-train=no`). Not every crawler reads that line. To close your app to crawlers that collect pages to train AI
 models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), turn on
-**Block AI training crawlers**. Assistants that fetch a page because someone asked about it are still let in.
+**Block AI training crawlers** in the [robots.txt settings](#where-the-settings-are). Assistants that fetch a page because someone asked about it are still let in.
 
 ## Content signals
 
-In **Settings → Extensions → robots.txt**, tick or untick **search**, **ai-input** and **ai-train** (ticked is
-`yes`), and list the crawlers the line is for under **Content signals: user agents**, one per line (`*` is every
+In the dashboard's [robots.txt settings](#where-the-settings-are), tick or untick **search**, **ai-input** and
+**ai-train** (ticked is `yes`), and list the crawlers the line is for under **Content signals: user agents**, one per line (`*` is every
 crawler).
 
 You can also set them in `pocketone.yaml`; any key you leave out keeps its default:

@@ -59,7 +59,8 @@ The module is `pocketone.dev/ext/robots-txt`.
 
 ## Configure
 
-**Settings → Extensions → robots.txt**:
+In the app's dashboard (`/_/`), click **Settings**, then **Extensions** in the sidebar; the **robots.txt** section
+on that page has these fields:
 
 | Field | What it does |
 |---|---|
