@@ -5,7 +5,7 @@
 (() => {
     const API = "/api/_c/billing/v1/";
     const ITEMS = "_billing_items";
-    const PRODUCTS = "_billing_products";
+    const SKUS = "_billing_skus";
     const EVENTS = "_billing_events";
 
     const call = (op, body) => app.pb.send(API + op, body === undefined
@@ -35,7 +35,7 @@
         const links = [
             ["#/billing", "ri-dashboard-line", "Overview"],
             ["#/billing/customers", "ri-group-line", "Customers"],
-            ["#/billing/products", "ri-price-tag-3-line", "Products"],
+            ["#/billing/skus", "ri-price-tag-3-line", "SKUs"],
             ["#/billing/events", "ri-pulse-line", "Events"],
             ["#/billing/settings", "ri-settings-3-line", "Settings"],
         ];
@@ -73,7 +73,7 @@
     function itemsTable(data) {
         return t.table({ className: "responsive-table" },
             t.thead({ className: "sticky" }, t.tr(null,
-                t.th(null, "Owner"), t.th(null, "Product"), t.th(null, "Kind"), t.th(null, "Status"),
+                t.th(null, "Owner"), t.th(null, "SKU"), t.th(null, "Kind"), t.th(null, "Status"),
                 t.th(null, "Qty"), t.th(null, "Processor"), t.th(null, "Renews / ends"), t.th(null, "Updated"))),
             t.tbody(null, () => {
                 if (!data.items.length) return data.loading ? loaderRow() : emptyRow("No items.");
@@ -82,7 +82,7 @@
                     return t.tr({ tabIndex: 0, className: "handle", onclick: open,
                         onkeypress: (e) => { if (e.key == "Enter" || e.key == " ") { e.preventDefault(); open(); } } },
                         t.td({ className: "txt-bold" }, it.email || it.owner),
-                        t.td(null, it.product),
+                        t.td(null, it.sku),
                         t.td(null, it.kind),
                         t.td(null, statusLabel(it.status)),
                         t.td(null, String(it.quantity || 1)),
@@ -182,21 +182,21 @@
         const coll = decodeURIComponent(route.params.coll);
         const id = decodeURIComponent(route.params.id);
         app.store.title = "Billing customer";
-        const data = store({ loading: true, owner: null, items: [], ent: null, products: [], busy: false, qty: {}, grant: { product: "", quantity: 1, note: "" } });
+        const data = store({ loading: true, owner: null, items: [], ent: null, skus: [], busy: false, qty: {}, grant: { sku: "", quantity: 1, note: "" } });
 
         async function load() {
             data.loading = true;
             try {
-                const [owner, items, ent, products] = await Promise.all([
+                const [owner, items, ent, skus] = await Promise.all([
                     app.pb.collection(coll).getOne(id, { requestKey: null }).catch(() => null),
                     get("items", { collection: coll, owner: id }),
                     get("entitlements", { collection: coll, owner: id }),
-                    app.pb.collection(PRODUCTS).getFullList({ sort: "sort,key", requestKey: null }),
+                    app.pb.collection(SKUS).getFullList({ sort: "sort,key", requestKey: null }),
                 ]);
                 data.owner = owner;
                 data.items = items.items || [];
                 data.ent = ent;
-                data.products = products;
+                data.skus = skus;
             } catch (err) {
                 fail(err);
             }
@@ -211,7 +211,7 @@
             try {
                 const r = await call(op, body);
                 app.toasts.success(op === "refund" ? `Refund ${r.status}.` : "Done.");
-                if (op === "grant") data.grant = { product: "", quantity: 1, note: "" };
+                if (op === "grant") data.grant = { sku: "", quantity: 1, note: "" };
                 if (op === "quantity") data.qty = {};
                 await load();
             } catch (err) {
@@ -264,10 +264,10 @@
                         : t.p({ className: "txt-hint m-b-base" }, "Nothing active."),
                     t.h6({ className: "m-b-xs" }, "Items"),
                     t.table({ className: "responsive-table m-b-base" },
-                        t.thead(null, t.tr(null, t.th(null, "Product"), t.th(null, "Status"), t.th(null, "Qty"), t.th(null, "Processor"),
+                        t.thead(null, t.tr(null, t.th(null, "SKU"), t.th(null, "Status"), t.th(null, "Qty"), t.th(null, "Processor"),
                             t.th(null, "Renews / ends"), t.th(null, "Note"))),
                         t.tbody(null, ...(data.items.length ? data.items.flatMap((it) => [t.tr(null,
-                            t.td({ className: "txt-bold" }, it.product, it.active ? "" : t.span({ className: "txt-hint" }, " (inactive)")),
+                            t.td({ className: "txt-bold" }, it.sku, it.active ? "" : t.span({ className: "txt-hint" }, " (inactive)")),
                             t.td(null, statusLabel(it.status)),
                             t.td(null, String(it.quantity)),
                             t.td(null, it.processor ? t.div(null, it.processor, t.div({ className: "txt-hint txt-sm" }, it.externalId)) : t.span({ className: "txt-hint" }, "manual")),
@@ -277,12 +277,12 @@
                     t.h6({ className: "m-b-xs" }, "Grant"),
                     t.form({ className: "grid", onsubmit: (e) => {
                         e.preventDefault();
-                        if (data.grant.product) act("grant", { ownerCollection: coll, owner: id, product: data.grant.product, quantity: Number(data.grant.quantity) || 1, note: data.grant.note });
+                        if (data.grant.sku) act("grant", { ownerCollection: coll, owner: id, sku: data.grant.sku, quantity: Number(data.grant.quantity) || 1, note: data.grant.note });
                     } },
-                        t.div({ className: "col-lg-4" }, t.div({ className: "field" }, t.label({}, "Product"),
-                            t.select({ required: true, onchange: (e) => (data.grant.product = e.target.value) },
-                                t.option({ value: "", selected: () => !data.grant.product }, "Choose…"),
-                                ...data.products.map((p) => t.option({ value: p.key, selected: () => data.grant.product === p.key }, p.name || p.key))))),
+                        t.div({ className: "col-lg-4" }, t.div({ className: "field" }, t.label({}, "SKU"),
+                            t.select({ required: true, onchange: (e) => (data.grant.sku = e.target.value) },
+                                t.option({ value: "", selected: () => !data.grant.sku }, "Choose…"),
+                                ...data.skus.map((p) => t.option({ value: p.key, selected: () => data.grant.sku === p.key }, p.name || p.key))))),
                         t.div({ className: "col-lg-2" }, t.div({ className: "field" }, t.label({}, "Quantity"),
                             t.input({ type: "number", min: 1, value: () => data.grant.quantity, oninput: (e) => (data.grant.quantity = e.target.value) }))),
                         t.div({ className: "col-lg-6" }, t.div({ className: "field" }, t.label({}, "Note"),
@@ -293,41 +293,52 @@
     });
 
     // ---------------------------------------------------------------------------------------------------------
-    // products
+    // SKUs
 
-    app.routes.superuserOnly("#/billing/products", () => {
-        app.store.title = "Billing products";
-        const data = store({ loading: true, items: [], checks: {} });
-        async function load() {
-            data.loading = true;
-            try {
-                data.items = await app.pb.collection(PRODUCTS).getFullList({ sort: "sort,key", requestKey: null });
-            } catch (err) {
-                fail(err);
-            }
-            data.loading = false;
-        }
+    app.routes.superuserOnly("#/billing/skus", () => {
+        app.store.title = "Billing SKUs";
+        const data = store({ loading: true, items: [], procs: [], checks: {} });
+        // each SKU's prices at every processor, checked there
         async function check(p) {
             try {
-                const r = await call("check", { product: p.key });
+                const r = await call("check", { sku: p.key });
                 data.checks = { ...data.checks, [p.key]: r.prices };
             } catch (err) {
                 fail(err);
             }
         }
+        async function load() {
+            data.loading = true;
+            try {
+                const [items, procs] = await Promise.all([
+                    app.pb.collection(SKUS).getFullList({ sort: "sort,key", requestKey: null }),
+                    call("processors"),
+                ]);
+                data.items = items;
+                data.procs = procs.processors;
+            } catch (err) {
+                fail(err);
+            }
+            data.loading = false;
+            data.checks = {};
+            data.items.forEach(check);
+        }
         load();
-        const edit = (id) => `#/collections?collection=${PRODUCTS}${id ? "&record=" + encodeURIComponent(id) : ""}`;
+        const edit = (coll, id) => `#/collections?collection=${coll}${id ? "&record=" + encodeURIComponent(id) : ""}`;
         const money = (c) => (c.amount ? ` ${(c.amount / 100).toFixed(2)} ${(c.currency || "").toUpperCase()}` : "");
+        const priceLinks = () => data.procs.filter((p) => p.skuCollection).map((p) =>
+            t.a({ className: "btn sm secondary", href: edit(p.skuCollection, "") }, t.span({ className: "txt" }, `${p.title || p.name} prices`)));
         return layout({
-            crumbs: ["Billing", "Products"], wide: true,
+            crumbs: ["Billing", "SKUs"], wide: true,
             secondary: [app.components.refreshButton({ onclick: load })],
-            primary: [t.a({ className: "btn", href: edit("") }, t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New product"))],
+            primary: [() => t.div({ className: "flex gap-5" }, ...priceLinks(),
+                t.a({ className: "btn", href: edit(SKUS, "") }, t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New SKU")))],
         },
             t.div({ className: "page-table-wrapper" }, t.table({ className: "responsive-table" },
-                t.thead({ className: "sticky" }, t.tr(null, t.th(null, "Key"), t.th(null, "Name"), t.th(null, "Kind"), t.th(null, "Grants"),
+                t.thead({ className: "sticky" }, t.tr(null, t.th(null, "SKU"), t.th(null, "Name"), t.th(null, "Kind"), t.th(null, "Grants"),
                     t.th(null, "Prices"), t.th(null, "On sale"), t.th(null, ""))),
                 t.tbody(null, () => {
-                    if (!data.items.length) return data.loading ? loaderRow() : emptyRow("No products yet. Add one, with a price at each processor and what it grants.");
+                    if (!data.items.length) return data.loading ? loaderRow() : emptyRow("No SKUs yet. Add one with what it grants, then its price at each processor.");
                     return data.items.map((p) => t.tr(null,
                         t.td({ className: "txt-bold" }, p.key),
                         t.td(null, p.name),
@@ -335,16 +346,17 @@
                         t.td(null, Object.entries(p.grants || {}).map(([k, v]) => `${k} ${v}`).join(", ")),
                         t.td(null, () => {
                             const checks = data.checks[p.key];
-                            return t.div(null, ...Object.entries(p.prices || {}).map(([proc, price]) => {
-                                const c = checks?.find((x) => x.processor === proc);
-                                return t.div(null, t.span({ className: "txt-hint" }, proc + " "), price,
-                                    c ? t.span({ className: c.ok ? "txt-success" : "txt-danger" }, c.ok ? ` ✓ ${c.name || ""}${money(c)}` : ` ✗ ${c.message}`) : null);
-                            }));
+                            if (!checks) return t.span({ className: "txt-hint" }, "…");
+                            if (!checks.length) return t.span({ className: "txt-hint" }, "no price at any processor");
+                            return t.div(null, ...checks.map((c) => t.div(null,
+                                t.span({ className: "txt-hint" }, c.processor + " "), c.price,
+                                c.sells ? null : t.span({ className: "txt-hint" }, " (renewals only)"),
+                                t.span({ className: c.ok ? "txt-success" : "txt-danger" }, c.ok ? ` ✓ ${c.name || ""}${money(c)}` : ` ✗ ${c.message}`))));
                         }),
                         t.td(null, p.active ? t.span({ className: "label success" }, "yes") : t.span({ className: "label" }, "no")),
                         t.td(null, t.div({ className: "flex gap-5" },
                             t.button({ type: "button", className: "btn sm secondary", onclick: () => check(p) }, "Check prices"),
-                            t.a({ className: "btn sm secondary", href: edit(p.id) }, "Edit")))));
+                            t.a({ className: "btn sm secondary", href: edit(SKUS, p.id) }, "Edit")))));
                 }))));
     });
 

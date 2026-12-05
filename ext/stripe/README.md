@@ -53,8 +53,10 @@ stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=st
 
 and prints the signing secret to paste.
 
-Each product on **Billing → Products** names its Stripe price: `prices: {"stripe": "price_..."}`. A subscription
-product needs a recurring price, a one-time product a one-time price; **Check prices** tells you if one doesn't match.
+Stripe keeps its price id (`price_...`) for each SKU in its own collection, `_stripe_skus` (`sku`, `price_id`,
+`sells`), linked from **Billing → SKUs** as **Stripe prices**. A subscription SKU needs a recurring price, a one-time
+SKU a one-time price; Billing → SKUs tells you if one doesn't match. Its migration creates the collection, copying
+the ids from Billing's old `_billing_products.prices`.
 
 ## Use
 
@@ -62,7 +64,7 @@ Billing is the API; this extension only answers it. What Billing's calls do at S
 
 | Billing | Stripe |
 |---|---|
-| `checkout` | A Checkout Session for the product's price and quantity, `client_reference_id` set to Billing's checkout. The buyer's email is filled in, or their Stripe customer when they bought before. |
+| `checkout` | A Checkout Session for the SKU's price and quantity, `client_reference_id` set to Billing's checkout. The buyer's email is filled in, or their Stripe customer when they bought before. |
 | `portal` | A Customer Portal session for the owner's Stripe customer. |
 | `cancel` | `cancel_at_period_end`, or cancels now. |
 | `resume` | Clears a scheduled cancel. |
@@ -89,9 +91,9 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 //	go run ./example serve
 //
 // Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test secret key (sk_test_...),
-// and add a product on Billing → Products with prices {"stripe": "price_..."}. For webhooks on your machine, run
+// and add a SKU on Billing → SKUs and its price id in _stripe_skus. For webhooks on your machine, run
 // `stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' --events <the README's list>`
-// and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"product": "<key>"},
+// and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"sku": "<key>"},
 // open the URL it returns and pay with card 4242 4242 4242 4242.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.

@@ -24,61 +24,59 @@ type Billing struct {
 // App returns the app this service belongs to.
 func (b *Billing) App() core.App { return b.app }
 
-// --- products --------------------------------------------------------------------------------------------------
+// --- SKUs ------------------------------------------------------------------------------------------------------
 
-// Product is a product record, read.
-type Product struct {
+// SKU is a SKU record, read: one thing sold in one configuration. Each processor keeps its own prices for it
+// (payments/v1 PriceFor, SKUFor).
+type SKU struct {
 	ID        string
 	Key       string
 	Name      string
 	Recurring bool
-	Prices    map[string]string // processor -> price id
-	Grants    map[string]int    // entitlement -> amount per unit
+	Grants    map[string]int // entitlement -> amount per unit
 	Active    bool
 }
 
-func productOf(r *core.Record) Product {
-	p := Product{ID: r.Id, Key: r.GetString("key"), Name: r.GetString("name"), Recurring: r.GetString("kind") == billingv1.KindSubscription,
-		Active: r.GetBool("active"), Prices: map[string]string{}, Grants: map[string]int{}}
-	_ = r.UnmarshalJSONField("prices", &p.Prices)
+func skuOf(r *core.Record) SKU {
+	p := SKU{ID: r.Id, Key: r.GetString("key"), Name: r.GetString("name"), Recurring: r.GetString("kind") == billingv1.KindSubscription,
+		Active: r.GetBool("active"), Grants: map[string]int{}}
 	_ = r.UnmarshalJSONField("grants", &p.Grants)
 	return p
 }
 
-// Products returns every product.
-func (b *Billing) Products() ([]Product, error) {
-	recs, err := b.app.FindRecordsByFilter(ProductsCollection, "", "sort,key", 0, 0)
+// SKUs returns every SKU.
+func (b *Billing) SKUs() ([]SKU, error) {
+	recs, err := b.app.FindRecordsByFilter(SKUsCollection, "", "sort,key", 0, 0)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]Product, 0, len(recs))
+	out := make([]SKU, 0, len(recs))
 	for _, r := range recs {
-		out = append(out, productOf(r))
+		out = append(out, skuOf(r))
 	}
 	return out, nil
 }
 
-// ProductByKey returns one product.
-func (b *Billing) ProductByKey(key string) (Product, bool) {
-	r, err := b.app.FindFirstRecordByData(ProductsCollection, "key", key)
+// SKUByKey returns one SKU.
+func (b *Billing) SKUByKey(key string) (SKU, bool) {
+	r, err := b.app.FindFirstRecordByData(SKUsCollection, "key", key)
 	if err != nil {
-		return Product{}, false
+		return SKU{}, false
 	}
-	return productOf(r), true
+	return skuOf(r), true
 }
 
-// productByPrice finds the product a processor's price belongs to.
-func (b *Billing) productByPrice(processor, price string) (Product, bool) {
-	all, err := b.Products()
+// skuByPrice finds the SKU a processor's price sells.
+func (b *Billing) skuByPrice(ctx context.Context, p paymentsv1.Processor, price string) (SKU, bool, error) {
+	ref, err := p.SKUFor(ctx, paymentsv1.PriceRef{Price: price})
+	if errors.Is(err, paymentsv1.ErrNotSold) {
+		return SKU{}, false, nil
+	}
 	if err != nil {
-		return Product{}, false
+		return SKU{}, false, err
 	}
-	for _, p := range all {
-		if price != "" && p.Prices[processor] == price {
-			return p, true
-		}
-	}
-	return Product{}, false
+	sku, ok := b.SKUByKey(ref.SKU)
+	return sku, ok, nil
 }
 
 // --- items -----------------------------------------------------------------------------------------------------
@@ -115,7 +113,7 @@ func (b *Billing) ItemOf(r *core.Record) billingv1.Item {
 	return billingv1.Item{
 		ID: r.Id, OwnerCollection: r.GetString("owner_collection"), Owner: r.GetString("owner"),
 		Processor: r.GetString("processor"), Kind: r.GetString("kind"), ExternalID: r.GetString("external_id"),
-		Customer: r.GetString("customer"), Product: r.GetString("product"), Quantity: r.GetInt("quantity"),
+		Customer: r.GetString("customer"), SKU: r.GetString("sku"), Quantity: r.GetInt("quantity"),
 		Status: r.GetString("status"), RenewsAt: timePtr(r.GetDateTime("renews_at")), EndsAt: timePtr(r.GetDateTime("ends_at")),
 		Note: r.GetString("note"), Created: r.GetDateTime("created").Time(), Updated: r.GetDateTime("updated").Time(),
 		Active: active(r.GetString("kind"), r.GetString("status"), r.GetDateTime("ends_at").Time(), b.cfg.Now()),
@@ -143,15 +141,15 @@ func (b *Billing) Entitlements(ownerCollection, owner string) (billingv1.Entitle
 	if err != nil {
 		return out, err
 	}
-	products := map[string]Product{}
+	skus := map[string]SKU{}
 	for _, it := range items {
 		if !it.Active {
 			continue
 		}
-		p, ok := products[it.Product]
+		p, ok := skus[it.SKU]
 		if !ok {
-			p, _ = b.ProductByKey(it.Product)
-			products[it.Product] = p
+			p, _ = b.SKUByKey(it.SKU)
+			skus[it.SKU] = p
 		}
 		q := max(it.Quantity, 1)
 		for name, per := range p.Grants {
@@ -230,19 +228,24 @@ func readPurchase(ctx context.Context, p paymentsv1.Processor, ref paymentsv1.Re
 
 // write stores a purchase as an item: the existing one, or a new one for the owner its checkout names. Hooks run
 // after the transaction commits, so a handler's error never undoes the write.
-func (b *Billing) write(processor string, pu purchase, source, eventKind string) (written, error) {
+func (b *Billing) write(ctx context.Context, p paymentsv1.Processor, pu purchase, source, eventKind string) (written, error) {
+	processor := p.Name()
+	// which SKU the price sells, asked before the transaction: the processor reads its own table
+	sku, ok, err := b.skuByPrice(ctx, p, pu.Price)
+	if err != nil {
+		return written{}, err
+	}
 	var w written
 	var before *billingv1.Item
 	var entBefore map[string]int
-	err := b.app.RunInTransaction(func(tx core.App) error {
+	err = b.app.RunInTransaction(func(tx core.App) error {
 		tb := &Billing{app: tx, cfg: b.cfg}
-		product, ok := tb.productByPrice(processor, pu.Price)
 		rec, err := tb.findItem(processor, pu.Kind, pu.ID)
 		if err != nil {
 			return err
 		}
 		if rec == nil && !ok {
-			w.Result = "no product sells price " + pu.Price
+			w.Result = "no SKU sells price " + pu.Price
 			return nil
 		}
 		var checkout *core.Record
@@ -279,7 +282,7 @@ func (b *Billing) write(processor string, pu purchase, source, eventKind string)
 		}
 		entBefore = eb.Totals
 		if ok {
-			rec.Set("product", product.Key)
+			rec.Set("sku", sku.Key)
 		}
 		rec.Set("price", pu.Price)
 		rec.Set("customer", pu.Customer)
@@ -437,7 +440,7 @@ func (b *Billing) applyOne(ctx context.Context, p paymentsv1.Processor, ev payme
 	if pu.Email == "" {
 		pu.Email = ev.Email
 	}
-	w, err := b.write(p.Name(), pu, "webhook", ev.Kind)
+	w, err := b.write(ctx, p, pu, "webhook", ev.Kind)
 	if err != nil {
 		return "", "", err
 	}
@@ -487,7 +490,7 @@ func (b *Billing) Sync(ctx context.Context, itemID string, source string) (*core
 	if err != nil {
 		return nil, err
 	}
-	w, err := b.write(p.Name(), pu, source, "")
+	w, err := b.write(ctx, p, pu, source, "")
 	if err != nil {
 		return nil, err
 	}
@@ -525,7 +528,7 @@ func (b *Billing) Reconcile(dryRun bool) (billingv1.ReconcileResult, error) {
 		if dryRun {
 			continue
 		}
-		if _, err := b.write(p.Name(), pu, "reconcile", ""); err != nil {
+		if _, err := b.write(ctx, p, pu, "reconcile", ""); err != nil {
 			res.Errors = append(res.Errors, billingv1.ReconcileErr{Item: rec.Id, Error: err.Error()})
 		}
 	}
@@ -551,8 +554,8 @@ func (b *Billing) Grant(in billingv1.GrantInput) (*core.Record, error) {
 	if _, err := b.app.FindRecordById(col, in.Owner); err != nil {
 		return nil, badRequest("no owner " + in.Owner + " in " + col.Name)
 	}
-	if _, ok := b.ProductByKey(in.Product); !ok {
-		return nil, billingv1.ErrUnknownProduct
+	if _, ok := b.SKUByKey(in.SKU); !ok {
+		return nil, billingv1.ErrUnknownSKU
 	}
 	items, err := b.app.FindCachedCollectionByNameOrId(ItemsCollection)
 	if err != nil {
@@ -566,7 +569,7 @@ func (b *Billing) Grant(in billingv1.GrantInput) (*core.Record, error) {
 	rec.Set("owner_collection", col.Id)
 	rec.Set("owner", in.Owner)
 	rec.Set("kind", billingv1.KindManual)
-	rec.Set("product", in.Product)
+	rec.Set("sku", in.SKU)
 	rec.Set("quantity", max(in.Quantity, 1))
 	rec.Set("status", paymentsv1.Active)
 	rec.Set("ends_at", timeOrEmpty(in.EndsAt))

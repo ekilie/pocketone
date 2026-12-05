@@ -6,6 +6,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- The price id (`price_...`) for each of Billing's SKUs lives in `_stripe_skus` (`sku`, `price_id`, `sells`),
+  linked from Billing → SKUs. A SKU can have several; the one marked `sells` takes new checkouts. The first start
+  creates it and copies the ids from Billing's old `_billing_products.prices`.
+
 ## 0.0.1 (2026-12-03)
 
 - New: Stripe is a payments/v1 processor for Billing: Checkout Sessions with Managed Payments on by default, the

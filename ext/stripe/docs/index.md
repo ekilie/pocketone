@@ -60,16 +60,18 @@ stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=st
 It prints a `whsec_` signing secret to paste into the settings (`stripe listen --print-secret` shows it again). Use a
 test key, start a checkout, and pay with card `4242 4242 4242 4242`, any future date and any CVC.
 
-## Products
+## Prices
 
-In Stripe, make a product with a price: recurring for a subscription product, one-time for an order. On **Billing →
-Products**, set the product's `prices` to the price id: `{"stripe": "price_..."}`. **Check prices** confirms it.
+In Stripe, make a product with a price: recurring for a subscription SKU, one-time for an order. On **Billing →
+SKUs**, open **Stripe prices** (the `_stripe_skus` collection) and add a row: the SKU and the price id (`price_...`),
+with `sells` on. Billing → SKUs checks it. To change a SKU's price, add the new price id with `sells` on: existing
+subscriptions keep renewing at the old one.
 
 ## What Billing's calls do at Stripe
 
 | Billing | Stripe |
 |---|---|
-| `checkout` | A Checkout Session for the product's price and quantity. A returning buyer's Stripe customer is reused. |
+| `checkout` | A Checkout Session for the SKU's price and quantity. A returning buyer's Stripe customer is reused. |
 | `portal` | A Customer Portal session. Set up the portal once under **Settings → Billing → Customer portal** in Stripe. |
 | `cancel`, `resume` | Cancels at the period end or now; clears a scheduled cancel. |
 | `quantity`, `plan` | Updates the subscription's item, prorated as asked. |

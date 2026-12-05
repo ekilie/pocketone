@@ -4,10 +4,10 @@
 //	go run ./example serve
 //
 // Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a sandbox API key
-// (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a product on Billing →
-// Products with prices {"paddle": "pri_..."}. Paddle sends webhooks only to a public HTTPS address, so put the app
+// (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a SKU on Billing →
+// SKUs and its price id in _paddle_skus. Paddle sends webhooks only to a public HTTPS address, so put the app
 // behind a tunnel (ngrok, cloudflared) and add <tunnel>/api/_c/billing/v1/webhook?provider=paddle as a notification
-// destination. As user@example.com, POST /api/_c/billing/v1/checkout {"product": "<key>"}, open the URL it returns
+// destination. As user@example.com, POST /api/_c/billing/v1/checkout {"sku": "<key>"}, open the URL it returns
 // and pay with card 4242 4242 4242 4242.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.

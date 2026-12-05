@@ -34,7 +34,22 @@ type Config struct {
 // Extension is Creem as a PocketOne extension.
 type Extension struct{ cfg Config }
 
-var _ extkit.Extension = (*Extension)(nil)
+var (
+	_ extkit.Extension = (*Extension)(nil)
+	_ extkit.Migrator  = (*Extension)(nil)
+)
+
+// skuSpec is Creem's SKU collection: which Creem product sells which SKU (billing's _billing_skus key).
+var skuSpec = paymentsv1.SKUTableSpec{Processor: Name, Collection: "_creem_skus", ID: "pbc_creem_skus",
+	PriceField: "product_id", PriceHelp: "The Creem product id (prod_...): what a Creem checkout sells."}
+
+// Migrations implements extkit.Migrator: 0001 creates _creem_skus (copying Creem's ids from billing's old
+// _billing_products.prices, on an app that has it).
+func (*Extension) Migrations() []extkit.Migration {
+	return []extkit.Migration{{Name: "0001_skus",
+		Up:   func(tx core.App) error { return paymentsv1.CreateSKUTable(tx, skuSpec) },
+		Down: func(tx core.App) error { return paymentsv1.DropSKUTable(tx, skuSpec) }}}
+}
 
 // New returns the extension.
 func New(cfg Config) *Extension { return &Extension{cfg: cfg} }
@@ -57,6 +72,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 		c.http = http.DefaultClient
 	}
 	c.settings = func() (Settings, error) { return load(app) }
+	c.SKUTable = paymentsv1.SKUTable{App: app, Spec: skuSpec}
 	paymentsv1.Contract.Provide(app, c)
 	settingsv1.Add(app, section{app: app, c: c})
 	return nil

@@ -6,6 +6,25 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Upgrading
+
+1. The first start renames `_billing_products` to `_billing_skus` (and `product` on items and checkouts to `sku`),
+   checks that each processor copied its ids from `prices` into its own collection (`_stripe_skus`, ...), and drops
+   `prices`. If `prices` names a processor that isn't installed, the start stops and lists those ids: install that
+   processor, or clear them from `_billing_products.prices`, and start again.
+2. Checkout and plan calls send `sku`: `{"sku": "pro"}`, `$billing.checkout(auth, { sku: "pro" })`. Items carry `sku`.
+3. Go: `CheckoutInput.SKU`, `PlanInput.SKU`, `GrantInput.SKU`, `Item.SKU`, `billingv1.SKURef`,
+   `billingv1.ErrUnknownSKU` (code `unknown_sku`). Code that read `_billing_products` reads `_billing_skus`; code that
+   read `prices` asks the processor (`PriceFor`, `SKUFor`).
+
+### Changed
+
+- Products are **SKUs** (Billing → SKUs). Each processor keeps its own prices for them, where a SKU can have several:
+  the one marked `sells` takes new checkouts, older ones keep mapping their renewals. Billing → SKUs checks every
+  price when it opens and links to each processor's prices.
+
+### Added
+
 - New: a checkout started from Go can set `Server`: a free trial (`TrialDays`), metadata for the processor's
   purchase, and `AllowOffSalePurchase` for a product that's off sale, to move a customer from another processor
   without charging them twice. The wire and `$billing` never carry it.

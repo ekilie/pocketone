@@ -108,8 +108,8 @@ type BillingItem = {
   id: string
   /** "subscription", "order" or "manual" */
   kind: string
-  /** The product's key. */
-  product: string
+  /** The SKU's key. */
+  sku: string
   quantity: number
   /** active, trialing, past_due, cancelling, ended, paid, refunded, ... */
   status: string
@@ -140,15 +140,15 @@ declare var $billing: {
    */
   items: ((auth: core.Record) => BillingItem[]) & { async(auth: core.Record): Promise<BillingItem[]> }
   /**
-   * Starts a checkout for a product. Signed out (null) works only when Billing's pay-first setting is on; then email
+   * Starts a checkout for a SKU. Signed out (null) works only when Billing's pay-first setting is on; then email
    * prefills the processor's form, and claim is set when a new account was promised.
    * @example
-   * const { url } = await $billing.checkout.async(ctx.auth, { product: "pro", quantity: 1 })
+   * const { url } = await $billing.checkout.async(ctx.auth, { sku: "pro", quantity: 1 })
    * return ctx.res.redirect(url)
    * @go billingv1.Billing.Checkout
    */
-  checkout: ((auth: core.Record | null, input: { product: string; quantity?: number; email?: string; discount?: string; successUrl?: string; cancelUrl?: string }) => { url: string; processor: string; claim?: string }) &
-    { async(auth: core.Record | null, input: { product: string; quantity?: number; email?: string; discount?: string; successUrl?: string; cancelUrl?: string }): Promise<{ url: string; processor: string; claim?: string }> }
+  checkout: ((auth: core.Record | null, input: { sku: string; quantity?: number; email?: string; discount?: string; successUrl?: string; cancelUrl?: string }) => { url: string; processor: string; claim?: string }) &
+    { async(auth: core.Record | null, input: { sku: string; quantity?: number; email?: string; discount?: string; successUrl?: string; cancelUrl?: string }): Promise<{ url: string; processor: string; claim?: string }> }
   /**
    * A link to the processor's customer portal (cards, invoices) for the user's newest item, or one item. Links are
    * short-lived: make one per request.

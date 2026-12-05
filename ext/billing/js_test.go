@@ -19,11 +19,11 @@ const jsHooks = `onRecordCreate(async (e) => {
   const user = $app.findAuthRecordByEmail("users", "buyer@example.com")
   const ent = $billing.entitlements(user)
   const entAsync = await $billing.entitlements.async(user)
-  const items = $billing.items(user).map((i) => i.product)
+  const items = $billing.items(user).map((i) => i.sku)
   const itemsAsync = (await $billing.items.async(user)).length
-  const co = await $billing.checkout.async(user, { product: "pro", quantity: 2 })
+  const co = await $billing.checkout.async(user, { sku: "pro", quantity: 2 })
   let signedOut = ""
-  try { $billing.checkout(null, { product: "pro" }) } catch (err) { signedOut = String(err) }
+  try { $billing.checkout(null, { sku: "pro" }) } catch (err) { signedOut = String(err) }
   let notRecord = ""
   try { $billing.items({}) } catch (err) { notRecord = String(err) }
   e.record.set("result", JSON.stringify({ totals: ent.totals, asyncTotals: entAsync.totals, items, itemsAsync,
@@ -35,7 +35,7 @@ const jsHooks = `onRecordCreate(async (e) => {
 // $billing in pb_hooks acts as the record it's given, sync and async.
 func TestJS(t *testing.T) {
 	e := setup(t)
-	if _, err := e.api.Grant(t.Context(), extkit.Internal, billingv1.GrantInput{Owner: e.user.Id, Product: "team", Quantity: 2}); err != nil {
+	if _, err := e.api.Grant(t.Context(), extkit.Internal, billingv1.GrantInput{Owner: e.user.Id, SKU: "team", Quantity: 2}); err != nil {
 		t.Fatal(err)
 	}
 	c := core.NewBaseCollection("probes")

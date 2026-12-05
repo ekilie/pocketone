@@ -3,7 +3,7 @@
 // item changes, sums what each owner's items grant (entitlements), and raises [OnItemChanged] so the app reacts.
 // Processors are payments/v1 providers (ext/stripe, ext/paddle, ext/creem).
 //
-// Products and items are records in the provider's collections (edited with PocketBase's records API, or the Billing
+// SKUs and items are records in the provider's collections (edited with PocketBase's records API, or the Billing
 // page in the dashboard); this contract runs the actions around them.
 //
 // A wire contract at /api/_c/billing/v1. Operations a customer calls (checkout, portal, their own items) are public:
@@ -22,14 +22,16 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// Billing sells an app's products and keeps track of who bought what.
+// Billing sells an app's SKUs and keeps track of who bought what. A SKU is one thing sold in one configuration
+// ("hosting.slot.recurring.month"): a key in `_billing_skus`, with what one unit grants. Each processor maps it to its
+// own price (payments/v1 SetSKU).
 //
 //contract:id billing/v1
 //contract:kind wire
 //contract:scope billing
 //contract:js hooks
 type Billing interface {
-	// Checkout starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the
+	// Checkout starts a purchase of a SKU. Signed in, it's for the caller; signed out, it's pay-first when the
 	// app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim
 	// lets the browser claim it.
 	//
@@ -71,7 +73,7 @@ type Billing interface {
 	//op: POST quantity scope=public
 	Quantity(ctx context.Context, a extkit.Auth, in QuantityInput) (Item, error)
 
-	// Plan moves a subscription to another product.
+	// Plan moves a subscription to another SKU.
 	//
 	//op: POST plan scope=public
 	Plan(ctx context.Context, a extkit.Auth, in PlanInput) (Item, error)
@@ -86,7 +88,7 @@ type Billing interface {
 	//op: POST refund
 	Refund(ctx context.Context, a extkit.Auth, in RefundInput) (RefundResult, error)
 
-	// Grant gives an owner a manual item: units of a product with no processor (comps, migrations, support).
+	// Grant gives an owner a manual item: units of a SKU with no processor (comps, migrations, support).
 	//
 	//op: POST grant
 	Grant(ctx context.Context, a extkit.Auth, in GrantInput) (Item, error)
@@ -106,10 +108,10 @@ type Billing interface {
 	//op: POST reconcile
 	Reconcile(ctx context.Context, a extkit.Auth, in ReconcileInput) (ReconcileResult, error)
 
-	// Check looks up a product's price at each processor it names, so an admin can check the ids.
+	// Check looks up the prices that sell a SKU at each installed processor, so an admin can check the ids.
 	//
 	//op: POST check scope=billing:read
-	Check(ctx context.Context, a extkit.Auth, in ProductRef) (CheckResult, error)
+	Check(ctx context.Context, a extkit.Auth, in SKURef) (CheckResult, error)
 
 	// Processors lists the installed payment processors: which takes checkouts, whether each is set up, and the
 	// webhook URL to give it.
@@ -127,14 +129,14 @@ const (
 
 // CheckoutInput starts a purchase.
 type CheckoutInput struct {
-	Product    string `json:"product"`              // a product key (`_billing_products`)
+	SKU        string `json:"sku"`                  // a SKU key (`_billing_skus`)
 	Quantity   int    `json:"quantity,omitempty"`   // 0 means 1
 	Email      string `json:"email,omitempty"`      // signed out: prefill
 	Discount   string `json:"discount,omitempty"`   // a discount or promotion code
 	SuccessURL string `json:"successUrl,omitempty"` // default: billing's setting
 	CancelURL  string `json:"cancelUrl,omitempty"`  // default: billing's setting
 
-	// Server is what only the app's own Go code may set (it's trusted to decide trials and off-sale products); a
+	// Server is what only the app's own Go code may set (it's trusted to decide trials and off-sale SKUs); a
 	// checkout over the wire or from $billing never carries it.
 	Server CheckoutServer `json:"-"`
 }
@@ -144,7 +146,7 @@ type CheckoutInput struct {
 type CheckoutServer struct {
 	TrialDays            int               // the first charge comes this many days after checkout; 0: charged at checkout
 	Metadata             map[string]string // copied onto the purchase at the processor (Stripe: the subscription's metadata); billing's own keys win
-	AllowOffSalePurchase bool              // the product may be bought while off sale (active false), such as a retired plan a customer keeps
+	AllowOffSalePurchase bool              // the SKU may be bought while off sale (active false), such as a retired plan a customer keeps
 }
 
 // CheckoutResult is where to send the buyer.
@@ -190,7 +192,7 @@ type Item struct {
 	Kind            string     `json:"kind"`      // KindSubscription, KindOrder, KindManual
 	ExternalID      string     `json:"externalId"`
 	Customer        string     `json:"customer,omitempty"` // the processor's customer id
-	Product         string     `json:"product"`
+	SKU             string     `json:"sku"`
 	Quantity        int        `json:"quantity"`
 	Status          string     `json:"status"` // payments/v1's statuses; manual: active or ended
 	Active          bool       `json:"active"` // counts toward entitlements now
@@ -232,10 +234,10 @@ type QuantityInput struct {
 	Proration string `json:"proration,omitempty"` // payments/v1's; default: billing's setting
 }
 
-// PlanInput moves a subscription to another product.
+// PlanInput moves a subscription to another SKU.
 type PlanInput struct {
 	Item      string `json:"item"`
-	Product   string `json:"product"`
+	SKU       string `json:"sku"`
 	Proration string `json:"proration,omitempty"`
 }
 
@@ -262,7 +264,7 @@ type RefundResult struct {
 type GrantInput struct {
 	OwnerCollection string     `json:"ownerCollection,omitempty"`
 	Owner           string     `json:"owner"`
-	Product         string     `json:"product"`
+	SKU             string     `json:"sku"`
 	Quantity        int        `json:"quantity"`
 	EndsAt          *time.Time `json:"endsAt,omitempty"`
 	Note            string     `json:"note,omitempty"`
@@ -293,12 +295,12 @@ type ReconcileErr struct {
 	Error string `json:"error"`
 }
 
-// ProductRef names a product key.
-type ProductRef struct {
-	Product string `json:"product"`
+// SKURef names a SKU key.
+type SKURef struct {
+	SKU string `json:"sku"`
 }
 
-// CheckResult is a product's price at each processor it names.
+// CheckResult is every price that sells a SKU, at each installed processor.
 type CheckResult struct {
 	Prices []PriceCheck `json:"prices"`
 }
@@ -307,6 +309,7 @@ type CheckResult struct {
 type PriceCheck struct {
 	Processor string `json:"processor"`
 	Price     string `json:"price"`
+	Sells     bool   `json:"sells"` // new checkouts through this processor use it
 	OK        bool   `json:"ok"`
 	Name      string `json:"name,omitempty"`
 	Recurring bool   `json:"recurring"`
@@ -329,6 +332,7 @@ type ProcessorInfo struct {
 	Sandbox          bool   `json:"sandbox"`
 	Configured       bool   `json:"configured"`
 	WebhookURL       string `json:"webhookUrl"`
+	SKUCollection    string `json:"skuCollection,omitempty"` // where its prices for each SKU are edited ("_stripe_skus")
 }
 
 // ErrNotOwner: the caller isn't the item's owner (or a superuser).
@@ -337,8 +341,8 @@ var ErrNotOwner = &extkit.Error{Code: "not_owner", Message: "that item isn't you
 // ErrSignIn: signed-out checkout is off on this app.
 var ErrSignIn = &extkit.Error{Code: "sign_in", Message: "sign in to buy", Status: 401}
 
-// ErrUnknownProduct: no product with that key, or not sold through the checkout processor.
-var ErrUnknownProduct = &extkit.Error{Code: "unknown_product", Message: "no such product for sale", Status: 404}
+// ErrUnknownSKU: no SKU with that key, or not sold through the checkout processor.
+var ErrUnknownSKU = &extkit.Error{Code: "unknown_sku", Message: "no such SKU for sale", Status: 404}
 
 // ItemEvent is raised after an item is written: a webhook, an action, a grant, a reconcile.
 type ItemEvent struct {

@@ -43,6 +43,14 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ## Unreleased
 
+### Upgrading
+
+- Billing sells **SKUs**: `_billing_skus` replaces `_billing_products`, billing/v1 says `sku` where it said `product`,
+  and each processor keeps its own price ids. Follow Billing's upgrade steps ([Billing](ext/billing/CHANGELOG.md)).
+- A payments/v1 processor of your own implements `PriceFor`, `SKUFor`, `SKUs` and `SetSKU`: embed
+  `paymentsv1.SKUTable` and create its collection with `paymentsv1.CreateSKUTable` in a migration
+  ([payments/v1](ext/contracts/payments/v1/README.md#provide)).
+
 ## v0.0.1-alpha.15 (2026-12-03)
 
 ### Highlights

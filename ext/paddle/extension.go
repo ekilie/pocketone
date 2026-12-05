@@ -37,7 +37,22 @@ type Config struct {
 // Extension is Paddle as a PocketOne extension.
 type Extension struct{ cfg Config }
 
-var _ extkit.Extension = (*Extension)(nil)
+var (
+	_ extkit.Extension = (*Extension)(nil)
+	_ extkit.Migrator  = (*Extension)(nil)
+)
+
+// skuSpec is Paddle's SKU collection: which Paddle price sells which SKU (billing's _billing_skus key).
+var skuSpec = paymentsv1.SKUTableSpec{Processor: Name, Collection: "_paddle_skus", ID: "pbc_paddle_skus",
+	PriceField: "price_id", PriceHelp: "The Paddle price id (pri_...)."}
+
+// Migrations implements extkit.Migrator: 0001 creates _paddle_skus (copying Paddle's ids from billing's old
+// _billing_products.prices, on an app that has it).
+func (*Extension) Migrations() []extkit.Migration {
+	return []extkit.Migration{{Name: "0001_skus",
+		Up:   func(tx core.App) error { return paymentsv1.CreateSKUTable(tx, skuSpec) },
+		Down: func(tx core.App) error { return paymentsv1.DropSKUTable(tx, skuSpec) }}}
+}
 
 // New returns the extension.
 func New(cfg Config) *Extension { return &Extension{cfg: cfg} }
@@ -63,6 +78,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 		p.now = time.Now
 	}
 	p.settings = func() (Settings, error) { return load(app) }
+	p.SKUTable = paymentsv1.SKUTable{App: app, Spec: skuSpec}
 	paymentsv1.Contract.Provide(app, p)
 	settingsv1.Add(app, section{app: app, p: p})
 	return nil

@@ -15,10 +15,11 @@ import (
 // Stripe is payments/v1 for Stripe: Checkout Sessions (with Managed Payments when on), the Customer Portal,
 // subscriptions and one-time payments. It keeps no state; billing/v1 does.
 type Stripe struct {
-	base     string
-	http     *http.Client
-	settings func() (Settings, error)
-	now      func() time.Time
+	paymentsv1.SKUTable // which Stripe price sells which SKU, in _stripe_skus
+	base                string
+	http                *http.Client
+	settings            func() (Settings, error)
+	now                 func() time.Time
 }
 
 var _ paymentsv1.Processor = (*Stripe)(nil)

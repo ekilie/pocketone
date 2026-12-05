@@ -27,7 +27,18 @@ func TestWithBilling(t *testing.T) {
 	if _, err := extkit.Setup(app, exts, nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := paymentsv1.Contract.Get(app, stripe.Name); !ok {
+	p, ok := paymentsv1.Contract.Get(app, stripe.Name)
+	if !ok {
 		t.Fatal("stripe isn't a payments/v1 processor")
+	}
+	// its SKU prices live in its own collection
+	if _, err := p.SetSKU(t.Context(), paymentsv1.SKUPrice{SKU: "pro", Price: "id_pro", Sells: true}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := p.PriceFor(t.Context(), paymentsv1.SKURef{SKU: "pro"}); err != nil || got.Price != "id_pro" {
+		t.Fatalf("PriceFor = %v, %v", got, err)
+	}
+	if list, _ := p.SKUs(t.Context()); list.Collection != "_stripe_skus" {
+		t.Fatalf("collection %q", list.Collection)
 	}
 }

@@ -36,7 +36,22 @@ type Config struct {
 // Extension is Stripe as a PocketOne extension.
 type Extension struct{ cfg Config }
 
-var _ extkit.Extension = (*Extension)(nil)
+var (
+	_ extkit.Extension = (*Extension)(nil)
+	_ extkit.Migrator  = (*Extension)(nil)
+)
+
+// skuSpec is Stripe's SKU collection: which Stripe price sells which SKU (billing's _billing_skus key).
+var skuSpec = paymentsv1.SKUTableSpec{Processor: Name, Collection: "_stripe_skus", ID: "pbc_stripe_skus",
+	PriceField: "price_id", PriceHelp: "The Stripe price id (price_...)."}
+
+// Migrations implements extkit.Migrator: 0001 creates _stripe_skus (copying Stripe's ids from billing's old
+// _billing_products.prices, on an app that has it).
+func (*Extension) Migrations() []extkit.Migration {
+	return []extkit.Migration{{Name: "0001_skus",
+		Up:   func(tx core.App) error { return paymentsv1.CreateSKUTable(tx, skuSpec) },
+		Down: func(tx core.App) error { return paymentsv1.DropSKUTable(tx, skuSpec) }}}
+}
 
 // New returns the extension.
 func New(cfg Config) *Extension { return &Extension{cfg: cfg} }
@@ -65,6 +80,7 @@ func (e *Extension) Register(app core.App, _ extkit.Config) error {
 		s.now = time.Now
 	}
 	s.settings = func() (Settings, error) { return load(app) }
+	s.SKUTable = paymentsv1.SKUTable{App: app, Spec: skuSpec}
 	paymentsv1.Contract.Provide(app, s)
 	settingsv1.Add(app, section{app: app, s: s})
 	return nil

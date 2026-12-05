@@ -5,7 +5,7 @@ description: "Choose between Stripe, Paddle and Creem, run several at once, and 
 
 # Payment processors
 
-Billing works the same with every processor: the same products, checkout call, entitlements and dashboard. What
+Billing works the same with every processor: the same SKUs, checkout call, entitlements and dashboard. What
 differs is who sells to the buyer and what each processor can do.
 
 | | [Stripe](../../stripe/docs/index.md) | [Paddle](../../paddle/docs/index.md) | [Creem](../../creem/docs/index.md) |
@@ -29,7 +29,8 @@ customer portal all go to the processor that made the sale.
 ## Moving to another processor
 
 1. Install the new processor alongside the old one and set its keys and webhook.
-2. Add its price to each product's `prices`: `{"stripe": "price_123", "paddle": "pri_01h..."}`. **Check prices**.
+2. Add its price for each SKU in its collection (`_paddle_skus`, linked from **Billing → SKUs**), with `sells` on.
+   Billing → SKUs checks them.
 3. Switch **Checkout processor** to the new one.
 
 New buyers pay through the new processor. Existing subscriptions keep renewing through the old one until they end;

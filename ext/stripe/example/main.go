@@ -4,9 +4,9 @@
 //	go run ./example serve
 //
 // Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test secret key (sk_test_...),
-// and add a product on Billing → Products with prices {"stripe": "price_..."}. For webhooks on your machine, run
+// and add a SKU on Billing → SKUs and its price id in _stripe_skus. For webhooks on your machine, run
 // `stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' --events <the README's list>`
-// and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"product": "<key>"},
+// and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"sku": "<key>"},
 // open the URL it returns and pay with card 4242 4242 4242 4242.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.

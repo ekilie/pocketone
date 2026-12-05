@@ -1,6 +1,8 @@
 // Package paymentsv1 is the payments/v1 contract: what a payment processor (Stripe, Paddle, Creem, ...) does for an
-// app, behind one interface. A provider talks to its processor's API and translates; it keeps no state and knows no
-// users. billing/v1 (ext/billing) keeps the state: who bought what, entitlements, events.
+// app, behind one interface. A provider talks to its processor's API and translates. The one thing it keeps is which
+// of its processor's prices sells which SKU (billing's `_billing_skus` key), in a table of its own, since those ids
+// are its processor's; it knows no users. billing/v1 (ext/billing) keeps the rest: who bought what, entitlements,
+// events.
 //
 // Keyed by processor name ("stripe", "paddle", "creem"): every installed processor provides it, so items bought
 // through one keep working while new checkouts go to another. billing/v1's settings pick the one that takes checkouts.
@@ -27,6 +29,20 @@ type Processor interface {
 
 	// Info describes the processor as configured: its title, whether it is the merchant of record, sandbox or live.
 	Info(ctx context.Context) (Info, error)
+
+	// PriceFor is the price new checkouts of a SKU use: the one marked Sells. ErrNotSold when there's none.
+	PriceFor(ctx context.Context, in SKURef) (PriceRef, error)
+
+	// SKUFor is the SKU a price sells, whether new checkouts use it or not, so renewals of an older price still map
+	// back. ErrNotSold when the price sells none.
+	SKUFor(ctx context.Context, in PriceRef) (SKURef, error)
+
+	// SKUs lists every price the processor has mapped to a SKU, and where an admin edits them.
+	SKUs(ctx context.Context) (SKUList, error)
+
+	// SetSKU maps a price to a SKU, adding it or changing the one with that price. With Sells, new checkouts of the
+	// SKU use this price and no other.
+	SetSKU(ctx context.Context, in SKUPrice) (SKUPrice, error)
 
 	// Checkout starts a hosted checkout for one price and a quantity. It returns a URL, or a Page (HTML) for
 	// processors whose checkout must run on a page of the app's (Paddle); billing serves that page.
@@ -270,6 +286,27 @@ type Price struct {
 	Amount    Money  `json:"amount"`
 	Active    bool   `json:"active"`
 }
+
+// SKURef names a SKU: a key in billing's `_billing_skus` ("hosting.slot.recurring.month").
+type SKURef struct {
+	SKU string `json:"sku"`
+}
+
+// SKUPrice is one price at the processor that sells a SKU.
+type SKUPrice struct {
+	SKU   string `json:"sku"`
+	Price string `json:"price"` // the processor's id a checkout takes (Stripe price_, Paddle pri_, Creem prod_)
+	Sells bool   `json:"sells"` // new checkouts of the SKU use this price (at most one per SKU)
+}
+
+// SKUList is every price a processor maps to a SKU.
+type SKUList struct {
+	Items      []SKUPrice `json:"items"`
+	Collection string     `json:"collection,omitempty"` // the collection an admin edits them in ("" when none)
+}
+
+// ErrNotSold: the processor has no price for that SKU, or the price sells no SKU.
+var ErrNotSold = &extkit.Error{Code: "not_sold", Message: "this payment processor doesn't sell that", Status: 404}
 
 // ErrBadSignature: a webhook call's signature is missing or wrong.
 var ErrBadSignature = &extkit.Error{Code: "bad_signature", Message: "missing or wrong webhook signature", Status: 401}

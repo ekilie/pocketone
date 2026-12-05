@@ -1,9 +1,9 @@
-// Command example runs one PocketOne app with billing: a Billing page in the dashboard, two products, and a demo
+// Command example runs one PocketOne app with billing: a Billing page in the dashboard, two SKUs, and a demo
 // payment processor (demo.go) whose checkout page has a Pay button, so the whole flow runs with no account anywhere.
 //
 //	go run ./example serve
 //
-// Then, as user@example.com (an app user), POST /api/_c/billing/v1/checkout {"product": "pro", "quantity": 2},
+// Then, as user@example.com (an app user), POST /api/_c/billing/v1/checkout {"sku": "pro", "quantity": 2},
 // open the URL it returns, press Pay, and see the item and its entitlements on Billing → Customers.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
@@ -25,7 +25,7 @@ func main() {
 	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), demoProcessor{}}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
-	seedProducts(app)
+	seedSKUs(app)
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
 	}

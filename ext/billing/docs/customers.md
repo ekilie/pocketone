@@ -16,7 +16,7 @@ A signed-in user can manage their own items through Billing's API. Each call act
 | `cancel` | Cancels a subscription now, or at the end of the paid period with `atPeriodEnd: true`. |
 | `resume` | Undoes a cancel scheduled for the end of the period. |
 | `quantity` | Changes how many units a subscription bills for. |
-| `plan` | Moves a subscription to another product. |
+| `plan` | Moves a subscription to another SKU. |
 
 ```ts
 // pb_pages/account/billing.ts: "Manage cards and invoices"
@@ -32,7 +32,7 @@ module.exports = {
 // from the browser, signed in
 await pb.send('/api/_c/billing/v1/cancel', { method: 'POST', body: { item: itemId, atPeriodEnd: true } })
 await pb.send('/api/_c/billing/v1/quantity', { method: 'POST', body: { item: itemId, quantity: 5 } })
-await pb.send('/api/_c/billing/v1/plan', { method: 'POST', body: { item: itemId, product: 'team', proration: 'now' } })
+await pb.send('/api/_c/billing/v1/plan', { method: 'POST', body: { item: itemId, sku: 'team', proration: 'now' } })
 ```
 
 `proration` is `now` (charge or credit the difference at once), `next_period` (add it to the next bill) or `none`
@@ -47,8 +47,8 @@ The dashboard's **Billing** page is for you and your support team:
 
 - **Overview**: the latest changes to items, webhook errors, and **Reconcile** (with a dry run).
 - **Customers**: every owner who bought something. A customer's page shows their entitlements and every item with its
-  actions, and a form to grant a product.
-- **Products**: your products and **Check prices**.
+  actions, and a form to grant a SKU.
+- **SKUs**: your SKUs, their prices at each processor, checked.
 - **Events**: every webhook Billing received and what it did with it.
 - **Settings**: Billing's settings and each processor's.
 
@@ -59,15 +59,15 @@ A partial refund is a call from code: `refund` with an `amount` in minor units (
 
 ## Manual grants
 
-A grant gives a user a product without a payment: a comp, a partner, a support credit. On a customer's page, press
-**Grant**, pick the product and quantity, and add a note saying why. A grant counts toward entitlements like a
+A grant gives a user a SKU without a payment: a comp, a partner, a support credit. On a customer's page, press
+**Grant**, pick the SKU and quantity, and add a note saying why. A grant counts toward entitlements like a
 purchase until you **Revoke** it, or until its end date when you set one from code (`endsAt`).
 
 From Go:
 
 ```go
 billingv1.Contract.Must(app).Grant(ctx, extkit.Internal, billingv1.GrantInput{
-	Owner: userId, Product: "team", Quantity: 1, Note: "conference speaker",
+	Owner: userId, SKU: "team", Quantity: 1, Note: "conference speaker",
 })
 ```
 

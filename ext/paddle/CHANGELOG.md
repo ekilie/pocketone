@@ -6,6 +6,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- The price id (`pri_...`) for each of Billing's SKUs lives in `_paddle_skus` (`sku`, `price_id`, `sells`),
+  linked from Billing → SKUs. A SKU can have several; the one marked `sells` takes new checkouts. The first start
+  creates it and copies the ids from Billing's old `_billing_products.prices`.
+
 ## 0.0.1 (2026-12-03)
 
 - New: Paddle is a payments/v1 processor for Billing: Paddle.js checkout on a page Billing serves, the customer

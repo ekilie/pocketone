@@ -7,9 +7,9 @@ declare namespace contracts.billing.v1 {
    */
   interface CheckoutInput {
     /**
-     * a product key (`_billing_products`)
+     * a SKU key (`_billing_skus`)
      */
-    product: string;
+    sku: string;
     /**
      * 0 means 1
      */
@@ -31,7 +31,7 @@ declare namespace contracts.billing.v1 {
      */
     cancelURL: string;
     /**
-     * Server is what only the app's own Go code may set (it's trusted to decide trials and off-sale products); a
+     * Server is what only the app's own Go code may set (it's trusted to decide trials and off-sale SKUs); a
      * checkout over the wire or from $billing never carries it.
      */
     server: CheckoutServer;
@@ -88,11 +88,11 @@ declare namespace contracts.billing.v1 {
   }
 
   /**
-   * PlanInput moves a subscription to another product.
+   * PlanInput moves a subscription to another SKU.
    */
   interface PlanInput {
     item: string;
-    product: string;
+    sku: string;
     proration: string;
   }
 
@@ -122,7 +122,7 @@ declare namespace contracts.billing.v1 {
   interface GrantInput {
     ownerCollection: string;
     owner: string;
-    product: string;
+    sku: string;
     quantity: number;
     endsAt: any | null;
     note: string;
@@ -136,10 +136,10 @@ declare namespace contracts.billing.v1 {
   }
 
   /**
-   * ProductRef names a product key.
+   * SKURef names a SKU key.
    */
-  interface ProductRef {
-    product: string;
+  interface SKURef {
+    sku: string;
   }
 
   /**
@@ -156,14 +156,14 @@ declare namespace contracts.billing.v1 {
      */
     metadata: Record<string, string>;
     /**
-     * the product may be bought while off sale (active false), such as a retired plan a customer keeps
+     * the SKU may be bought while off sale (active false), such as a retired plan a customer keeps
      */
     allowOffSalePurchase: boolean;
   }
 }
 
 /**
- * Checkout starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the
+ * Checkout starts a purchase of a SKU. Signed in, it's for the caller; signed out, it's pay-first when the
  * app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim
  * lets the browser claim it.
  *
@@ -237,7 +237,7 @@ declare function onBillingResume(handler: (e: contracts.CallEvent<contracts.bill
  */
 declare function onBillingQuantity(handler: (e: contracts.CallEvent<contracts.billing.v1.QuantityInput>) => void): void;
 /**
- * Plan moves a subscription to another product.
+ * Plan moves a subscription to another SKU.
  *
  * Runs on every plan call to billing/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.
@@ -264,7 +264,7 @@ declare function onBillingWebhook(handler: (e: contracts.CallEvent<contracts.bil
  */
 declare function onBillingRefund(handler: (e: contracts.CallEvent<contracts.billing.v1.RefundInput>) => void): void;
 /**
- * Grant gives an owner a manual item: units of a product with no processor (comps, migrations, support).
+ * Grant gives an owner a manual item: units of a SKU with no processor (comps, migrations, support).
  *
  * Runs on every grant call to billing/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.
@@ -300,14 +300,14 @@ declare function onBillingSync(handler: (e: contracts.CallEvent<contracts.billin
  */
 declare function onBillingReconcile(handler: (e: contracts.CallEvent<contracts.billing.v1.ReconcileInput>) => void): void;
 /**
- * Check looks up a product's price at each processor it names, so an admin can check the ids.
+ * Check looks up the prices that sell a SKU at each installed processor, so an admin can check the ids.
  *
  * Runs on every check call to billing/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.
  *
  * @group PocketOne
  */
-declare function onBillingCheck(handler: (e: contracts.CallEvent<contracts.billing.v1.ProductRef>) => void): void;
+declare function onBillingCheck(handler: (e: contracts.CallEvent<contracts.billing.v1.SKURef>) => void): void;
 /**
  * Processors lists the installed payment processors: which takes checkouts, whether each is set up, and the
  * webhook URL to give it.

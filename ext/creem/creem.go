@@ -15,9 +15,10 @@ import (
 // Creem is payments/v1 for Creem: hosted checkouts, the customer portal, subscriptions and one-time payments, with
 // Creem as merchant of record. It keeps no state; billing/v1 does.
 type Creem struct {
-	base     string // replaces the API address picked from the key (tests)
-	http     *http.Client
-	settings func() (Settings, error)
+	paymentsv1.SKUTable        // which Creem price sells which SKU, in _creem_skus
+	base                string // replaces the API address picked from the key (tests)
+	http                *http.Client
+	settings            func() (Settings, error)
 }
 
 var _ paymentsv1.Processor = (*Creem)(nil)

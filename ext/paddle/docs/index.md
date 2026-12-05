@@ -69,16 +69,17 @@ Paddle's checkout runs on a page Billing serves at `/api/_c/billing/v1/pay`: it 
 and closing it sends the buyer to the cancel URL. Live checkouts need your app's domain approved under
 **Checkout → Website approval** in Paddle. Set a default payment link there too (any page on your domain).
 
-## Products
+## Prices
 
-In Paddle, make a product with a price: with a billing cycle for a subscription product, without one for an order. On
-**Billing → Products**, set `prices` to the price id: `{"paddle": "pri_..."}`. **Check prices** confirms it.
+In Paddle, make a product with a price: with a billing cycle for a subscription SKU, without one for an order. On
+**Billing → SKUs**, open **Paddle prices** (the `_paddle_skus` collection) and add a row: the SKU and the price id
+(`pri_...`), with `sells` on. Billing → SKUs checks it.
 
 ## What Billing's calls do at Paddle
 
 | Billing | Paddle |
 |---|---|
-| `checkout` | A transaction for the product's price and quantity, opened with Paddle.js. |
+| `checkout` | A transaction for the SKU's price and quantity, opened with Paddle.js. |
 | `portal` | A customer portal session. |
 | `cancel`, `resume` | Cancels at the next billing period or now; removes a scheduled cancel. |
 | `quantity`, `plan` | Updates the subscription's items, prorated as asked. |

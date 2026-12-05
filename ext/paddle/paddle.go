@@ -17,10 +17,11 @@ import (
 // Paddle is payments/v1 for Paddle Billing. Paddle is the merchant of record. Its checkout runs on a page of the
 // app's (Paddle.js opens it over the page), which billing serves; everything after checkout is Paddle's API.
 type Paddle struct {
-	apiBase  string // replaces both of Paddle's addresses (tests)
-	http     *http.Client
-	settings func() (Settings, error)
-	now      func() time.Time
+	paymentsv1.SKUTable        // which Paddle price sells which SKU, in _paddle_skus
+	apiBase             string // replaces both of Paddle's addresses (tests)
+	http                *http.Client
+	settings            func() (Settings, error)
+	now                 func() time.Time
 }
 
 var _ paymentsv1.Processor = (*Paddle)(nil)

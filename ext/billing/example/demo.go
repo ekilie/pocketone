@@ -30,11 +30,12 @@ func (demoProcessor) Register(app core.App, _ extkit.Config) error {
 }
 
 type demo struct {
-	mu     sync.Mutex
-	n      int
-	subs   map[string]paymentsv1.Subscription
-	orders map[string]paymentsv1.Order
-	carts  map[string]paymentsv1.CheckoutInput
+	paymentsv1.SKUMap // which demo price sells which SKU
+	mu                sync.Mutex
+	n                 int
+	subs              map[string]paymentsv1.Subscription
+	orders            map[string]paymentsv1.Order
+	carts             map[string]paymentsv1.CheckoutInput
 }
 
 func (d *demo) Name() string { return "demo" }
@@ -170,11 +171,11 @@ func (d *demo) DashboardURL(context.Context, paymentsv1.Ref) (paymentsv1.Link, e
 	return paymentsv1.Link{}, nil
 }
 
-// seedProducts adds two products sold through the demo processor, once, when the app serves (after extension
-// migrations have made the products collection).
-func seedProducts(app core.App) {
+// seedSKUs adds two SKUs sold through the demo processor, once, when the app serves (after extension
+// migrations have made the SKUs collection).
+func seedSKUs(app core.App) {
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
-		col, err := e.App.FindCollectionByNameOrId(billing.ProductsCollection)
+		col, err := e.App.FindCollectionByNameOrId(billing.SKUsCollection)
 		if err != nil {
 			return err
 		}
@@ -189,10 +190,13 @@ func seedProducts(app core.App) {
 			r.Set("key", p.key)
 			r.Set("name", p.name)
 			r.Set("kind", p.kind)
-			r.Set("prices", map[string]string{"demo": p.price})
 			r.Set("grants", json.RawMessage(p.grants))
 			r.Set("active", true)
 			if err := e.App.Save(r); err != nil {
+				return err
+			}
+			proc, _ := paymentsv1.Contract.Get(e.App, "demo")
+			if _, err := proc.SetSKU(context.Background(), paymentsv1.SKUPrice{SKU: p.key, Price: p.price, Sells: true}); err != nil {
 				return err
 			}
 		}

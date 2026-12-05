@@ -32,7 +32,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 },
 	extkit.Op[Billing]{
 		Name:   "checkout",
-		Desc:   "Starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim lets the browser claim it.",
+		Desc:   "Starts a purchase of a SKU. Signed in, it's for the caller; signed out, it's pay-first when the app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim lets the browser claim it.",
 		Method: "POST",
 		Path:   "checkout",
 		Scope:  "public",
@@ -160,7 +160,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 	},
 	extkit.Op[Billing]{
 		Name:   "plan",
-		Desc:   "Moves a subscription to another product.",
+		Desc:   "Moves a subscription to another SKU.",
 		Method: "POST",
 		Path:   "plan",
 		Scope:  "public",
@@ -204,7 +204,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 	},
 	extkit.Op[Billing]{
 		Name:   "grant",
-		Desc:   "Gives an owner a manual item: units of a product with no processor (comps, migrations, support).",
+		Desc:   "Gives an owner a manual item: units of a SKU with no processor (comps, migrations, support).",
 		Method: "POST",
 		Path:   "grant",
 		In:     reflect.TypeOf(GrantInput{}),
@@ -264,14 +264,14 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 	},
 	extkit.Op[Billing]{
 		Name:   "check",
-		Desc:   "Looks up a product's price at each processor it names, so an admin can check the ids.",
+		Desc:   "Looks up the prices that sell a SKU at each installed processor, so an admin can check the ids.",
 		Method: "POST",
 		Path:   "check",
 		Scope:  "billing:read",
-		In:     reflect.TypeOf(ProductRef{}),
+		In:     reflect.TypeOf(SKURef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
-			var in ProductRef
+			var in SKURef
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
 			}
@@ -507,17 +507,17 @@ func OnReconcile(owner any, fn func(e *extkit.CallEvent, in *ReconcileInput) err
 	})
 }
 
-func (d *guardBilling) Check(ctx context.Context, a extkit.Auth, in ProductRef) (CheckResult, error) {
-	return extkit.Run(d.g, a, "check", &in, func(in *ProductRef) (CheckResult, error) {
+func (d *guardBilling) Check(ctx context.Context, a extkit.Auth, in SKURef) (CheckResult, error) {
+	return extkit.Run(d.g, a, "check", &in, func(in *SKURef) (CheckResult, error) {
 		return d.inner.Check(ctx, a, *in)
 	})
 }
 
 // OnCheck binds fn to check calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
 // to continue; return an error to refuse. in is the call's input; changes reach the provider.
-func OnCheck(owner any, fn func(e *extkit.CallEvent, in *ProductRef) error) {
+func OnCheck(owner any, fn func(e *extkit.CallEvent, in *SKURef) error) {
 	W.On(owner, "check").BindFunc(func(e *extkit.CallEvent) error {
-		return fn(e, e.Input.(*ProductRef))
+		return fn(e, e.Input.(*SKURef))
 	})
 }
 
@@ -621,7 +621,7 @@ func (c *Client) Reconcile(ctx context.Context, _ extkit.Auth, in ReconcileInput
 	return out, c.c.Call(ctx, "POST", "reconcile", in, &out)
 }
 
-func (c *Client) Check(ctx context.Context, _ extkit.Auth, in ProductRef) (CheckResult, error) {
+func (c *Client) Check(ctx context.Context, _ extkit.Auth, in SKURef) (CheckResult, error) {
 	var out CheckResult
 	return out, c.c.Call(ctx, "POST", "check", in, &out)
 }

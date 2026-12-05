@@ -1,33 +1,45 @@
 package billing
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
 	"pocketone.dev/ext/extkit"
 )
 
-// The collections, named `_billing_<table>`. Ids never change.
+// The collections, named `_billing_<table>`. Ids never change (`_billing_skus` was `_billing_products`).
 const (
-	ProductsCollection  = "_billing_products"
+	SKUsCollection      = "_billing_skus"
 	ItemsCollection     = "_billing_items"
 	EventsCollection    = "_billing_events"
 	CheckoutsCollection = "_billing_checkouts"
 
-	ProductsID  = "pbc_billing_products"
+	SKUsID      = "pbc_billing_products"
 	ItemsID     = "pbc_billing_items"
 	EventsID    = "pbc_billing_events"
 	CheckoutsID = "pbc_billing_checkouts"
 )
 
-// Migrations implements extkit.Migrator: 0001 creates products, items, events and checkouts.
+// Migrations implements extkit.Migrator: 0001 creates products, items, events and checkouts; 0002 makes products SKUs
+// and moves their processor ids into each processor's own SKU collection.
 func (*Extension) Migrations() []extkit.Migration {
-	return []extkit.Migration{{Name: "0001_billing", Up: createBilling, Down: dropBilling}}
+	return []extkit.Migration{
+		{Name: "0001_billing", Up: createBilling, Down: dropBilling},
+		{Name: "0002_skus", Up: skusUp, Down: skusDown},
+	}
 }
 
 // ownItems lets an auth record list and view its own items through the records API.
 const ownItems = `@request.auth.id != "" && owner = @request.auth.id && owner_collection = @request.auth.collectionId`
 
-// activeProducts lets anyone list the products for sale (a pricing page).
-const activeProducts = `active = true`
+// activeSKUs lets anyone list the SKUs for sale (a pricing page).
+const activeSKUs = `active = true`
 
 func timestamps(prefix string) []core.Field {
 	return []core.Field{
@@ -37,9 +49,9 @@ func timestamps(prefix string) []core.Field {
 }
 
 func createBilling(tx core.App) error {
-	products := core.NewBaseCollection(ProductsCollection, ProductsID)
+	products := core.NewBaseCollection("_billing_products", SKUsID)
 	products.System = true
-	pr := activeProducts
+	pr := activeSKUs
 	products.ListRule, products.ViewRule = &pr, &pr
 	products.Fields.Add(
 		&core.TextField{Id: "bp_key", Name: "key", Required: true, Max: 100, Pattern: `^[a-z0-9][a-z0-9_.-]*$`,
@@ -128,7 +140,7 @@ func createBilling(tx core.App) error {
 }
 
 func dropBilling(tx core.App) error {
-	for _, name := range []string{CheckoutsCollection, EventsCollection, ItemsCollection, ProductsCollection} {
+	for _, name := range []string{CheckoutsCollection, EventsCollection, ItemsCollection, SKUsID} {
 		c, err := tx.FindCollectionByNameOrId(name)
 		if err != nil {
 			continue
@@ -138,6 +150,130 @@ func dropBilling(tx core.App) error {
 			return err
 		}
 		if err := tx.Delete(c); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// skusUp renames products to SKUs (`_billing_skus`; `product` on items and checkouts becomes `sku`) and drops
+// `prices`. Each processor's own migration, which runs first, has copied its ids into its SKU collection
+// (paymentsv1.CreateSKUTable); this checks every id arrived and stops, listing them, when one didn't (its processor
+// isn't installed), so no id is lost.
+func skusUp(tx core.App) error {
+	col, err := tx.FindCollectionByNameOrId(SKUsID)
+	if err != nil {
+		return err
+	}
+	if col.Fields.GetByName("prices") != nil {
+		recs, err := tx.FindAllRecords(col)
+		if err != nil {
+			return err
+		}
+		var lost []string
+		for _, r := range recs {
+			var prices map[string]string
+			if raw := r.GetString("prices"); raw != "" {
+				if err := json.Unmarshal([]byte(raw), &prices); err != nil {
+					return fmt.Errorf("billing: %s's prices: %w", r.GetString("key"), err)
+				}
+			}
+			for proc, price := range prices {
+				if price == "" || movedTo(tx, proc, price, r.GetString("key")) {
+					continue
+				}
+				lost = append(lost, fmt.Sprintf("%s: %s → %s", proc, r.GetString("key"), price))
+			}
+		}
+		if len(lost) > 0 {
+			sort.Strings(lost)
+			return fmt.Errorf("billing: these processor ids have nowhere to go, since their processor isn't installed: %s. "+
+				"Install it, or clear them from _billing_products.prices, and start again", strings.Join(lost, "; "))
+		}
+		col.Fields.RemoveByName("prices")
+	}
+	col.Name = SKUsCollection
+	if f := col.Fields.GetByName("key"); f != nil {
+		f.(*core.TextField).Help = `The SKU: what your code calls it, checkout {"sku": "pro"}. Each processor's prices for it are in its own collection (_stripe_skus).`
+	}
+	col.RemoveIndex("idx__billing_products_key")
+	col.AddIndex("idx__billing_skus_key", true, "key", "")
+	if err := tx.SaveNoValidate(col); err != nil { // PocketBase's validation refuses to rename a system collection
+		return err
+	}
+	return renameField(tx, []string{ItemsCollection, CheckoutsCollection}, "product", "sku", "A SKU key.")
+}
+
+// movedTo reports whether processor proc now maps price to sku.
+func movedTo(tx core.App, proc, price, sku string) bool {
+	p, ok := paymentsv1.Contract.Get(tx, proc)
+	if !ok {
+		return false
+	}
+	got, err := p.SKUFor(context.Background(), paymentsv1.PriceRef{Price: price})
+	return err == nil && got.SKU == sku
+}
+
+func renameField(tx core.App, collections []string, from, to, help string) error {
+	for _, name := range collections {
+		c, err := tx.FindCollectionByNameOrId(name)
+		if err != nil {
+			return err
+		}
+		f, ok := c.Fields.GetByName(from).(*core.TextField)
+		if !ok {
+			return errors.New("billing: " + name + " has no text field " + from)
+		}
+		f.Name = to
+		f.Help = help
+		if err := tx.Save(c); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// skusDown undoes skusUp: back to `_billing_products` with `prices` filled from each installed processor's SKU
+// collection (the prices that sell).
+func skusDown(tx core.App) error {
+	if err := renameField(tx, []string{ItemsCollection, CheckoutsCollection}, "sku", "product", "A product key."); err != nil {
+		return err
+	}
+	col, err := tx.FindCollectionByNameOrId(SKUsID)
+	if err != nil {
+		return err
+	}
+	col.Name = "_billing_products"
+	col.RemoveIndex("idx__billing_skus_key")
+	col.AddIndex("idx__billing_products_key", true, "key", "")
+	col.Fields.Add(&core.JSONField{Id: "bp_prices", Name: "prices", MaxSize: 1 << 12,
+		Help: `The price at each processor: {"stripe": "price_...", "paddle": "pri_...", "creem": "prod_..."}.`})
+	if err := tx.SaveNoValidate(col); err != nil {
+		return err
+	}
+	prices := map[string]map[string]string{} // sku -> processor -> price
+	for _, p := range paymentsv1.Contract.All(tx) {
+		list, err := p.SKUs(context.Background())
+		if err != nil {
+			return err
+		}
+		for _, it := range list.Items {
+			if !it.Sells {
+				continue
+			}
+			if prices[it.SKU] == nil {
+				prices[it.SKU] = map[string]string{}
+			}
+			prices[it.SKU][p.Name()] = it.Price
+		}
+	}
+	recs, err := tx.FindAllRecords(col)
+	if err != nil {
+		return err
+	}
+	for _, r := range recs {
+		r.Set("prices", prices[r.GetString("key")])
+		if err := tx.Save(r); err != nil {
 			return err
 		}
 	}

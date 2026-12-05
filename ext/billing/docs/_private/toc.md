@@ -1,7 +1,7 @@
 # Get started
 
 - [Add Billing to your app](../install.md)
-- [Products and prices](../products.md)
+- [SKUs and prices](../skus.md)
 
 # Guides
 

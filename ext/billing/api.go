@@ -119,11 +119,11 @@ func (x api) subscription(a extkit.Auth, id string) (*core.Record, paymentsv1.Pr
 }
 
 // writeSub stores a subscription a processor just returned from an action.
-func (x api) writeSub(p paymentsv1.Processor, s paymentsv1.Subscription, err error) (billingv1.Item, error) {
+func (x api) writeSub(ctx context.Context, p paymentsv1.Processor, s paymentsv1.Subscription, err error) (billingv1.Item, error) {
 	if err != nil {
 		return billingv1.Item{}, asError(err)
 	}
-	w, err := x.b.write(p.Name(), fromSubscription(s), "action", "")
+	w, err := x.b.write(ctx, p, fromSubscription(s), "action", "")
 	if err != nil {
 		return billingv1.Item{}, err
 	}
@@ -147,9 +147,16 @@ func (x api) Checkout(ctx context.Context, a extkit.Auth, in billingv1.CheckoutI
 	if !ok {
 		return billingv1.CheckoutResult{}, errNoProc
 	}
-	product, ok := b.ProductByKey(in.Product)
-	if !ok || (!product.Active && !in.Server.AllowOffSalePurchase) || product.Prices[p.Name()] == "" {
-		return billingv1.CheckoutResult{}, billingv1.ErrUnknownProduct
+	sku, ok := b.SKUByKey(in.SKU)
+	if !ok || (!sku.Active && !in.Server.AllowOffSalePurchase) {
+		return billingv1.CheckoutResult{}, billingv1.ErrUnknownSKU
+	}
+	price, err := p.PriceFor(ctx, paymentsv1.SKURef{SKU: sku.Key})
+	if errors.Is(err, paymentsv1.ErrNotSold) {
+		return billingv1.CheckoutResult{}, billingv1.ErrUnknownSKU
+	}
+	if err != nil {
+		return billingv1.CheckoutResult{}, err
 	}
 
 	col, err := b.app.FindCachedCollectionByNameOrId(CheckoutsCollection)
@@ -157,7 +164,7 @@ func (x api) Checkout(ctx context.Context, a extkit.Auth, in billingv1.CheckoutI
 		return billingv1.CheckoutResult{}, err
 	}
 	co := core.NewRecord(col)
-	co.Set("product", product.Key)
+	co.Set("sku", sku.Key)
 	co.Set("quantity", max(in.Quantity, 1))
 	co.Set("processor", p.Name())
 	co.Set("status", "open")
@@ -194,8 +201,8 @@ func (x api) Checkout(ctx context.Context, a extkit.Auth, in billingv1.CheckoutI
 		meta["owner"], meta["owner_collection"] = owner, coll
 	}
 	out, err := p.Checkout(ctx, paymentsv1.CheckoutInput{
-		Price: product.Prices[p.Name()], Quantity: max(in.Quantity, 1), Reference: co.Id, Email: email, Customer: customer,
-		Metadata: meta, SuccessURL: success, CancelURL: cancel, Discount: in.Discount, Recurring: product.Recurring,
+		Price: price.Price, Quantity: max(in.Quantity, 1), Reference: co.Id, Email: email, Customer: customer,
+		Metadata: meta, SuccessURL: success, CancelURL: cancel, Discount: in.Discount, Recurring: sku.Recurring,
 		TrialDays: in.Server.TrialDays,
 	})
 	if err != nil {
@@ -300,7 +307,7 @@ func (x api) Cancel(ctx context.Context, a extkit.Auth, in billingv1.CancelInput
 		return billingv1.Item{}, err
 	}
 	s, err := p.Cancel(ctx, paymentsv1.CancelInput{ID: rec.GetString("external_id"), AtPeriodEnd: in.AtPeriodEnd})
-	return x.writeSub(p, s, err)
+	return x.writeSub(ctx, p, s, err)
 }
 
 func (x api) Resume(ctx context.Context, a extkit.Auth, in billingv1.ItemRef) (billingv1.Item, error) {
@@ -309,7 +316,7 @@ func (x api) Resume(ctx context.Context, a extkit.Auth, in billingv1.ItemRef) (b
 		return billingv1.Item{}, err
 	}
 	s, err := p.Resume(ctx, paymentsv1.Ref{Kind: paymentsv1.KindSubscription, ID: rec.GetString("external_id")})
-	return x.writeSub(p, s, err)
+	return x.writeSub(ctx, p, s, err)
 }
 
 func (x api) proration(given string) (string, error) {
@@ -333,7 +340,7 @@ func (x api) Quantity(ctx context.Context, a extkit.Auth, in billingv1.QuantityI
 		return billingv1.Item{}, err
 	}
 	s, err := p.SetQuantity(ctx, paymentsv1.QuantityInput{ID: rec.GetString("external_id"), Quantity: in.Quantity, Proration: pr})
-	return x.writeSub(p, s, err)
+	return x.writeSub(ctx, p, s, err)
 }
 
 func (x api) Plan(ctx context.Context, a extkit.Auth, in billingv1.PlanInput) (billingv1.Item, error) {
@@ -341,16 +348,23 @@ func (x api) Plan(ctx context.Context, a extkit.Auth, in billingv1.PlanInput) (b
 	if err != nil {
 		return billingv1.Item{}, err
 	}
-	product, ok := x.b.ProductByKey(in.Product)
-	if !ok || !product.Active || !product.Recurring || product.Prices[p.Name()] == "" {
-		return billingv1.Item{}, billingv1.ErrUnknownProduct
+	sku, ok := x.b.SKUByKey(in.SKU)
+	if !ok || !sku.Active || !sku.Recurring {
+		return billingv1.Item{}, billingv1.ErrUnknownSKU
+	}
+	price, err := p.PriceFor(ctx, paymentsv1.SKURef{SKU: sku.Key})
+	if errors.Is(err, paymentsv1.ErrNotSold) {
+		return billingv1.Item{}, billingv1.ErrUnknownSKU
+	}
+	if err != nil {
+		return billingv1.Item{}, err
 	}
 	pr, err := x.proration(in.Proration)
 	if err != nil {
 		return billingv1.Item{}, err
 	}
-	s, err := p.ChangePlan(ctx, paymentsv1.PlanInput{ID: rec.GetString("external_id"), Price: product.Prices[p.Name()], Proration: pr})
-	return x.writeSub(p, s, err)
+	s, err := p.ChangePlan(ctx, paymentsv1.PlanInput{ID: rec.GetString("external_id"), Price: price.Price, Proration: pr})
+	return x.writeSub(ctx, p, s, err)
 }
 
 func (x api) Webhook(ctx context.Context, _ extkit.Auth, in extkit.RawIn) (billingv1.Ack, error) {
@@ -411,7 +425,7 @@ func (x api) Sync(ctx context.Context, _ extkit.Auth, in billingv1.ItemRef) (bil
 		return billingv1.Item{}, asError(err)
 	}
 	if rec == nil {
-		return billingv1.Item{}, badRequest("its processor no longer sells that price")
+		return billingv1.Item{}, badRequest("no SKU sells its price any more")
 	}
 	return x.b.ItemOf(rec), nil
 }
@@ -420,32 +434,36 @@ func (x api) Reconcile(_ context.Context, _ extkit.Auth, in billingv1.ReconcileI
 	return x.b.Reconcile(in.DryRun)
 }
 
-func (x api) Check(ctx context.Context, _ extkit.Auth, in billingv1.ProductRef) (billingv1.CheckResult, error) {
-	product, ok := x.b.ProductByKey(in.Product)
+func (x api) Check(ctx context.Context, _ extkit.Auth, in billingv1.SKURef) (billingv1.CheckResult, error) {
+	sku, ok := x.b.SKUByKey(in.SKU)
 	if !ok {
-		return billingv1.CheckResult{}, billingv1.ErrUnknownProduct
+		return billingv1.CheckResult{}, billingv1.ErrUnknownSKU
 	}
 	out := billingv1.CheckResult{Prices: []billingv1.PriceCheck{}}
-	for name, price := range product.Prices {
-		c := billingv1.PriceCheck{Processor: name, Price: price}
-		p, ok := paymentsv1.Contract.Get(x.b.app, name)
-		if !ok {
-			c.Message = "no processor named " + name + " is installed"
-			out.Prices = append(out.Prices, c)
+	for _, p := range paymentsv1.Contract.All(x.b.app) {
+		list, err := p.SKUs(ctx)
+		if err != nil {
+			out.Prices = append(out.Prices, billingv1.PriceCheck{Processor: p.Name(), Message: err.Error()})
 			continue
 		}
-		pr, err := p.Price(ctx, paymentsv1.PriceRef{Price: price})
-		if err != nil {
-			c.Message = err.Error()
-		} else {
-			c.OK, c.Name, c.Recurring, c.Amount, c.Currency = pr.Active, pr.Name, pr.Recurring, pr.Amount.Amount, pr.Amount.Currency
-			if pr.Recurring != product.Recurring {
-				c.OK, c.Message = false, "the product is "+kindWord(product.Recurring)+" but this price is "+kindWord(pr.Recurring)
-			} else if !pr.Active {
-				c.Message = "the price isn't active at the processor"
+		for _, sp := range list.Items {
+			if sp.SKU != sku.Key {
+				continue
 			}
+			c := billingv1.PriceCheck{Processor: p.Name(), Price: sp.Price, Sells: sp.Sells}
+			pr, err := p.Price(ctx, paymentsv1.PriceRef{Price: sp.Price})
+			if err != nil {
+				c.Message = err.Error()
+			} else {
+				c.OK, c.Name, c.Recurring, c.Amount, c.Currency = pr.Active, pr.Name, pr.Recurring, pr.Amount.Amount, pr.Amount.Currency
+				if pr.Recurring != sku.Recurring {
+					c.OK, c.Message = false, "the SKU is "+kindWord(sku.Recurring)+" but this price is "+kindWord(pr.Recurring)
+				} else if !pr.Active {
+					c.Message = "the price isn't active at the processor"
+				}
+			}
+			out.Prices = append(out.Prices, c)
 		}
-		out.Prices = append(out.Prices, c)
 	}
 	return out, nil
 }
@@ -471,9 +489,13 @@ func (x api) Processors(ctx context.Context, _ extkit.Auth) (billingv1.Processor
 		if err != nil {
 			return out, asError(err)
 		}
+		skus, err := p.SKUs(ctx)
+		if err != nil {
+			return out, err
+		}
 		out.Processors = append(out.Processors, billingv1.ProcessorInfo{
 			Name: p.Name(), Title: info.Title, MerchantOfRecord: info.MerchantOfRecord, Sandbox: info.Sandbox,
-			Configured: info.Configured,
+			Configured: info.Configured, SKUCollection: skus.Collection,
 			WebhookURL: x.b.apiBase(s) + extkit.ContractPrefix + "billing/v1/webhook?provider=" + url.QueryEscape(p.Name()),
 		})
 	}

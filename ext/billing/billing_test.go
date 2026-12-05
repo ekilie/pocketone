@@ -21,6 +21,7 @@ import (
 
 // fakeProc is a payment processor in memory. Its webhook body is JSON events; the signature header must be "ok".
 type fakeProc struct {
+	paymentsv1.SKUMap
 	name string
 	page bool // checkout needs a page (like Paddle)
 
@@ -166,7 +167,7 @@ func setup(t *testing.T, procs ...*fakeProc) *env {
 	if err := app.Save(u); err != nil {
 		t.Fatal(err)
 	}
-	products, _ := app.FindCollectionByNameOrId(billing.ProductsCollection)
+	skus, _ := app.FindCollectionByNameOrId(billing.SKUsCollection)
 	for _, p := range []struct {
 		key, kind, price string
 		grants           string
@@ -175,15 +176,15 @@ func setup(t *testing.T, procs ...*fakeProc) *env {
 		{"team", "subscription", "sub_team", `{"instances": 5, "seats": 1}`},
 		{"lifetime", "order", "one_life", `{"instances": 2}`},
 	} {
-		r := core.NewRecord(products)
+		r := core.NewRecord(skus)
 		r.Set("key", p.key)
 		r.Set("name", p.key)
 		r.Set("kind", p.kind)
-		prices := map[string]string{}
 		for _, pr := range procs {
-			prices[pr.name] = p.price
+			if _, err := pr.SetSKU(t.Context(), paymentsv1.SKUPrice{SKU: p.key, Price: p.price, Sells: true}); err != nil {
+				t.Fatal(err)
+			}
 		}
-		r.Set("prices", prices)
 		r.Set("grants", json.RawMessage(p.grants))
 		r.Set("active", true)
 		if err := app.Save(r); err != nil {
@@ -214,7 +215,7 @@ func TestCheckoutAndWebhook(t *testing.T) {
 		return ev.Next()
 	})
 
-	res, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{Product: "pro", Quantity: 3})
+	res, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{SKU: "pro", Quantity: 3})
 	if err != nil || !strings.HasPrefix(res.URL, "https://pay.example/") || res.Claim != "" || res.Processor != "fake" {
 		t.Fatalf("checkout: %+v %v", res, err)
 	}
@@ -259,29 +260,29 @@ func TestCheckoutAndWebhook(t *testing.T) {
 	}
 }
 
-// the app's own Go code may start a checkout with a trial, its own metadata and an off-sale product (moving a customer
+// the app's own Go code may start a checkout with a trial, its own metadata and an off-sale SKU (moving a customer
 // from another processor); the same input over the wire carries none of it
 func TestCheckoutServerOptions(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	pro, _ := e.app.FindFirstRecordByData(billing.ProductsCollection, "key", "pro")
+	pro, _ := e.app.FindFirstRecordByData(billing.SKUsCollection, "key", "pro")
 	pro.Set("active", false)
 	if err := e.app.Save(pro); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{Product: "pro"}); !errors.Is(err, billingv1.ErrUnknownProduct) {
-		t.Fatalf("off-sale product sold: %v", err)
+	if _, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{SKU: "pro"}); !errors.Is(err, billingv1.ErrUnknownSKU) {
+		t.Fatalf("off-sale SKU sold: %v", err)
 	}
 
 	var wire billingv1.CheckoutInput
-	if err := json.Unmarshal([]byte(`{"product":"pro","server":{"trialDays":365,"allowOffSalePurchase":true},"Server":{"TrialDays":365,"AllowOffSalePurchase":true}}`), &wire); err != nil {
+	if err := json.Unmarshal([]byte(`{"sku":"pro","server":{"trialDays":365,"allowOffSalePurchase":true},"Server":{"TrialDays":365,"AllowOffSalePurchase":true}}`), &wire); err != nil {
 		t.Fatal(err)
 	}
 	if wire.Server.TrialDays != 0 || wire.Server.AllowOffSalePurchase {
 		t.Fatalf("the wire set server options: %+v", wire.Server)
 	}
 
-	_, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{Product: "pro", Quantity: 2, Server: billingv1.CheckoutServer{
+	_, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{SKU: "pro", Quantity: 2, Server: billingv1.CheckoutServer{
 		TrialDays: 20, AllowOffSalePurchase: true, Metadata: map[string]string{"ls_subscription_id": "123", "checkout": "spoofed"}}})
 	if err != nil {
 		t.Fatal(err)
@@ -304,7 +305,7 @@ func TestBadSignatureAndUnknownProcessor(t *testing.T) {
 	}
 }
 
-// an event for a price no product sells (an old plan) is acknowledged and logged, not retried
+// an event for a price no SKU sells (an old plan) is acknowledged and logged, not retried
 func TestUnknownPriceIgnored(t *testing.T) {
 	e := setup(t)
 	e.proc.subs["old"] = paymentsv1.Subscription{ID: "old", Price: "founders", Status: paymentsv1.Active,
@@ -314,7 +315,7 @@ func TestUnknownPriceIgnored(t *testing.T) {
 		t.Fatalf("%+v %v", ack, err)
 	}
 	ev, _ := e.app.FindFirstRecordByData(billing.EventsCollection, "event_id", "x")
-	if ev == nil || !strings.Contains(ev.GetString("result"), "no product") {
+	if ev == nil || !strings.Contains(ev.GetString("result"), "no SKU") {
 		t.Fatalf("log: %v", ev)
 	}
 }
@@ -324,7 +325,7 @@ func TestUnknownPriceIgnored(t *testing.T) {
 func TestPayFirst(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	if _, err := e.api.Checkout(ctx, extkit.Auth{}, billingv1.CheckoutInput{Product: "pro"}); !errors.Is(err, billingv1.ErrSignIn) {
+	if _, err := e.api.Checkout(ctx, extkit.Auth{}, billingv1.CheckoutInput{SKU: "pro"}); !errors.Is(err, billingv1.ErrSignIn) {
 		t.Fatalf("signed out with pay first off: %v", err)
 	}
 	s, _ := e.b.Settings()
@@ -339,7 +340,7 @@ func TestPayFirst(t *testing.T) {
 	})
 
 	// an email with an account goes to that account
-	res, err := e.api.Checkout(ctx, extkit.Auth{}, billingv1.CheckoutInput{Product: "lifetime"})
+	res, err := e.api.Checkout(ctx, extkit.Auth{}, billingv1.CheckoutInput{SKU: "lifetime"})
 	if err != nil || res.Claim == "" {
 		t.Fatalf("guest checkout: %+v %v", res, err)
 	}
@@ -356,7 +357,7 @@ func TestPayFirst(t *testing.T) {
 	}
 
 	// a new email with no OnOwnerNeeded handler: nothing is created and the purchase waits
-	res, _ = e.api.Checkout(ctx, extkit.Auth{}, billingv1.CheckoutInput{Product: "pro"})
+	res, _ = e.api.Checkout(ctx, extkit.Auth{}, billingv1.CheckoutInput{SKU: "pro"})
 	e.proc.subs["s9"] = paymentsv1.Subscription{ID: "s9", Customer: "cus_n", Email: "new@example.com", Price: "sub_pro", Quantity: 1,
 		Status: paymentsv1.Active, Reference: strings.TrimPrefix(res.URL, "https://pay.example/")}
 	newEvent := paymentsv1.Event{ID: "n", Kind: paymentsv1.CheckoutCompleted, About: paymentsv1.Ref{Kind: "subscription", ID: "s9"}}
@@ -409,8 +410,8 @@ func TestOwnerActions(t *testing.T) {
 	if err != nil || it.Quantity != 4 {
 		t.Fatalf("quantity: %+v %v", it, err)
 	}
-	it, err = e.api.Plan(ctx, e.auth, billingv1.PlanInput{Item: id, Product: "team"})
-	if err != nil || it.Product != "team" {
+	it, err = e.api.Plan(ctx, e.auth, billingv1.PlanInput{Item: id, SKU: "team"})
+	if err != nil || it.SKU != "team" {
 		t.Fatalf("plan: %+v %v", it, err)
 	}
 	if ent, _ := e.api.Entitlements(ctx, e.auth, billingv1.OwnerRef{}); ent.Totals["instances"] != 20 || ent.Totals["seats"] != 4 {
@@ -454,7 +455,7 @@ func TestOwnerActions(t *testing.T) {
 func TestGrantRevoke(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	it, err := e.api.Grant(ctx, extkit.Internal, billingv1.GrantInput{Owner: e.user.Id, Product: "team", Quantity: 2, Note: "comp"})
+	it, err := e.api.Grant(ctx, extkit.Internal, billingv1.GrantInput{Owner: e.user.Id, SKU: "team", Quantity: 2, Note: "comp"})
 	if err != nil || !it.Active || it.Kind != "manual" {
 		t.Fatalf("grant: %+v %v", it, err)
 	}
@@ -462,7 +463,7 @@ func TestGrantRevoke(t *testing.T) {
 		t.Fatalf("granted: %+v", ent)
 	}
 	past := time.Now().Add(-time.Hour)
-	if it2, _ := e.api.Grant(ctx, extkit.Internal, billingv1.GrantInput{Owner: e.user.Id, Product: "pro", EndsAt: &past}); it2.Active {
+	if it2, _ := e.api.Grant(ctx, extkit.Internal, billingv1.GrantInput{Owner: e.user.Id, SKU: "pro", EndsAt: &past}); it2.Active {
 		t.Fatalf("an ended grant is active: %+v", it2)
 	}
 	if it, err = e.api.Revoke(ctx, extkit.Internal, billingv1.ItemRef{Item: it.ID}); err != nil || it.Active {
@@ -478,7 +479,7 @@ func TestCheckoutPage(t *testing.T) {
 	p := newFake("paddleish")
 	p.page = true
 	e := setup(t, p)
-	res, err := e.api.Checkout(context.Background(), e.auth, billingv1.CheckoutInput{Product: "pro"})
+	res, err := e.api.Checkout(context.Background(), e.auth, billingv1.CheckoutInput{SKU: "pro"})
 	if err != nil || !strings.Contains(res.URL, "/api/_c/billing/v1/pay?checkout=") {
 		t.Fatalf("checkout: %+v %v", res, err)
 	}
@@ -495,7 +496,7 @@ func TestTwoProcessors(t *testing.T) {
 	a, b := newFake("old"), newFake("new")
 	e := setup(t, a, b)
 	ctx := context.Background()
-	if _, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{Product: "pro"}); err == nil {
+	if _, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{SKU: "pro"}); err == nil {
 		t.Fatal("two processors and none chosen should refuse")
 	}
 	s, _ := e.b.Settings()
@@ -503,7 +504,7 @@ func TestTwoProcessors(t *testing.T) {
 	if err := e.b.SaveSettings(s); err != nil {
 		t.Fatal(err)
 	}
-	if res, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{Product: "pro"}); err != nil || res.Processor != "new" || len(b.checkouts) != 1 {
+	if res, err := e.api.Checkout(ctx, e.auth, billingv1.CheckoutInput{SKU: "pro"}); err != nil || res.Processor != "new" || len(b.checkouts) != 1 {
 		t.Fatalf("checkout: %+v %v", res, err)
 	}
 	a.subs["s"] = paymentsv1.Subscription{ID: "s", Price: "sub_pro", Quantity: 1, Status: paymentsv1.Active,

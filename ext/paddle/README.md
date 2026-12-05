@@ -45,8 +45,9 @@ Paddle sends webhooks only to a public HTTPS address. To try it on your own mach
 
 Live checkouts open on your app's own domain, so add that domain under **Checkout → Website approval** in Paddle.
 
-Each product on **Billing → Products** names its Paddle price: `prices: {"paddle": "pri_..."}`. A subscription
-product needs a price with a billing cycle, a one-time product one without; **Check prices** tells you if one doesn't
+Paddle keeps its price id (`pri_...`) for each SKU in its own collection, `_paddle_skus` (`sku`, `price_id`,
+`sells`), linked from **Billing → SKUs** as **Paddle prices**. A subscription SKU needs a price with a billing cycle,
+a one-time SKU one without; Billing → SKUs tells you if one doesn't
 match.
 
 ## Use
@@ -55,7 +56,7 @@ Billing is the API; this extension only answers it. What Billing's calls do at P
 
 | Billing | Paddle |
 |---|---|
-| `checkout` | A transaction for the product's price and quantity, with Billing's checkout in `custom_data`. Billing serves a page at `/api/_c/billing/v1/pay` that opens Paddle's checkout over it with Paddle.js; closing the checkout goes back to the Cancel URL. |
+| `checkout` | A transaction for the SKU's price and quantity, with Billing's checkout in `custom_data`. Billing serves a page at `/api/_c/billing/v1/pay` that opens Paddle's checkout over it with Paddle.js; closing the checkout goes back to the Cancel URL. |
 | `portal` | A customer portal session for the owner's Paddle customer. |
 | `cancel` | Cancels at the next billing period, or now. |
 | `resume` | Removes a scheduled cancel. |
@@ -82,10 +83,10 @@ so reading one makes a second call for the customer.
 //	go run ./example serve
 //
 // Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a sandbox API key
-// (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a product on Billing →
-// Products with prices {"paddle": "pri_..."}. Paddle sends webhooks only to a public HTTPS address, so put the app
+// (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a SKU on Billing →
+// SKUs and its price id in _paddle_skus. Paddle sends webhooks only to a public HTTPS address, so put the app
 // behind a tunnel (ngrok, cloudflared) and add <tunnel>/api/_c/billing/v1/webhook?provider=paddle as a notification
-// destination. As user@example.com, POST /api/_c/billing/v1/checkout {"product": "<key>"}, open the URL it returns
+// destination. As user@example.com, POST /api/_c/billing/v1/checkout {"sku": "<key>"}, open the URL it returns
 // and pay with card 4242 4242 4242 4242.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
