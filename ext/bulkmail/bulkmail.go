@@ -109,11 +109,14 @@ type SendEvent struct {
 // SuppressEvent is passed to [BulkMail.OnUnsubscribe] and [BulkMail.OnFeedback].
 type SuppressEvent struct {
 	hook.Event
-	App         core.App
-	Email       string
-	Reason      string // unsubscribed, bounced, complained
-	Source      string // link, one-click, js, or the mail provider that reported it (ses, ...)
-	CampaignId  string
+	App        core.App
+	Email      string
+	Reason     string // unsubscribed, bounced, complained
+	Source     string // link, one-click, js, or the mail provider that reported it (ses, ...)
+	CampaignId string
+	// Topic is the topic id for an unsubscribe from one topic; empty for an unsubscribe from everything.
+	Topic string
+	// Suppression is the suppression record written (nil for an unsubscribe from one topic).
 	Suppression *core.Record
 }
 
@@ -160,6 +163,7 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 		return EnsureSchema(e.App)
 	})
 
+	bm.bindTopicHooks(app)
 	bm.provide(app) // bulkmail/v1, mail.suppression/v1, mail.feedback/v1, its settings/v1 section
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {

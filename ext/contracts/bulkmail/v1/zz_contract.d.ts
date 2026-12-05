@@ -11,6 +11,10 @@ declare namespace contracts.bulkmail.v1 {
      * count as a transactional campaign would: unsubscribed addresses still count
      */
     transactional: boolean;
+    /**
+     * count as a campaign about this topic would: its unsubscribes don't count
+     */
+    topic: string;
   }
 
   /**
@@ -42,6 +46,28 @@ declare namespace contracts.bulkmail.v1 {
   interface TestInput {
     campaign: string;
     to: string;
+  }
+
+  /**
+   * TriggerInput fires a template.
+   */
+  interface TriggerInput {
+    /**
+     * the template's name or record id
+     */
+    template: string;
+    /**
+     * once-only key, such as the id of the record the mail is about
+     */
+    key: string;
+    /**
+     * merged over the template's vars
+     */
+    vars: Record<string, any>;
+    /**
+     * how long to wait before sending, such as "10m" (default: none)
+     */
+    hold: string;
   }
 }
 
@@ -108,3 +134,14 @@ declare function onBulkmailPreview(handler: (e: contracts.CallEvent<contracts.bu
  * @group PocketOne
  */
 declare function onBulkmailTest(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.TestInput>) => void): void;
+/**
+ * Trigger fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled
+ * Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first
+ * run and sends nothing.
+ *
+ * Runs on every trigger call to bulkmail/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+ * refuse.
+ *
+ * @group PocketOne
+ */
+declare function onBulkmailTrigger(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.TriggerInput>) => void): void;

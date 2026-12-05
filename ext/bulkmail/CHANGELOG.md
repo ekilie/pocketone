@@ -10,6 +10,15 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
+- **Topics**: every campaign that isn't transactional has a topic (`topic`), picked from one dropdown that also holds
+  **Transactional** and **+ New topic**. The unsubscribe link and one-click header remove the reader from that topic
+  only; the footer adds a **Manage email preferences** link to a page with every topic. **Mail → Topics** lists,
+  renames, describes, orders and deletes them. New collections `_bulkmail_topics` and `_bulkmail_unsubscribes`;
+  messages carry `List-Id`; `{{topic}}` and `{{manage_url}}` placeholders. mail.suppression/v1 gains the preferences
+  page and a `topic` on check, suppress and unsuppress; bulkmail/v1 count takes `topic`.
+- **Templates and triggers**: **Make template** turns a campaign into a template (status `template`) that never sends
+  itself; `$bulkmail.trigger(name, {key, vars, hold})`, `Trigger` in Go and bulkmail/v1's `trigger` schedule a copy
+  of it, once per key. Existing campaigns collections get the new fields and status on start.
 - **Transactional (account notice)** on a campaign (`transactional`): no unsubscribe footer or `List-Unsubscribe`
   headers, and unsubscribed addresses still get it; bounced, complained and manually suppressed addresses are still
   skipped. For notices about someone's account or subscription. `bulkmail/v1` count takes `transactional` to count the

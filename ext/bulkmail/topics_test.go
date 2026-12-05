@@ -1,0 +1,346 @@
+package bulkmail
+
+import (
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tests"
+	"pocketone.dev/ext/extkit/js"
+)
+
+func newTopic(t *testing.T, bm *BulkMail, name string) *core.Record {
+	t.Helper()
+	tp, err := bm.CreateTopic(name, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tp
+}
+
+func sendRow(t *testing.T, app core.App, campaignId, email string) *core.Record {
+	t.Helper()
+	r, err := app.FindFirstRecordByFilter(SendsCollection, "campaign = {:c} && email = {:e}",
+		map[string]any{"c": campaignId, "e": email})
+	if err != nil {
+		t.Fatalf("no ledger row for %s: %v", email, err)
+	}
+	return r
+}
+
+// A campaign about a topic skips whoever unsubscribed from that topic, and only them; other topics and
+// transactional mail still reach them.
+func TestTopicUnsubscribeSkipsOnlyThatTopic(t *testing.T) {
+	app, bm := newApp(t, Config{Rate: 1000})
+	users := verifiedUsers(t, app)
+	ann := NormalizeEmail(users[0].Email())
+	speakers, sponsors := newTopic(t, bm, "New speakers"), newTopic(t, bm, "New sponsors")
+	if sponsors.GetInt("sort") <= speakers.GetInt("sort") {
+		t.Fatalf("a new topic goes last: %d, %d", speakers.GetInt("sort"), sponsors.GetInt("sort"))
+	}
+	if err := bm.UnsubscribeFromTopic(users[0].Email(), sponsors.Id, "", "test"); err != nil {
+		t.Fatal(err)
+	}
+	// twice is fine
+	if err := bm.UnsubscribeFromTopic(ann, sponsors.Id, "", "test"); err != nil {
+		t.Fatal(err)
+	}
+
+	a := Audience{Collection: "users", Filter: "verified = true", EmailField: "email"}
+	if n, sup, _, err := bm.CountAudience(a, 0, false, sponsors.Id); err != nil || n != len(users)-1 || sup != 1 {
+		t.Fatalf("count for the topic: %d suppressed %d (%v)", n, sup, err)
+	}
+
+	c := newCampaign(t, app, map[string]any{"topic": sponsors.Id})
+	if _, err := bm.Start(c.Id); err != nil {
+		t.Fatal(err)
+	}
+	drain(t, bm)
+	if s := sendRow(t, app, c.Id, ann); s.GetString("status") != SendSkipped || s.GetString("reason") != reasonTopicUnsubscribed {
+		t.Fatalf("ann: %s %q", s.GetString("status"), s.GetString("reason"))
+	}
+
+	// unsubscribing after queueing still wins at send time
+	other := newCampaign(t, app, map[string]any{"topic": speakers.Id})
+	if _, err := bm.Start(other.Id); err != nil {
+		t.Fatal(err)
+	}
+	bob := NormalizeEmail(users[1].Email())
+	if err := bm.UnsubscribeFromTopic(bob, speakers.Id, "", "test"); err != nil {
+		t.Fatal(err)
+	}
+	drain(t, bm)
+	if s := sendRow(t, app, other.Id, ann); s.GetString("status") != SendSent {
+		t.Fatalf("ann should get New speakers: %s %q", s.GetString("status"), s.GetString("reason"))
+	}
+	if s := sendRow(t, app, other.Id, bob); s.GetString("status") != SendSkipped || s.GetString("reason") != reasonTopicUnsubscribed {
+		t.Fatalf("bob: %s %q", s.GetString("status"), s.GetString("reason"))
+	}
+
+	// a transactional campaign has no topic, even if one was set
+	tx := newCampaign(t, app, map[string]any{"transactional": true, "topic": sponsors.Id})
+	if tx.GetString("topic") != "" {
+		t.Fatal("a transactional campaign kept its topic")
+	}
+
+	// a topic in use can't be deleted; unused, it goes with its unsubscribes
+	if err := app.Delete(sponsors); err == nil {
+		t.Fatal("deleted a topic campaigns use")
+	}
+	unused := newTopic(t, bm, "Unused")
+	_ = bm.UnsubscribeFromTopic(ann, unused.Id, "", "test")
+	if err := app.Delete(unused); err != nil {
+		t.Fatal(err)
+	}
+	if out, _ := bm.UnsubscribedTopics(ann); len(out) != 1 || out[0] != sponsors.Id {
+		t.Fatalf("unsubscribes after delete: %v", out)
+	}
+}
+
+// A topic's message names the topic, links to that topic's unsubscribe and to the full list, and carries List-Id.
+func TestTopicFooterAndHeaders(t *testing.T) {
+	app, bm := newApp(t, Config{Rate: 1000})
+	app.Settings().Meta.AppName = "PocketCon"
+	tp := newTopic(t, bm, "New sponsors")
+	c := newCampaign(t, app, map[string]any{"topic": tp.Id, "html": "<p>Hi. {{topic}} {{manage_url}}</p>"})
+	msg, err := bm.Preview(c.Id, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"&ldquo;New sponsors&rdquo; emails from PocketCon", "Unsubscribe from New sponsors</a>",
+		"Manage email preferences</a>", "https://app.test/api/_c/mail.suppression/v1/manage?t=", "<p>Hi. New sponsors https://app.test/"} {
+		if !strings.Contains(msg.HTML, want) {
+			t.Errorf("html lacks %q: %s", want, msg.HTML)
+		}
+	}
+	if !strings.Contains(msg.Text, `You get "New sponsors" emails from PocketCon.`) || !strings.Contains(msg.Text, "Manage email preferences: https://") {
+		t.Errorf("text: %s", msg.Text)
+	}
+	if got := msg.Headers["List-Id"]; got != `"New sponsors" <new-sponsors.app.test>` {
+		t.Errorf("List-Id %q", got)
+	}
+
+	// no topic: the footer as before, no List-Id
+	plain := newCampaign(t, app, nil)
+	msg, _ = bm.Preview(plain.Id, "")
+	if !strings.Contains(msg.HTML, "Don't want these emails?") || msg.Headers["List-Id"] != "" {
+		t.Errorf("topicless: %s %v", msg.HTML, msg.Headers)
+	}
+}
+
+// The unsubscribe link of a campaign with a topic removes that topic only (page and one-click); a link without one
+// unsubscribes from everything. The preferences page saves the topics kept, or everything off.
+func TestTopicUnsubscribeAndManagePages(t *testing.T) {
+	app, bm := newApp(t, Config{})
+	app.Settings().Meta.AppName = "PocketCon"
+	speakers, sponsors := newTopic(t, bm, "New speakers"), newTopic(t, bm, "New sponsors")
+	c := newCampaign(t, app, map[string]any{"topic": sponsors.Id})
+	const ann = "ann@example.test"
+	token := bm.UnsubscribeToken(ann, c.Id)
+	manage := bm.UnsubscribeToken(ann, "")
+	form := func(v url.Values) *strings.Reader { return strings.NewReader(v.Encode()) }
+	formHeaders := map[string]string{"Content-Type": "application/x-www-form-urlencoded"}
+
+	factory := func(testing.TB) *tests.TestApp { return app }
+	scenarios := []tests.ApiScenario{
+		{
+			Name: "GET asks about the topic", Method: http.MethodGet,
+			URL: "/api/_c/mail.suppression/v1/unsubscribe?t=" + token, ExpectedStatus: 200,
+			ExpectedContent: []string{"from &ldquo;New sponsors&rdquo;?", `method="post"`, "Manage email preferences"},
+			TestAppFactory:  factory,
+			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, _ *http.Response) {
+				if out, _ := bm.UnsubscribedTopics(ann); len(out) != 0 {
+					t.Fatal("GET unsubscribed")
+				}
+			},
+		},
+		{
+			Name: "one-click unsubscribes from the topic only", Method: http.MethodPost,
+			URL:  "/api/_c/mail.suppression/v1/unsubscribe?t=" + token,
+			Body: strings.NewReader("List-Unsubscribe=One-Click"), Headers: formHeaders,
+			ExpectedStatus: 200, ExpectedContent: []string{"Done.", "still get other PocketCon emails"},
+			TestAppFactory: factory,
+			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, _ *http.Response) {
+				if out, _ := bm.UnsubscribedTopics(ann); len(out) != 1 || out[0] != sponsors.Id {
+					t.Fatalf("topics: %v", out)
+				}
+				if s, _ := bm.IsSuppressed(ann); s {
+					t.Fatal("suppressed from everything")
+				}
+			},
+		},
+		{
+			Name: "preferences show every topic, ticked unless unsubscribed", Method: http.MethodGet,
+			URL: "/api/_c/mail.suppression/v1/manage?t=" + manage, ExpectedStatus: 200,
+			ExpectedContent: []string{"Email preferences for ann@example.test",
+				`value="` + speakers.Id + `" checked`, `value="` + sponsors.Id + `">`, "Unsubscribe from everything"},
+			TestAppFactory: factory,
+		},
+		{
+			Name: "save keeps the ticked topics", Method: http.MethodPost,
+			URL:  "/api/_c/mail.suppression/v1/manage",
+			Body: form(url.Values{"t": {manage}, "action": {"save"}, "topic": {sponsors.Id}}), Headers: formHeaders,
+			ExpectedStatus: 200, ExpectedContent: []string{"Saved."},
+			TestAppFactory: factory,
+			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, _ *http.Response) {
+				if out, _ := bm.UnsubscribedTopics(ann); len(out) != 1 || out[0] != speakers.Id {
+					t.Fatalf("topics: %v", out)
+				}
+			},
+		},
+		{
+			Name: "unsubscribe from everything", Method: http.MethodPost,
+			URL:  "/api/_c/mail.suppression/v1/manage",
+			Body: form(url.Values{"t": {manage}, "action": {"all"}}), Headers: formHeaders,
+			ExpectedStatus: 200, ExpectedContent: []string{"unsubscribed from everything"},
+			TestAppFactory: factory,
+			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, _ *http.Response) {
+				if s, _ := bm.IsSuppressed(ann); !s {
+					t.Fatal("not suppressed")
+				}
+			},
+		},
+		{
+			Name: "ticking a topic again lifts the unsubscribe from everything", Method: http.MethodPost,
+			URL:  "/api/_c/mail.suppression/v1/manage",
+			Body: form(url.Values{"t": {manage}, "action": {"save"}, "topic": {speakers.Id, sponsors.Id}}), Headers: formHeaders,
+			ExpectedStatus: 200, ExpectedContent: []string{"Saved.", `value="` + sponsors.Id + `" checked`},
+			TestAppFactory: factory,
+			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, _ *http.Response) {
+				if s, _ := bm.IsSuppressed(ann); s {
+					t.Fatal("still suppressed")
+				}
+				if out, _ := bm.UnsubscribedTopics(ann); len(out) != 0 {
+					t.Fatalf("topics: %v", out)
+				}
+			},
+		},
+		{
+			Name: "a link without a topic unsubscribes from everything", Method: http.MethodPost,
+			URL:  "/api/_c/mail.suppression/v1/unsubscribe?t=" + bm.UnsubscribeToken("bob@example.test", ""),
+			Body: strings.NewReader("List-Unsubscribe=One-Click"), Headers: formHeaders,
+			ExpectedStatus: 200, ExpectedContent: []string{"won't receive"},
+			TestAppFactory: factory,
+			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, _ *http.Response) {
+				if s, _ := bm.IsSuppressed("bob@example.test"); !s {
+					t.Fatal("not suppressed")
+				}
+			},
+		},
+		{
+			Name: "bad token on the preferences page", Method: http.MethodGet, URL: "/api/_c/mail.suppression/v1/manage?t=nope",
+			ExpectedStatus: 400, ExpectedContent: []string{"isn't valid"}, TestAppFactory: factory,
+		},
+	}
+	for _, s := range scenarios {
+		s.DisableTestAppCleanup = true
+		s.Test(t)
+	}
+	bm.StopSender()
+}
+
+// A template never sends itself; a trigger schedules a copy with the vars merged in, once per key.
+func TestTrigger(t *testing.T) {
+	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	app, bm := newApp(t, Config{Rate: 1000, Now: func() time.Time { return now }})
+	users := verifiedUsers(t, app)
+	tp := newTopic(t, bm, "New speakers")
+	tpl := newCampaign(t, app, map[string]any{
+		"name": "speaker-added", "status": StatusTemplate, "topic": tp.Id,
+		"subject": "{{name}} is speaking!", "html": "<p>View the talk {{title}} at {{url}}. {{greeting}}</p>",
+		"repeat_days": 7,
+	})
+	if _, err := bm.Start(tpl.Id); err == nil {
+		t.Fatal("a template started")
+	}
+
+	in := TriggerInput{Key: "talk1", Vars: map[string]any{"name": "Ann", "title": "Hooks", "url": "https://x.test/t/1"},
+		Hold: 10 * time.Minute}
+	run, err := bm.Trigger("speaker-added", in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.GetString("status") != StatusScheduled || run.GetString("template_of") != tpl.Id ||
+		run.GetString("topic") != tp.Id || run.GetInt("repeat_days") != 0 ||
+		!run.GetDateTime("scheduled_at").Time().Equal(now.Add(10*time.Minute)) {
+		t.Fatalf("run: %v", run.FieldsData())
+	}
+	// same key: the same run, nothing new
+	again, err := bm.Trigger(tpl.Id, in)
+	if err != nil || again.Id != run.Id {
+		t.Fatalf("second trigger: %v %v", again, err)
+	}
+
+	// not due yet: nothing goes out
+	drain(t, bm)
+	if app.TestMailer.TotalSend() != 0 {
+		t.Fatal("sent during the hold")
+	}
+	now = now.Add(11 * time.Minute)
+	drain(t, bm)
+	run, _ = bm.campaign(run.Id)
+	if run.GetString("status") != StatusDone || run.GetInt("sent") != len(users) {
+		t.Fatalf("run %s sent %d", run.GetString("status"), run.GetInt("sent"))
+	}
+	msg := app.TestMailer.LastMessage()
+	if msg.Subject != "Ann is speaking!" || !strings.Contains(msg.HTML, "Hooks at https://x.test/t/1. Cheers") {
+		t.Fatalf("message: %s %s", msg.Subject, msg.HTML)
+	}
+	if tpl, _ = bm.campaign(tpl.Id); tpl.GetString("status") != StatusTemplate || tpl.GetInt("sent") != 0 {
+		t.Fatal("the template itself changed")
+	}
+
+	// inside a transaction, with the transaction's app
+	err = app.RunInTransaction(func(tx core.App) error {
+		_, err := bm.Trigger("speaker-added", TriggerInput{Key: "talk2", App: tx})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if findRun(app, tpl.Id, "talk2") == nil {
+		t.Fatal("no run from the transaction")
+	}
+
+	if _, err := bm.Trigger("missing", TriggerInput{}); err == nil {
+		t.Fatal("triggered a missing template")
+	}
+	if _, err := parseHold("soon"); err == nil {
+		t.Fatal("bad hold accepted")
+	}
+
+	// from JS
+	vm := jsVM(t, func(rt js.Runtime) { BindJS(app, rt) })
+	v, err := vm.RunString(`
+		const a = $bulkmail.trigger("speaker-added", {key: "talk3", vars: {name: "Bo"}, hold: "1h"});
+		const b = $bulkmail.trigger("speaker-added", {key: "talk3"});
+		[a.id === b.id, a.getString("status")].join(",")
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.String() != "true,scheduled" {
+		t.Fatalf("js: %s", v.String())
+	}
+}
+
+// An app created before topics and templates gets the new collections, fields and the template status.
+func TestSchemaUpgradeAddsTemplateStatus(t *testing.T) {
+	app, _ := newApp(t, Config{})
+	col, _ := app.FindCollectionByNameOrId(CampaignsId)
+	sel := col.Fields.GetByName("status").(*core.SelectField)
+	sel.Values = sel.Values[:len(sel.Values)-1] // as an older version made it
+	if err := app.SaveNoValidate(col); err != nil {
+		t.Fatal(err)
+	}
+	if err := EnsureSchema(app); err != nil {
+		t.Fatal(err)
+	}
+	col, _ = app.FindCollectionByNameOrId(CampaignsId)
+	if vals := col.Fields.GetByName("status").(*core.SelectField).Values; vals[len(vals)-1] != StatusTemplate {
+		t.Fatalf("values: %v", vals)
+	}
+}

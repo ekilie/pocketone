@@ -3,10 +3,11 @@
 /** mail.suppression/v1: the types pb_hooks sees. */
 declare namespace contracts.mail.suppression.v1 {
   /**
-   * Address is one email address.
+   * Address is one email address; with Topic, the operation is about that topic only.
    */
   interface Address {
     email: string;
+    topic: string;
   }
 
   /**
@@ -26,6 +27,10 @@ declare namespace contracts.mail.suppression.v1 {
      * the campaign that caused it, if any
      */
     campaign: string;
+    /**
+     * unsubscribe from this topic only (Reason must be Unsubscribed)
+     */
+    topic: string;
   }
 
   /**
@@ -89,3 +94,22 @@ declare function onMailSuppressionUnsubscribePage(handler: (e: contracts.CallEve
  * @group PocketOne
  */
 declare function onMailSuppressionUnsubscribe(handler: (e: contracts.CallEvent<contracts.mail.suppression.v1.ExtkitRawIn>) => void): void;
+/**
+ * ManagePage is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed.
+ * Opening it changes nothing.
+ *
+ * Runs on every manage_page call to mail.suppression/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+ * refuse.
+ *
+ * @group PocketOne
+ */
+declare function onMailSuppressionManagePage(handler: (e: contracts.CallEvent<contracts.mail.suppression.v1.Link>) => void): void;
+/**
+ * Manage saves the preferences page's form: the topics kept, or unsubscribe from everything.
+ *
+ * Runs on every manage call to mail.suppression/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+ * refuse.
+ *
+ * @group PocketOne
+ */
+declare function onMailSuppressionManage(handler: (e: contracts.CallEvent<contracts.mail.suppression.v1.ExtkitRawIn>) => void): void;

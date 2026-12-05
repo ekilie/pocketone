@@ -27,6 +27,14 @@ func (otherList) Unsubscribe(context.Context, extkit.Auth, extkit.RawIn) (extkit
 	return extkit.RawOut{}, nil
 }
 
+func (otherList) ManagePage(context.Context, extkit.Auth, suppressionv1.Link) (extkit.RawOut, error) {
+	return extkit.RawOut{}, nil
+}
+
+func (otherList) Manage(context.Context, extkit.Auth, extkit.RawIn) (extkit.RawOut, error) {
+	return extkit.RawOut{}, nil
+}
+
 // When another extension provides mail.suppression/v1, bulk mail asks it, not its own table.
 func TestAnotherSuppressionListDecides(t *testing.T) {
 	app, bm := newApp(t, Config{})
@@ -40,7 +48,7 @@ func TestAnotherSuppressionListDecides(t *testing.T) {
 	if p, ok := suppressionv1.Contract.Provider(app); !ok || p == Name {
 		t.Fatalf("provider: %q %v", p, ok)
 	}
-	n, sup, _, err := bm.CountAudience(Audience{Collection: "users", Filter: "verified = true", EmailField: "email"}, 0, false)
+	n, sup, _, err := bm.CountAudience(Audience{Collection: "users", Filter: "verified = true", EmailField: "email"}, 0, false, "")
 	if err != nil || sup != 1 || n != len(users)-1 {
 		t.Fatalf("count %d, suppressed %d (%v); want %d and 1", n, sup, err, len(users)-1)
 	}

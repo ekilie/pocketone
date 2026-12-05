@@ -137,6 +137,21 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 			return impl.Test(ctx, a, in)
 		},
 	},
+	extkit.Op[Campaigns]{
+		Name:   "trigger",
+		Desc:   "Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first run and sends nothing.",
+		Method: "POST",
+		Path:   "trigger",
+		In:     reflect.TypeOf(TriggerInput{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in TriggerInput
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Trigger(ctx, a, in)
+		},
+	},
 )
 
 // guardCampaigns is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
@@ -243,6 +258,20 @@ func OnTest(owner any, fn func(e *extkit.CallEvent, in *TestInput) error) {
 	})
 }
 
+func (d *guardCampaigns) Trigger(ctx context.Context, a extkit.Auth, in TriggerInput) (Campaign, error) {
+	return extkit.Run(d.g, a, "trigger", &in, func(in *TriggerInput) (Campaign, error) {
+		return d.inner.Trigger(ctx, a, *in)
+	})
+}
+
+// OnTrigger binds fn to trigger calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// to continue; return an error to refuse. in is the call's input; changes reach the provider.
+func OnTrigger(owner any, fn func(e *extkit.CallEvent, in *TriggerInput) error) {
+	W.On(owner, "trigger").BindFunc(func(e *extkit.CallEvent) error {
+		return fn(e, e.Input.(*TriggerInput))
+	})
+}
+
 // Client is bulkmail/v1 over HTTP, for the CLI and other apps. It implements Campaigns; the token it was made with is
 // the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
@@ -287,4 +316,9 @@ func (c *Client) Preview(ctx context.Context, _ extkit.Auth, in PreviewInput) (P
 func (c *Client) Test(ctx context.Context, _ extkit.Auth, in TestInput) (Sent, error) {
 	var out Sent
 	return out, c.c.Call(ctx, "POST", "test", in, &out)
+}
+
+func (c *Client) Trigger(ctx context.Context, _ extkit.Auth, in TriggerInput) (Campaign, error) {
+	var out Campaign
+	return out, c.c.Call(ctx, "POST", "trigger", in, &out)
 }

@@ -258,12 +258,14 @@ func (bm *BulkMail) eachSQLRecipient(sql string, fn func(Recipient) error) error
 
 // CountAudience returns how many distinct, valid, non-suppressed addresses the audience matches today, plus up to
 // sampleSize of them. A transactional campaign still mails unsubscribed addresses (see [BulkMail.suppressedCheck]).
-func (bm *BulkMail) CountAudience(a Audience, sampleSize int, transactional bool) (count int, suppressed int, sample []string, err error) {
+// With a topic, addresses unsubscribed from it count as suppressed too.
+func (bm *BulkMail) CountAudience(a Audience, sampleSize int, transactional bool, topic string) (count int, suppressed int, sample []string, err error) {
 	seen := map[string]bool{}
-	isSuppressed, err := bm.suppressedCheck(transactional)
+	skip, err := bm.skipCheck(transactional, topic)
 	if err != nil {
 		return 0, 0, nil, err
 	}
+	isSuppressed := func(e string) bool { return skip(e) != "" }
 	err = bm.EachRecipient(a, func(r Recipient) error {
 		e := NormalizeEmail(r.Email)
 		if e == "" || seen[e] {
@@ -303,6 +305,33 @@ func (bm *BulkMail) suppressedCheck(transactional bool) (func(email string) bool
 	return func(email string) bool {
 		reason, ok := set[email]
 		return suppresses(ok, reason, transactional)
+	}, nil
+}
+
+// reasonTopicUnsubscribed is the ledger reason for an address unsubscribed from the campaign's topic.
+const reasonTopicUnsubscribed = "unsubscribed from this topic"
+
+// skipCheck returns why an address isn't mailed ("" when it is): suppressed (see [BulkMail.suppressedCheck]), or
+// unsubscribed from the campaign's topic. A transactional campaign has no topic.
+func (bm *BulkMail) skipCheck(transactional bool, topic string) (func(email string) string, error) {
+	suppressed, err := bm.suppressedCheck(transactional)
+	if err != nil {
+		return nil, err
+	}
+	var unsub map[string]bool
+	if topic != "" && !transactional {
+		if unsub, err = bm.unsubscribedSet(topic); err != nil {
+			return nil, err
+		}
+	}
+	return func(email string) string {
+		switch {
+		case suppressed(email):
+			return "suppressed"
+		case unsub[email]:
+			return reasonTopicUnsubscribed
+		}
+		return ""
 	}, nil
 }
 

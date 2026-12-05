@@ -4,6 +4,11 @@
     const C = "_bulkmail_campaigns";
     const S = "_bulkmail_sends";
     const X = "_bulkmail_suppressions";
+    const T = "_bulkmail_topics";
+    const U = "_bulkmail_unsubscribes";
+    // the Topic dropdown's two choices that aren't topics
+    const TRANSACTIONAL = "__transactional";
+    const NEW_TOPIC = "__new";
 
     const statusClass = {
         draft: "",
@@ -12,6 +17,7 @@
         paused: "warning",
         done: "success",
         canceled: "danger",
+        template: "info",
     };
 
     app.store.headerLinks.splice(Math.max(app.store.headerLinks.length - 1, 0), 0, {
@@ -38,6 +44,7 @@
     function sidebar() {
         const links = [
             ["#/bulkmail", "ri-mail-send-line", "Campaigns"],
+            ["#/bulkmail/topics", "ri-price-tag-3-line", "Topics"],
             ["#/bulkmail/suppressions", "ri-mail-forbid-line", "Suppressions"],
         ];
         return app.components.pageSidebar(
@@ -105,6 +112,11 @@
         return t.span({ className: `label ${statusClass[c.status] || ""}` }, c.status || "draft");
     }
 
+    function topicLabel(c) {
+        if (c.transactional) return t.span({ className: "txt-hint" }, "Transactional");
+        return c.expand?.topic ? c.expand.topic.name : t.span({ className: "txt-hint" }, "N/A");
+    }
+
     function progress(c) {
         const total = (c.queued || 0) + (c.sent || 0) + (c.skipped || 0) + (c.failed || 0);
         const pct = total ? Math.round(((c.sent + c.skipped + c.failed) / total) * 100) : 0;
@@ -121,7 +133,7 @@
         async function load() {
             data.loading = true;
             try {
-                data.items = await app.pb.collection(C).getFullList({ sort: "-created" });
+                data.items = await app.pb.collection(C).getFullList({ sort: "-created", expand: "topic" });
             } catch (err) {
                 fail(err);
             }
@@ -157,7 +169,7 @@
             t.div({ className: "page-table-wrapper m-t-sm" },
                 t.table({ className: "responsive-table" },
                     t.thead({ className: "sticky" }, t.tr(null,
-                        t.th(null, "Name"), t.th(null, "Status"), t.th(null, "Progress"), t.th(null, "Updated"))),
+                        t.th(null, "Name"), t.th(null, "Topic"), t.th(null, "Status"), t.th(null, "Progress"), t.th(null, "Updated"))),
                     t.tbody(null, () => {
                         if (!data.items.length) {
                             return data.loading
@@ -169,6 +181,7 @@
                             return t.tr({ tabIndex: 0, className: "handle", onclick: open,
                                 onkeypress: (e) => { if (e.key == "Enter" || e.key == " ") { e.preventDefault(); open(); } } },
                                 t.td({ className: "txt-bold" }, c.name),
+                                t.td(null, topicLabel(c)),
                                 t.td(null, statusLabel(c)),
                                 t.td(null, progress(c)),
                                 t.td(null, date(c.updated)),
@@ -209,11 +222,54 @@
             ledger: [],
             ledgerFilter: "",
             collections: [],
+            topics: [],
+            addingTopic: false, // "+ New topic" picked: show the name box
+            newTopic: "", // the name being typed
+            runs: [], // a template's runs
         });
         let unsubscribe;
 
         function editable() {
-            return data.c && ["draft", "paused", "done", "scheduled"].includes(data.c.status);
+            return data.c && ["draft", "paused", "done", "scheduled", "template"].includes(data.c.status);
+        }
+
+        async function loadTopics() {
+            data.topics = await app.pb.collection(T).getFullList({ sort: "sort,created" });
+        }
+        async function loadRuns() {
+            if (data.c?.status !== "template") return;
+            try {
+                data.runs = (await app.pb.collection(C).getList(1, 20, {
+                    filter: app.pb.filter("template_of = {:id}", { id }), sort: "-created",
+                })).items;
+            } catch (err) {
+                fail(err);
+            }
+        }
+        function topicValue() {
+            return data.c.transactional ? TRANSACTIONAL : (data.c.topic || "");
+        }
+        function pickTopic(v) {
+            data.count = null;
+            if (v === NEW_TOPIC) {
+                data.newTopic = "";
+                data.addingTopic = true;
+                return;
+            }
+            data.addingTopic = false;
+            data.c.transactional = v === TRANSACTIONAL;
+            data.c.topic = v === TRANSACTIONAL ? "" : v;
+        }
+        async function createTopic() {
+            const name = (data.newTopic || "").trim();
+            if (!name) return;
+            try {
+                const tp = await app.pb.collection(T).create({ name });
+                await loadTopics();
+                pickTopic(tp.id);
+            } catch (err) {
+                fail(err);
+            }
         }
 
         function init(c) {
@@ -227,7 +283,9 @@
 
         async function load() {
             try {
-                init(await app.pb.collection(C).getOne(id));
+                init(await app.pb.collection(C).getOne(id, { expand: "template_of" }));
+                await loadTopics();
+                loadRuns();
                 // collections and views: a view can shape exactly the audience and template data a campaign needs
                 data.collections = (await app.pb.collections.getFullList({ sort: "name" }))
                     .filter((c) => !c.name.startsWith("_"));
@@ -326,6 +384,7 @@
             let vars;
             try {
                 vars = varsValue();
+                if (!data.c.transactional && !data.c.topic) throw new Error("Choose a topic, or Transactional.");
             } catch (err) {
                 app.toasts.error(err.message);
                 return false;
@@ -342,9 +401,9 @@
                     test_to: data.c.test_to, rate_per_sec: data.c.rate_per_sec || 0,
                     scheduled_at: data.c.scheduled_at || "",
                     repeat_days: data.c.repeat_days || 0, repeat_until: data.c.repeat_days ? data.c.repeat_until || "" : "",
-                    transactional: !!data.c.transactional,
+                    transactional: !!data.c.transactional, topic: data.c.transactional ? "" : data.c.topic || "",
                     audience: a, vars,
-                }));
+                }, { expand: "template_of" }));
                 return true;
             } catch (err) {
                 fail(err);
@@ -365,7 +424,7 @@
 
         const doSave = () => run("save", async () => { if (await save()) app.toasts.success("Saved."); });
         const doCount = () => run("count", async () => {
-            data.count = await api("count", { audience: audience(), transactional: !!data.c.transactional });
+            data.count = await api("count", { audience: audience(), transactional: !!data.c.transactional, topic: data.c.transactional ? "" : data.c.topic || "" });
         });
         const doPreview = () => run("preview", async () => {
             if (await save()) data.preview = await api("preview", { campaign: id });
@@ -375,6 +434,12 @@
                 await api("test", { campaign: id });
                 app.toasts.success("Test sent to " + (data.c.test_to || "the test address") + ".");
             }
+        });
+        // a template never sends itself: code fires copies of it ($bulkmail.trigger)
+        const setTemplate = (on) => () => run("template", async () => {
+            if (!(await save())) return;
+            init(await app.pb.collection(C).update(id, { status: on ? "template" : "draft" }, { expand: "template_of" }));
+            loadRuns();
         });
         const action = (name, confirmText) => () => {
             const go = () => run(name, async () => {
@@ -408,6 +473,13 @@
             layout({
                 crumbs: [t.a({ href: "#/bulkmail" }, "Mail"), () => app.store.title],
                 primary: [
+                    () => !data.c ? null : (data.c.status === "draft" && !data.c.template_of
+                                ? t.button({ type: "button", className: "btn outline", onclick: setTemplate(true), title: "Code fires a template with $bulkmail.trigger; it never sends itself." },
+                                    t.i({ className: "ri-flashlight-line" }), t.span({ className: "txt" }, "Make template"))
+                                : null),
+                    () => !data.c ? null : (data.c.status === "template"
+                                ? t.button({ type: "button", className: "btn outline", onclick: setTemplate(false) }, t.span({ className: "txt" }, "Back to draft"))
+                                : null),
                     () => !data.c ? null : (["draft", "done"].includes(data.c.status)
                                 ? t.button({ type: "button", className: "btn success", onclick: action("start", data.c.status === "done"
                                     ? "Send to new matches? Addresses already in the ledger aren't mailed again."
@@ -442,18 +514,59 @@
                             () => data.c.repeat_next
                                 ? t.a({ className: "txt-hint", href: "#/bulkmail/campaigns/" + data.c.repeat_next }, "· Next run")
                                 : null,
+                            () => data.c.template_of
+                                ? t.a({ className: "txt-hint", href: "#/bulkmail/campaigns/" + data.c.template_of },
+                                    "· Triggered from " + (data.c.expand?.template_of?.name || "a template") + (data.c.trigger_key ? ` (key ${data.c.trigger_key})` : ""))
+                                : null,
+                        ),
+
+                        // a template: how to fire it, and its runs
+                        () => data.c.status !== "template" ? null : t.div({ className: "col-lg-12" },
+                            t.div({ className: "alert info" },
+                                t.p({}, "A template never sends itself. Fire it from a hook in pb_hooks; each trigger sends a copy, once per key:"),
+                                t.pre({ className: "txt-mono m-t-xs" },
+                                    `$bulkmail.trigger(${JSON.stringify(data.c.name)}, {\n  key: record.id,        // once per key\n  vars: { name: "..." },  // {{name}} in the subject and body\n  hold: "10m",           // time to cancel a mistake\n})`),
+                            ),
+                            t.p({ className: "txt-hint m-t-sm" }, () => data.runs.length ? `Runs (latest ${data.runs.length}):` : "No runs yet."),
+                            () => data.runs.map((r) => t.div({},
+                                t.a({ href: "#/bulkmail/campaigns/" + r.id }, r.name), " ", statusLabel(r), " ", progress(r))),
                         ),
 
                         // content
                         t.div({ className: "col-lg-6" }, field("Name", text("name", { required: true }))),
                         t.div({ className: "col-lg-6" }, field("Subject", text("subject"), "Placeholders: {{record.field}}, {{campaign.name}}, vars.")),
+                        t.div({ className: "col-lg-6" }, field("Topic",
+                            app.components.select({
+                                required: true,
+                                disabled: () => !editable(),
+                                options: () => [
+                                    { value: TRANSACTIONAL, label: "Transactional (account notice)" },
+                                    ...data.topics.map((tp) => ({ value: tp.id, label: tp.name })),
+                                    { value: NEW_TOPIC, label: "+ New topic" },
+                                ],
+                                value: () => data.addingTopic ? NEW_TOPIC : topicValue(),
+                                onchange: (sel) => pickTopic(sel?.[0]?.value || ""),
+                            }),
+                            () => data.c.transactional
+                                ? "Only for notices about someone's account or subscription, such as a billing change; offers and announcements need a topic. Sends with no unsubscribe footer or List-Unsubscribe headers, and to unsubscribed addresses too; bounced, complained and manually suppressed addresses are still skipped."
+                                : "Readers can unsubscribe from this topic alone; the footer also links to all their topics.",
+                        )),
+                        () => !data.addingTopic ? t.div({ className: "col-lg-6" }) : t.div({ className: "col-lg-6" }, field("New topic",
+                            t.div({ className: "flex gap-sm" },
+                                t.input({ type: "text", placeholder: "New sponsors", value: "", autofocus: true, // starts empty: reading data.newTopic here would redraw the box on every key
+                                    oninput: (e) => (data.newTopic = e.target.value),
+                                    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); createTopic(); } } }),
+                                t.button({ type: "button", className: "btn sm", onclick: createTopic }, "Create"),
+                                t.button({ type: "button", className: "btn sm transparent", onclick: () => (data.addingTopic = false) }, "Cancel"),
+                            ),
+                        )),
                         t.div({ className: "col-lg-12" }, field("Body",
                             app.components.tinymce({
                                 value: () => c.html || "",
                                 disabled: () => !editable(),
                                 onchange: (v) => (data.c.html = v),
                             }),
-                            "{{record.name}} per recipient, {{if record.field}}…{{else}}…{{end}} blocks, {{unsubscribe_url}}. An unsubscribe footer is always added.",
+                            "{{record.name}} per recipient, {{if record.field}}…{{else}}…{{end}} blocks, {{topic}}, {{unsubscribe_url}}, {{manage_url}}. An unsubscribe footer is added unless it's transactional.",
                         )),
 
                         // audience
@@ -565,11 +678,6 @@
                                 onchange: (e) => (data.c.repeat_until = e.target.value ? e.target.value.replace("T", " ") + ":00.000Z" : ""),
                             }), "Empty repeats until you cancel the next run."))
                             : t.div({ className: "col-lg-4" }),
-                        t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
-                            t.input({ type: "checkbox", disabled: () => !editable(), checked: () => !!data.c.transactional,
-                                onchange: (e) => { data.c.transactional = e.target.checked; data.count = null; } }),
-                            t.span({}, "Transactional (account notice)")),
-                            t.div({ className: "field-help" }, "Only for notices about someone's account or subscription, such as a billing change. No offers or announcements: those are marketing and need an unsubscribe link. Sends with no unsubscribe footer or List-Unsubscribe headers, and to unsubscribed addresses too; bounced, complained and manually suppressed addresses are still skipped.")),
                         t.div({ className: "col-lg-4" }, field("Test address", text("test_to", { placeholder: "you@example.com" }))),
                         t.div({ className: "col-lg-4" }, field("Max per second", t.input({
                             type: "number", min: 0, step: "any", disabled: () => !editable(),
@@ -619,6 +727,115 @@
                         )),
                     );
                 },
+            ),
+        );
+    });
+
+    // ---------------------------------------------------------------------------------------------------------
+    // topics: what campaigns are about. Readers unsubscribe per topic; this order is the one their preferences page
+    // shows.
+
+    app.routes.superuserOnly("#/bulkmail/topics", () => {
+        app.store.title = "Topics";
+        const data = store({ loading: true, items: [], used: {}, unsubscribed: {}, busy: false });
+
+        async function load() {
+            data.loading = true;
+            try {
+                const [items, campaigns, unsubs] = await Promise.all([
+                    app.pb.collection(T).getFullList({ sort: "sort,created" }),
+                    app.pb.collection(C).getFullList({ fields: "topic", filter: "topic != ''" }),
+                    app.pb.collection(U).getFullList({ fields: "topic" }),
+                ]);
+                const tally = (rows) => rows.reduce((m, r) => ((m[r.topic] = (m[r.topic] || 0) + 1), m), {});
+                data.used = tally(campaigns);
+                data.unsubscribed = tally(unsubs);
+                data.items = items;
+            } catch (err) {
+                fail(err);
+            }
+            data.loading = false;
+        }
+        async function busy(fn) {
+            if (data.busy) return;
+            data.busy = true;
+            try {
+                await fn();
+            } catch (err) {
+                fail(err);
+            }
+            data.busy = false;
+        }
+        const create = () => busy(async () => {
+            await app.pb.collection(T).create({ name: "New topic" });
+            await load();
+        });
+        const update = (tp, patch) => busy(async () => {
+            Object.assign(tp, await app.pb.collection(T).update(tp.id, patch));
+        });
+        // moving a topic renumbers the list, so the order stays exact
+        const move = (i, by) => busy(async () => {
+            const items = [...data.items];
+            const j = i + by;
+            if (j < 0 || j >= items.length) return;
+            [items[i], items[j]] = [items[j], items[i]];
+            for (let k = 0; k < items.length; k++) {
+                if (items[k].sort !== k + 1) {
+                    items[k] = await app.pb.collection(T).update(items[k].id, { sort: k + 1 });
+                }
+            }
+            data.items = items;
+        });
+        const remove = (tp) => app.modals.confirm(`Delete the topic "${tp.name}"? Its unsubscribes go with it.`, () => busy(async () => {
+            await app.pb.collection(T).delete(tp.id);
+            await load();
+        }));
+
+        load();
+
+        const newButton = (cls) => t.button({ type: "button", className: cls, onclick: create },
+            t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New topic"));
+
+        return layout({
+            crumbs: ["Mail", "Topics"],
+            secondary: [app.components.refreshButton({ onclick: load })],
+            primary: [newButton("btn")],
+            wide: true,
+            total: () => data.items.length,
+        },
+            t.p({ className: "txt-hint m-b-sm" }, "Each campaign that isn't transactional has a topic. Its unsubscribe link removes the reader from that topic only; the footer's Manage link shows them every topic, in this order. Renaming a topic keeps its campaigns and unsubscribes."),
+            t.div({ className: "page-table-wrapper", inert: () => data.busy },
+                t.table({ className: "responsive-table" },
+                    t.thead({ className: "sticky" }, t.tr(null,
+                        t.th({ style: "width:80px" }, "Order"), t.th(null, "Name"), t.th(null, "Description"),
+                        t.th(null, "Campaigns"), t.th(null, "Unsubscribed"), t.th({ style: "width:60px" }, ""))),
+                    t.tbody(null, () => {
+                        if (!data.items.length) {
+                            return data.loading
+                                ? t.tr(null, t.td({ colSpan: 99, style: "height:59px" }, t.span({ className: "skeleton-loader" })))
+                                : emptyRow("No topics yet.", newButton("btn secondary expanded-lg m-t-10"));
+                        }
+                        return data.items.map((tp, i) => t.tr(null,
+                            t.td(null, t.div({ className: "flex gap-0" },
+                                t.button({ type: "button", className: "btn sm circle transparent", title: "Move up", disabled: i === 0, onclick: () => move(i, -1) },
+                                    t.i({ className: "ri-arrow-up-line", ariaHidden: true })),
+                                t.button({ type: "button", className: "btn sm circle transparent", title: "Move down", disabled: i === data.items.length - 1, onclick: () => move(i, 1) },
+                                    t.i({ className: "ri-arrow-down-line", ariaHidden: true })),
+                            )),
+                            t.td(null, t.div({ className: "field" }, t.input({ type: "text", value: tp.name, required: true,
+                                onchange: (e) => e.target.value.trim() && update(tp, { name: e.target.value }) }))),
+                            t.td(null, t.div({ className: "field" }, t.input({ type: "text", value: tp.description || "", placeholder: "Shown on the preferences page",
+                                onchange: (e) => update(tp, { description: e.target.value }) }))),
+                            t.td(null, String(data.used[tp.id] || 0)),
+                            t.td(null, String(data.unsubscribed[tp.id] || 0)),
+                            t.td(null, t.button({
+                                type: "button", className: "btn sm circle transparent danger",
+                                title: data.used[tp.id] ? "Campaigns use this topic" : "Delete",
+                                disabled: !!data.used[tp.id], onclick: () => remove(tp),
+                            }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }))),
+                        ));
+                    }),
+                ),
             ),
         );
     });

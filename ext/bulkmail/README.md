@@ -73,13 +73,14 @@ never shown again after saving.
 
 ## Use
 
-The dashboard gets a **Mail** link in its menu, with two pages: **Campaigns** and **Suppressions**. Only superusers see
-them.
+The dashboard gets a **Mail** link in its menu, with three pages: **Campaigns**, **Topics** and **Suppressions**. Only
+superusers see them.
 
 ### Write a campaign
 
 1. Open **Mail** and click **New campaign**. It starts as a draft for verified users of `users`.
-2. Fill in **Name**, **Subject** and **Body**.
+2. Fill in **Name**, **Subject** and **Body**, and pick its **Topic** (see [Topics](#topics)): one of yours,
+   **+ New topic** to add one on the spot, or **Transactional (account notice)** (see [Transactional](#transactional)).
 3. Under **Audience**, choose who gets it:
    - **Filter**: a **Collection** (or a view), an optional **Filter** in the same syntax as API rules, and the
      **Email field** that holds the address (an email or text field, or a view's computed column).
@@ -100,7 +101,8 @@ uses. The [example](example/demo.go) creates one called `newsletter_audience`.
 In the subject and body:
 
 - `{{record.field}}`: a field or column of the recipient's row, for example `{{record.name}}`.
-- `{{email}}`, `{{campaign.name}}` and `{{unsubscribe_url}}`.
+- `{{email}}`, `{{campaign.name}}`, `{{topic}}` (the topic's name), `{{unsubscribe_url}}` (that topic only) and
+  `{{manage_url}}` (every topic).
 - Campaign vars, added under **Vars** with **New var**: a name, a type (Text, Number, SQL or JSON) and its value. A
   var `promo` is `{{promo}}`. An SQL var is a read-only `SELECT` run once when sending starts; its first row's `value`
   column is the var, for example `SELECT COUNT(*) AS value FROM users`. The query runs as written: other vars aren't
@@ -141,12 +143,67 @@ over the API) sends again every that many days:
   SQL that leaves out whoever already acted).
 - Cancel or delete the scheduled run to end the series. Editing the scheduled run changes it and every run after.
 
+### Topics
+
+Every campaign that isn't transactional has a topic (`topic`), such as "New speakers" or "Announcements". Readers
+unsubscribe per topic:
+
+- The footer names the topic and has two links: **Unsubscribe from <topic>** (also the `List-Unsubscribe` header),
+  which removes the reader from that topic only, and **Manage email preferences**, a page listing every topic with a
+  checkbox each, **Save**, and **Unsubscribe from everything**. Messages also carry `List-Id: "<topic>" <slug.host>`.
+- Before queueing and before each send, an address unsubscribed from the campaign's topic is skipped (ledger reason
+  `unsubscribed from this topic`). **Count recipients** counts it as suppressed.
+- Everyone gets every topic until they unsubscribe from it.
+
+**Mail → Topics** lists them (`_bulkmail_topics`: `name`, `description`, `sort`): rename one, describe it (the
+description shows on the preferences page), move it up or down (the preferences page's order), or delete one no
+campaign uses. Campaigns and unsubscribes point at a topic's id, so renaming it changes nothing else. To ship topics
+with an app, create them in a migration with fixed ids; after that they're edited here.
+
+Unsubscribes from a topic are rows in `_bulkmail_unsubscribes` (`email`, `topic`, `source`, `campaign`). An
+`unsubscribed` suppression means every topic. A campaign without a topic (made over the API without one) works as
+before: its link unsubscribes from everything.
+
+### Templates and triggers
+
+A **template** is a campaign that never sends itself; code fires a copy of it when something happens. Write it like
+any campaign (topic, subject, body, audience), then click **Make template** (status `template`). Then fire it from a
+hook:
+
+```js
+// pb_hooks/speaker-added.pb.js
+const fire = (e) => {
+  const talk = e.record
+  if (talk.getString("status") === "accepted") {
+    $bulkmail.trigger("speaker-added", {
+      key: talk.id,                       // once per talk: approving it again sends nothing
+      vars: { name: talk.getString("speaker"), title: talk.getString("title") },
+      hold: "10m",                        // time to cancel a mistake under Mail → Campaigns
+    })
+  }
+  e.next()
+}
+onRecordAfterCreateSuccess(fire, "talks")
+onRecordAfterUpdateSuccess(fire, "talks")
+```
+
+- Each trigger copies the template into a new campaign (a run): its vars merged with `vars`, status `scheduled`,
+  `hold` from now ("10m", "2h"; default now). Runs send once; the template's Repeat doesn't carry over.
+- `key` makes it once-only: a template sends once per key (`template_of` and `trigger_key` are unique together), and a
+  second trigger returns the first run. Without a key, every trigger sends.
+- The template's page shows how to fire it and its latest runs; a run links back to its template.
+- Edit the template's wording in the dashboard any time; the wiring stays in `pb_hooks`.
+
+From Go, `bulkmail.For(app).Trigger(name, bulkmail.TriggerInput{Key, Vars, Hold, App})` (set `App` to a transaction's
+app to trigger inside it). Over HTTP and MCP it's the `trigger` operation of
+[bulkmail/v1](../contracts/bulkmail/v1/README.md).
+
 ### Transactional
 
-Tick **Transactional (account notice)** (`transactional`) for a notice about someone's account or subscription, such
+Pick **Transactional (account notice)** as the topic (`transactional`) for a notice about someone's account or subscription, such
 as a billing change, that they should get even if they unsubscribed from your other mail. A transactional campaign:
 
-- has no unsubscribe footer and no `List-Unsubscribe` headers, and `{{unsubscribe_url}}` is empty;
+- has no topic, no unsubscribe footer and no `List-Unsubscribe` headers, and `{{unsubscribe_url}}` is empty;
 - still goes to unsubscribed addresses;
 - still skips bounced, complained and manually suppressed addresses (mailing those hurts your sending reputation);
 - passes the setting on to its next runs when it repeats.
@@ -164,8 +221,9 @@ row to edit or delete it, or **Export CSV** to download the list.
 
 Every message that isn't [transactional](#transactional) has a signed unsubscribe link and the `List-Unsubscribe` and
 `List-Unsubscribe-Post: One-Click`
-headers that Gmail and Yahoo require for bulk senders. Opening the link shows a confirm button, so link scanners
-can't unsubscribe anyone. The one-click request from a mail provider unsubscribes directly.
+headers that Gmail and Yahoo require for bulk senders. The link unsubscribes from the campaign's [topic](#topics)
+only. Opening it shows a confirm button, so link scanners can't unsubscribe anyone. The one-click request from a mail
+provider unsubscribes directly. The preferences page (`{{manage_url}}`) changes nothing until **Save**.
 
 ### Try it locally
 
@@ -202,11 +260,14 @@ instances:
 ### Go API
 
 `bulkmail.For(app)` returns the app's service: `Start`, `StartLimit`, `Pause`, `Resume`, `Cancel`, `Preview`, `Test`,
-`CountAudience`, `Suppress`, `Unsuppress`, `IsSuppressed`, `Unsubscribe`, `UnsubscribeURL`, `Limits`, and the hooks:
+`CountAudience`, `Suppress`, `Unsuppress`, `IsSuppressed`, `Unsubscribe`, `UnsubscribeURL`, `ManageURL`, `Topics`,
+`CreateTopic`, `UnsubscribeFromTopic`, `ResubscribeToTopic`, `IsUnsubscribedFrom`, `UnsubscribedTopics`,
+`SetPreferences`, `Trigger`, `Limits`, and the hooks:
 
 - `OnSend` fires before every campaign message (not test sends). Change the message, or return an error to fail that
   recipient.
-- `OnUnsubscribe` fires when someone unsubscribes through a link or the one-click header.
+- `OnUnsubscribe` fires when someone unsubscribes through a link, the one-click header or the preferences page. For an
+  unsubscribe from one topic, `e.Topic` holds its id and `e.Suppression` is nil.
 - `OnFeedback` fires for each bounce or complaint a provider reports.
 
 `Config.Mailer` swaps the mail client, for example for a platform relay. `Config.PublicURL` sets the base of
@@ -222,7 +283,8 @@ $bulkmail.pause(id); $bulkmail.resume(id); $bulkmail.cancel(id)
 $bulkmail.test(id, [to]); $bulkmail.preview(id, [email])
 $bulkmail.count({collection, filter, email_field} | {sql})   // {count, suppressed, sample}
 $bulkmail.suppress(email, [reason]); $bulkmail.unsuppress(email); $bulkmail.isSuppressed(email)
-$bulkmail.unsubscribe(email, [campaignId]); $bulkmail.unsubscribeURL(email, [campaignId])
+$bulkmail.unsubscribe(email, [campaignId]); $bulkmail.unsubscribeURL(email, [campaignId]); $bulkmail.manageURL(email)
+$bulkmail.trigger(template, {key, vars, hold})   // fire a template; returns the run's campaign record
 $bulkmail.limits()               // {rate, daily, sentToday}
 ```
 

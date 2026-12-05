@@ -47,6 +47,8 @@ func (bm *BulkMail) StartLimit(id string, limit int) (*core.Record, error) {
 	switch c.GetString("status") {
 	case StatusSending:
 		return c, nil
+	case StatusTemplate:
+		return nil, errors.New("a template doesn't send itself: fire it with a trigger (or copy it into a campaign)")
 	case StatusCanceled:
 		return nil, errors.New("this campaign was canceled; duplicate it to send again")
 	}
@@ -270,7 +272,7 @@ func (bm *BulkMail) queue(c *core.Record, limit int) error {
 	if err != nil {
 		return err
 	}
-	suppressed, err := bm.suppressedCheck(c.GetBool("transactional"))
+	skip, err := bm.skipCheck(c.GetBool("transactional"), campaignTopic(c))
 	if err != nil {
 		return err
 	}
@@ -319,9 +321,9 @@ func (bm *BulkMail) queue(c *core.Record, limit int) error {
 		rec.Set("email", e)
 		rec.Set("record_ref", r.RecordRef)
 		rec.Set("status", SendQueued)
-		if suppressed(e) {
+		if why := skip(e); why != "" {
 			rec.Set("status", SendSkipped)
-			rec.Set("reason", "suppressed")
+			rec.Set("reason", why)
 		} else {
 			queued++
 		}
@@ -450,9 +452,14 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 	}
 
 	transactional := c.GetBool("transactional")
-	unsub := ""
+	unsub, manage, topicName := "", "", ""
+	var topic *core.Record
 	if !transactional {
 		unsub = bm.UnsubscribeURL(r.Email, c.Id)
+		manage = bm.ManageURL(r.Email)
+		if topic = bm.topicFor(c); topic != nil {
+			topicName = topic.GetString("name")
+		}
 	}
 	data := map[string]any{}
 	for k, v := range vars {
@@ -465,6 +472,8 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 	data["record"] = record
 	data["email"] = r.Email
 	data["unsubscribe_url"] = unsub
+	data["manage_url"] = manage
+	data["topic"] = topicName
 	data["campaign"] = map[string]any{"id": c.Id, "name": c.GetString("name")}
 
 	subject, err := renderTemplate(c.GetString("subject"), data, false)
@@ -484,10 +493,15 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 	}
 	headers := map[string]string{campaignHeader: c.Id}
 	if !transactional {
+		f := footer{unsubscribe: unsub, manage: manage, postal: s.PostalAddress, topic: topicName,
+			app: bm.app.Settings().Meta.AppName}
 		if strings.TrimSpace(htmlBody) != "" {
-			htmlBody += footerHTML(unsub, s.PostalAddress)
+			htmlBody += f.html()
 		}
-		text += footerText(unsub, s.PostalAddress)
+		text += f.text()
+		if topic != nil {
+			headers["List-Id"] = bm.listID(topic)
+		}
 		listUnsub := "<" + unsub + ">"
 		if s.UnsubscribeMailto != "" {
 			listUnsub += ", <mailto:" + s.UnsubscribeMailto + "?subject=unsubscribe>"
@@ -714,6 +728,19 @@ func (bm *BulkMail) sendOne(c *core.Record, send *core.Record) {
 		send.Set("reason", "suppressed")
 		bm.saveSend(c, send)
 		return
+	}
+	// and so does an unsubscribe from the campaign's topic
+	if topic := campaignTopic(c); topic != "" {
+		out, err := bm.IsUnsubscribedFrom(email, topic)
+		if err != nil {
+			bm.app.Logger().Warn("bulkmail: topic check failed; skipping the address", "email", email, "error", err)
+		}
+		if out || err != nil {
+			send.Set("status", SendSkipped)
+			send.Set("reason", reasonTopicUnsubscribed)
+			bm.saveSend(c, send)
+			return
+		}
 	}
 
 	skip := func(reason string) {

@@ -20,7 +20,8 @@ import (
 //	$bulkmail.count({collection, filter, email_field} | {sql}) -> {count, suppressed, sample}
 //	$bulkmail.suppress(email, [reason]), .unsuppress(email), .isSuppressed(email)
 //	$bulkmail.unsubscribe(email, [campaignId])                 -> suppresses and fires OnUnsubscribe
-//	$bulkmail.unsubscribeURL(email, [campaignId])
+//	$bulkmail.unsubscribeURL(email, [campaignId]), .manageURL(email)
+//	$bulkmail.trigger(template, {key, vars, hold})           -> the run's campaign record
 //	$bulkmail.limits()                                         -> {rate, daily, sentToday}
 //
 // To react to bulk mail activity from JS, use the regular record hooks on its collections, for example
@@ -89,7 +90,7 @@ func BindJS(app core.App, rt js.Runtime) {
 			if err != nil {
 				return nil, err
 			}
-			n, sup, sample, err := bm.CountAudience(a, 5, false) // as a marketing campaign counts
+			n, sup, sample, err := bm.CountAudience(a, 5, false, "") // as a marketing campaign counts
 			if err != nil {
 				return nil, err
 			}
@@ -132,6 +133,30 @@ func BindJS(app core.App, rt js.Runtime) {
 				return "", err
 			}
 			return bm.UnsubscribeURL(email, campaignID), nil
+		},
+		"manageURL": func(email string) (string, error) {
+			bm, err := get()
+			if err != nil {
+				return "", err
+			}
+			return bm.ManageURL(email), nil
+		},
+		"trigger": func(template string, opts map[string]any) (*core.Record, error) {
+			bm, err := get()
+			if err != nil {
+				return nil, err
+			}
+			in := TriggerInput{}
+			if k, ok := opts["key"]; ok && k != nil {
+				in.Key = toString(k)
+			}
+			if v, ok := opts["vars"].(map[string]any); ok {
+				in.Vars = v
+			}
+			if in.Hold, err = parseHold(opts["hold"]); err != nil {
+				return nil, err
+			}
+			return bm.Trigger(template, in)
 		},
 		"limits": func() (map[string]any, error) {
 			bm, err := get()

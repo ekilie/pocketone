@@ -28,7 +28,8 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
 1. Open **Mail** in the dashboard menu and click **New campaign**. It starts as a draft for the verified users of
    `users`.
 2. Fill in **Name**, **Subject** and **Body**. Use `{{record.name}}` (any field of the user's record), `{{email}}` and
-   `{{campaign.name}}` to fill in each message.
+   `{{campaign.name}}` to fill in each message. Pick a **Topic**, or **+ New topic** to add one (see
+   [Topics](#topics)).
 3. Under **Audience**, pick who gets it. With **Filter**, choose the **Collection**, an optional **Filter** in the same
    syntax as API rules (such as `verified = true`), and the **Email field**. Click **Count recipients** to see how
    many match, how many are suppressed, and a few sample addresses.
@@ -58,6 +59,42 @@ To mail the same campaign every week (a reminder, a digest), set **Repeat** to *
 and settings, a week after this run's scheduled time. Each run looks up its audience again when it starts, so whoever
 matches then gets it, including people the last run already mailed, and people who stopped matching (say, they did what
 the reminder asked) don't. **Next run** on the campaign page opens it. To stop the series, cancel the scheduled run.
+
+## Topics
+
+Every campaign has a topic, such as "New speakers" or "Announcements", so people can stop one kind of email and keep
+the rest. Its footer says which topic it is and has two links: **Unsubscribe from New speakers**, which stops that topic
+only, and **Manage email preferences**, a page where they tick the topics they want or unsubscribe from everything.
+
+**Mail → Topics** lists your topics. Rename or describe one (the description shows on the preferences page), move it up
+or down to set the order people see, or delete one no campaign uses.
+
+An account notice, such as a billing change, isn't about a topic: pick **Transactional (account notice)** instead. It
+has no unsubscribe link and still reaches people who unsubscribed, so keep it to the notice itself.
+
+## Send one when something happens
+
+To mail everyone when, say, a speaker is added, write the email once as a template and fire it from a hook:
+
+1. Write the campaign (topic, subject, body, audience) and click **Make template**. Use vars for what changes each
+   time, such as `{{name}}`.
+2. Fire it from `pb_hooks`:
+
+```js
+onRecordAfterUpdateSuccess((e) => {
+  if (e.record.getString("status") === "accepted") {
+    $bulkmail.trigger("speaker-added", {
+      key: e.record.id,                         // once per speaker
+      vars: { name: e.record.getString("name") },
+      hold: "10m",                              // time to cancel a mistake
+    })
+  }
+  e.next()
+}, "speakers")
+```
+
+Each trigger sends a copy of the template ten minutes later. The `key` makes it once-only: triggering it again for the
+same speaker sends nothing. The template's page lists its runs, and you can change its wording there any time.
 
 ## From your terminal
 
@@ -91,15 +128,16 @@ $bulkmail.suppress("someone@example.com")
 ## From an agent
 
 An agent connected to your app over [MCP](/docs/reference/mcp) has a tool for each step: `bulkmail_count`,
-`bulkmail_preview`, `bulkmail_test`, `bulkmail_start`, `bulkmail_pause`, `bulkmail_resume` and `bulkmail_cancel`.
+`bulkmail_preview`, `bulkmail_test`, `bulkmail_start`, `bulkmail_pause`, `bulkmail_resume`, `bulkmail_cancel` and
+`bulkmail_trigger`.
 Count and preview need a token with the `bulkmail:read` scope, the rest the `bulkmail` scope. Only superusers can run
 campaigns.
 
 ## Unsubscribes, bounces and complaints
 
-- **Unsubscribe:** every message ends with a footer holding your postal address and an unsubscribe link. It also
-  carries the one-click unsubscribe headers that Gmail and Yahoo require from bulk senders. Opening the link shows a
-  confirm button, so link scanners can't unsubscribe anyone.
+- **Unsubscribe:** every message ends with a footer holding your postal address, an unsubscribe link for its topic and
+  a link to the preferences page. It also carries the one-click unsubscribe headers that Gmail and Yahoo require from
+  bulk senders. Opening the link shows a confirm button, so link scanners can't unsubscribe anyone.
 - **Suppressions:** **Mail → Suppressions** lists the addresses that never get campaign mail, whatever the audience
   says. Unsubscribes are added automatically. Click **Add address** to add one by hand, or **Export CSV** to download
   the list.

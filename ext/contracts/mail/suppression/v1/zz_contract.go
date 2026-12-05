@@ -104,6 +104,35 @@ var W = extkit.NewWire(Contract, "mail_suppression", func(inner List, g *extkit.
 			return impl.Unsubscribe(ctx, a, in)
 		},
 	},
+	extkit.Op[List]{
+		Name:   "manage_page",
+		Desc:   "Is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed. Opening it changes nothing.",
+		Method: "GET",
+		Path:   "manage",
+		Access: "anyone",
+		In:     reflect.TypeOf(Link{}),
+		Out:    extkit.OutRaw,
+		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in Link
+			if err := extkit.DecodeQuery(req.Query, &in); err != nil {
+				return nil, err
+			}
+			return impl.ManagePage(ctx, a, in)
+		},
+	},
+	extkit.Op[List]{
+		Name:   "manage",
+		Desc:   "Saves the preferences page's form: the topics kept, or unsubscribe from everything.",
+		Method: "POST",
+		Path:   "manage",
+		Access: "anyone",
+		RawIn:  true,
+		Out:    extkit.OutRaw,
+		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			in := extkit.RawIn{Query: req.Query, Body: req.Body, ContentType: req.ContentType, Header: req.Header}
+			return impl.Manage(ctx, a, in)
+		},
+	},
 )
 
 // guardList is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
@@ -182,6 +211,34 @@ func OnUnsubscribe(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) err
 	})
 }
 
+func (d *guardList) ManagePage(ctx context.Context, a extkit.Auth, in Link) (extkit.RawOut, error) {
+	return extkit.Run(d.g, a, "manage_page", &in, func(in *Link) (extkit.RawOut, error) {
+		return d.inner.ManagePage(ctx, a, *in)
+	})
+}
+
+// OnManagePage binds fn to manage_page calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// to continue; return an error to refuse. in is the call's input; changes reach the provider.
+func OnManagePage(owner any, fn func(e *extkit.CallEvent, in *Link) error) {
+	W.On(owner, "manage_page").BindFunc(func(e *extkit.CallEvent) error {
+		return fn(e, e.Input.(*Link))
+	})
+}
+
+func (d *guardList) Manage(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error) {
+	return extkit.Run(d.g, a, "manage", &in, func(in *extkit.RawIn) (extkit.RawOut, error) {
+		return d.inner.Manage(ctx, a, *in)
+	})
+}
+
+// OnManage binds fn to manage calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// to continue; return an error to refuse. in is the call's input; changes reach the provider.
+func OnManage(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error) {
+	W.On(owner, "manage").BindFunc(func(e *extkit.CallEvent) error {
+		return fn(e, e.Input.(*extkit.RawIn))
+	})
+}
+
 // Client is mail.suppression/v1 over HTTP, for the CLI and other apps. It implements List; the token it was made with is
 // the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
@@ -214,4 +271,12 @@ func (c *Client) UnsubscribePage(ctx context.Context, _ extkit.Auth, in Link) (e
 
 func (c *Client) Unsubscribe(ctx context.Context, _ extkit.Auth, in extkit.RawIn) (extkit.RawOut, error) {
 	return c.c.CallRawOut(ctx, "POST", "unsubscribe", in)
+}
+
+func (c *Client) ManagePage(ctx context.Context, _ extkit.Auth, in Link) (extkit.RawOut, error) {
+	return c.c.CallRawOut(ctx, "GET", "manage", in)
+}
+
+func (c *Client) Manage(ctx context.Context, _ extkit.Auth, in extkit.RawIn) (extkit.RawOut, error) {
+	return c.c.CallRawOut(ctx, "POST", "manage", in)
 }

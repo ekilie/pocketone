@@ -201,21 +201,44 @@ func ConvertLegacyTemplate(src string) string {
 	return legacyVarRe.ReplaceAllString(src, "{{$1}}")
 }
 
-// footerHTML and footerText are appended to every campaign message (CAN-SPAM and the Gmail/Yahoo bulk sender rules).
-func footerHTML(unsubscribeURL, postal string) string {
+// footer is appended to every campaign message that isn't transactional (CAN-SPAM and the Gmail/Yahoo bulk sender
+// rules). With a topic it names it and links both ways out: that topic only, or the full list.
+type footer struct {
+	unsubscribe, manage, postal, topic, app string
+}
+
+func (f footer) html() string {
 	var b strings.Builder
 	b.WriteString(`<hr style="border:0;border-top:1px solid #ddd;margin:24px 0 12px"><p style="font-size:12px;color:#777">`)
-	b.WriteString(`Don't want these emails? <a href="` + html.EscapeString(unsubscribeURL) + `">Unsubscribe</a>.`)
-	if postal = strings.TrimSpace(postal); postal != "" {
+	if f.topic != "" {
+		b.WriteString(`You get &ldquo;` + html.EscapeString(f.topic) + `&rdquo; emails`)
+		if f.app != "" {
+			b.WriteString(` from ` + html.EscapeString(f.app))
+		}
+		b.WriteString(`.<br><a href="` + html.EscapeString(f.unsubscribe) + `">Unsubscribe from ` + html.EscapeString(f.topic) + `</a>`)
+		b.WriteString(` &middot; <a href="` + html.EscapeString(f.manage) + `">Manage email preferences</a>`)
+	} else {
+		b.WriteString(`Don't want these emails? <a href="` + html.EscapeString(f.unsubscribe) + `">Unsubscribe</a>.`)
+	}
+	if postal := strings.TrimSpace(f.postal); postal != "" {
 		b.WriteString("<br>" + strings.ReplaceAll(html.EscapeString(postal), "\n", "<br>"))
 	}
 	b.WriteString("</p>")
 	return b.String()
 }
 
-func footerText(unsubscribeURL, postal string) string {
-	s := "\n\n--\nUnsubscribe: " + unsubscribeURL
-	if postal = strings.TrimSpace(postal); postal != "" {
+func (f footer) text() string {
+	s := "\n\n--\n"
+	if f.topic != "" {
+		s += `You get "` + f.topic + `" emails`
+		if f.app != "" {
+			s += " from " + f.app
+		}
+		s += ".\nUnsubscribe from " + f.topic + ": " + f.unsubscribe + "\nManage email preferences: " + f.manage
+	} else {
+		s += "Unsubscribe: " + f.unsubscribe
+	}
+	if postal := strings.TrimSpace(f.postal); postal != "" {
 		s += "\n" + postal
 	}
 	return s

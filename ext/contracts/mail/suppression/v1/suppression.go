@@ -1,5 +1,6 @@
 // Package suppressionv1 is the mail.suppression/v1 contract: addresses an app must not send bulk mail to
-// (unsubscribed, bounced, complained), and the unsubscribe link every bulk message carries. Anything that sends to
+// (unsubscribed, bounced, complained), the topics each address unsubscribed from, and the unsubscribe and preferences
+// links every bulk message carries. Anything that sends to
 // many people checks it; whatever provides it keeps the list.
 //
 // A wire contract at /api/_c/mail.suppression/v1. The unsubscribe operations are public: the link in a message is
@@ -46,6 +47,17 @@ type List interface {
 	//
 	//op: POST unsubscribe access=anyone
 	Unsubscribe(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
+
+	// ManagePage is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed.
+	// Opening it changes nothing.
+	//
+	//op: GET manage access=anyone
+	ManagePage(ctx context.Context, a extkit.Auth, in Link) (extkit.RawOut, error)
+
+	// Manage saves the preferences page's form: the topics kept, or unsubscribe from everything.
+	//
+	//op: POST manage access=anyone
+	Manage(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
 }
 
 // Reasons an address is suppressed.
@@ -61,9 +73,10 @@ type Link struct {
 	T string `json:"t"`
 }
 
-// Address is one email address.
+// Address is one email address; with Topic, the operation is about that topic only.
 type Address struct {
 	Email string `json:"email"`
+	Topic string `json:"topic,omitempty"`
 }
 
 // SuppressInput suppresses an address.
@@ -72,6 +85,7 @@ type SuppressInput struct {
 	Reason   string `json:"reason"`             // Unsubscribed, Bounced, Complained or Manual
 	Source   string `json:"source,omitempty"`   // where it came from: link, one-click, ses, webhook, ...
 	Campaign string `json:"campaign,omitempty"` // the campaign that caused it, if any
+	Topic    string `json:"topic,omitempty"`    // unsubscribe from this topic only (Reason must be Unsubscribed)
 }
 
 // Status is an address's place on the list.
@@ -80,4 +94,5 @@ type Status struct {
 	Suppressed bool       `json:"suppressed"`
 	Reason     string     `json:"reason,omitempty"`
 	Since      *time.Time `json:"since,omitempty"`
+	Topics     []string   `json:"topics,omitempty"` // the topics the address unsubscribed from (Check with a topic: suppressed for it)
 }

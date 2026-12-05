@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -21,7 +22,10 @@ import (
 // Bulk mail has no routes of its own: its API is the bulkmail/v1 and mail.suppression/v1 contracts, and its settings
 // are a settings/v1 section. Bounces and complaints reach it as mail.feedback/v1 events, from whichever extension
 // receives the mail provider's reports (ext/ses for Amazon SES).
-const unsubscribePath = "/api/_c/mail.suppression/v1/unsubscribe"
+const (
+	unsubscribePath = "/api/_c/mail.suppression/v1/unsubscribe"
+	managePath      = "/api/_c/mail.suppression/v1/manage"
+)
 
 // provide registers bulk mail's contract providers and its settings section on app.
 func (bm *BulkMail) provide(app core.App) {
@@ -63,7 +67,7 @@ func (c campaigns) Count(_ context.Context, _ extkit.Auth, in bulkmailv1.CountIn
 	if err != nil {
 		return bulkmailv1.CountResult{}, bad(err)
 	}
-	n, sup, sample, err := c.bm.CountAudience(a, 5, in.Transactional)
+	n, sup, sample, err := c.bm.CountAudience(a, 5, in.Transactional, in.Topic)
 	if err != nil {
 		return bulkmailv1.CountResult{}, bad(err)
 	}
@@ -101,6 +105,14 @@ func (c campaigns) Preview(_ context.Context, _ extkit.Auth, in bulkmailv1.Previ
 	return p, nil
 }
 
+func (c campaigns) Trigger(_ context.Context, _ extkit.Auth, in bulkmailv1.TriggerInput) (bulkmailv1.Campaign, error) {
+	hold, err := parseHold(in.Hold)
+	if err != nil {
+		return bulkmailv1.Campaign{}, bad(err)
+	}
+	return campaignOut(c.bm.Trigger(in.Template, TriggerInput{Key: in.Key, Vars: in.Vars, Hold: hold}))
+}
+
 func (c campaigns) Test(_ context.Context, _ extkit.Auth, in bulkmailv1.TestInput) (bulkmailv1.Sent, error) {
 	if err := c.bm.Test(in.Campaign, in.To); err != nil {
 		return bulkmailv1.Sent{}, bad(err)
@@ -112,22 +124,32 @@ func (c campaigns) Test(_ context.Context, _ extkit.Auth, in bulkmailv1.TestInpu
 
 type suppressions struct{ bm *BulkMail }
 
-func (s suppressions) status(email string) (suppressionv1.Status, error) {
+func (s suppressions) status(email, topic string) (suppressionv1.Status, error) {
 	st := suppressionv1.Status{Email: NormalizeEmail(email)}
 	if st.Email == "" {
 		return st, bad(errors.New("invalid email"))
 	}
-	rec, err := s.bm.app.FindFirstRecordByData(SuppressionsId, "email", st.Email)
+	topics, err := s.bm.UnsubscribedTopics(st.Email)
 	if err != nil {
+		return st, err
+	}
+	if len(topics) > 0 {
+		st.Topics = topics
+	}
+	rec, err := s.bm.app.FindFirstRecordByData(SuppressionsId, "email", st.Email)
+	if err == nil {
+		since := rec.GetDateTime("created").Time()
+		st.Suppressed, st.Reason, st.Since = true, rec.GetString("reason"), &since
 		return st, nil
 	}
-	since := rec.GetDateTime("created").Time()
-	st.Suppressed, st.Reason, st.Since = true, rec.GetString("reason"), &since
+	if topic != "" && slices.Contains(topics, topic) {
+		st.Suppressed, st.Reason = true, ReasonUnsubscribed
+	}
 	return st, nil
 }
 
 func (s suppressions) Check(_ context.Context, _ extkit.Auth, in suppressionv1.Address) (suppressionv1.Status, error) {
-	return s.status(in.Email)
+	return s.status(in.Email, in.Topic)
 }
 
 func (s suppressions) Suppress(_ context.Context, _ extkit.Auth, in suppressionv1.SuppressInput) (suppressionv1.Status, error) {
@@ -139,63 +161,207 @@ func (s suppressions) Suppress(_ context.Context, _ extkit.Auth, in suppressionv
 	if source == "" {
 		source = "api"
 	}
+	if in.Topic != "" {
+		if reason != ReasonUnsubscribed {
+			return suppressionv1.Status{}, bad(errors.New("only an unsubscribe can be for one topic"))
+		}
+		if err := s.bm.addTopicUnsubscribe(s.bm.app, NormalizeEmail(in.Email), in.Topic, source, in.Campaign); err != nil {
+			return suppressionv1.Status{}, bad(err)
+		}
+		return s.status(in.Email, in.Topic)
+	}
 	if _, err := s.bm.Suppress(in.Email, reason, source, in.Campaign); err != nil {
 		return suppressionv1.Status{}, bad(err)
 	}
-	return s.status(in.Email)
+	return s.status(in.Email, "")
 }
 
 func (s suppressions) Unsuppress(_ context.Context, _ extkit.Auth, in suppressionv1.Address) (suppressionv1.Status, error) {
+	if in.Topic != "" {
+		if err := s.bm.ResubscribeToTopic(in.Email, in.Topic); err != nil {
+			return suppressionv1.Status{}, err
+		}
+		return s.status(in.Email, in.Topic)
+	}
 	if err := s.bm.Unsuppress(in.Email); err != nil {
 		return suppressionv1.Status{}, err
 	}
-	return s.status(in.Email)
+	return s.status(in.Email, "")
 }
 
 func htmlOut(status int, title, body string) extkit.RawOut {
 	return extkit.RawOut{Body: io.NopCloser(strings.NewReader(page(title, body))), ContentType: "text/html; charset=utf-8", Status: status}
 }
 
-func (s suppressions) UnsubscribePage(_ context.Context, _ extkit.Auth, in suppressionv1.Link) (extkit.RawOut, error) {
-	email, _, err := s.bm.ParseUnsubscribeToken(in.T)
-	if err != nil {
-		return htmlOut(http.StatusBadRequest, "Invalid link", "<p>This unsubscribe link isn't valid.</p>"), nil
-	}
-	if sup, _ := s.bm.IsSuppressed(email); sup {
-		return htmlOut(http.StatusOK, "Unsubscribed", "<p>"+html.EscapeString(email)+" won't receive these emails anymore.</p>"), nil
-	}
-	// a GET never unsubscribes: link scanners open every URL in a message
-	return htmlOut(http.StatusOK, "Unsubscribe",
-		`<p>Stop sending these emails to <b>`+html.EscapeString(email)+`</b>?</p>`+
-			`<form method="post"><input type="hidden" name="t" value="`+html.EscapeString(in.T)+`">`+
-			`<button type="submit">Unsubscribe</button></form>`), nil
+func invalidLink() extkit.RawOut {
+	return htmlOut(http.StatusBadRequest, "Invalid link", "<p>This link isn't valid.</p>")
 }
 
-// Unsubscribe serves both the confirm form and RFC 8058 one-click POSTs from mail providers.
-func (s suppressions) Unsubscribe(_ context.Context, _ extkit.Auth, in extkit.RawIn) (extkit.RawOut, error) {
-	token := in.Query.Get("t")
-	oneClick := false
-	if in.Body != nil && strings.HasPrefix(in.ContentType, "application/x-www-form-urlencoded") {
-		raw, _ := io.ReadAll(io.LimitReader(in.Body, 1<<14))
-		if form, err := url.ParseQuery(string(raw)); err == nil {
-			if t := form.Get("t"); t != "" {
-				token = t
-			}
-			oneClick = form.Get("List-Unsubscribe") == "One-Click"
+// manageLink is the "Manage email preferences" link under a page, for the address the token was signed for.
+func (s suppressions) manageLink(email string) string {
+	return `<p><a href="` + html.EscapeString(s.bm.ManageURL(email)) + `">Manage email preferences</a></p>`
+}
+
+func (s suppressions) appName() string {
+	if n := strings.TrimSpace(s.bm.app.Settings().Meta.AppName); n != "" {
+		return n
+	}
+	return "our"
+}
+
+// unsubscribedPage is what an unsubscribe shows once done: from the topic, or (no topic) from everything.
+func (s suppressions) unsubscribedPage(email string, topic *core.Record) extkit.RawOut {
+	if topic != nil {
+		return htmlOut(http.StatusOK, "Unsubscribed",
+			"<p>Done. <b>"+html.EscapeString(email)+"</b> won't get &ldquo;"+html.EscapeString(topic.GetString("name"))+
+				"&rdquo; emails anymore. You'll still get other "+html.EscapeString(s.appName())+" emails.</p>"+s.manageLink(email))
+	}
+	return htmlOut(http.StatusOK, "Unsubscribed", "<p>"+html.EscapeString(email)+" won't receive these emails anymore.</p>")
+}
+
+func (s suppressions) UnsubscribePage(_ context.Context, _ extkit.Auth, in suppressionv1.Link) (extkit.RawOut, error) {
+	email, campaignId, err := s.bm.ParseUnsubscribeToken(in.T)
+	if err != nil {
+		return invalidLink(), nil
+	}
+	topic := s.bm.topicOf(campaignId)
+	if sup, _ := s.bm.IsSuppressed(email); sup {
+		return s.unsubscribedPage(email, nil), nil
+	}
+	if topic != nil {
+		if out, _ := s.bm.IsUnsubscribedFrom(email, topic.Id); out {
+			return s.unsubscribedPage(email, topic), nil
 		}
+	}
+	question := `<p>Stop sending these emails to <b>` + html.EscapeString(email) + `</b>?</p>`
+	if topic != nil {
+		question = `<p>Unsubscribe <b>` + html.EscapeString(email) + `</b> from &ldquo;` +
+			html.EscapeString(topic.GetString("name")) + `&rdquo;?</p>`
+	}
+	// a GET never unsubscribes: link scanners open every URL in a message
+	return htmlOut(http.StatusOK, "Unsubscribe", question+
+		`<form method="post"><input type="hidden" name="t" value="`+html.EscapeString(in.T)+`">`+
+		`<button type="submit">Unsubscribe</button></form>`+s.manageLink(email)), nil
+}
+
+// readForm reads a urlencoded POST body (a page's form, or a one-click POST).
+func readForm(in extkit.RawIn) url.Values {
+	if in.Body == nil || !strings.HasPrefix(in.ContentType, "application/x-www-form-urlencoded") {
+		return url.Values{}
+	}
+	raw, _ := io.ReadAll(io.LimitReader(in.Body, 1<<14))
+	form, err := url.ParseQuery(string(raw))
+	if err != nil {
+		return url.Values{}
+	}
+	return form
+}
+
+// Unsubscribe serves both the confirm form and RFC 8058 one-click POSTs from mail providers. A link from a campaign
+// with a topic unsubscribes from that topic only; any other link (no campaign, a transactional or topicless one)
+// from everything.
+func (s suppressions) Unsubscribe(_ context.Context, _ extkit.Auth, in extkit.RawIn) (extkit.RawOut, error) {
+	form := readForm(in)
+	token := in.Query.Get("t")
+	if t := form.Get("t"); t != "" {
+		token = t
 	}
 	email, campaignId, err := s.bm.ParseUnsubscribeToken(token)
 	if err != nil {
-		return htmlOut(http.StatusBadRequest, "Invalid link", "<p>This unsubscribe link isn't valid.</p>"), nil
+		return invalidLink(), nil
 	}
 	source := "link"
-	if oneClick {
+	if form.Get("List-Unsubscribe") == "One-Click" {
 		source = "one-click"
+	}
+	if topic := s.bm.topicOf(campaignId); topic != nil {
+		if err := s.bm.UnsubscribeFromTopic(email, topic.Id, campaignId, source); err != nil {
+			return extkit.RawOut{}, err
+		}
+		return s.unsubscribedPage(email, topic), nil
 	}
 	if err := s.bm.Unsubscribe(email, campaignId, source); err != nil {
 		return extkit.RawOut{}, err
 	}
-	return htmlOut(http.StatusOK, "Unsubscribed", "<p>"+html.EscapeString(email)+" won't receive these emails anymore.</p>"), nil
+	return s.unsubscribedPage(email, nil), nil
+}
+
+// ManagePage lists every topic for the address, ticked unless it unsubscribed from it.
+func (s suppressions) ManagePage(_ context.Context, _ extkit.Auth, in suppressionv1.Link) (extkit.RawOut, error) {
+	email, _, err := s.bm.ParseUnsubscribeToken(in.T)
+	if err != nil {
+		return invalidLink(), nil
+	}
+	return s.managePage(email, in.T, "")
+}
+
+func (s suppressions) managePage(email, token, notice string) (extkit.RawOut, error) {
+	topics, err := s.bm.Topics()
+	if err != nil {
+		return extkit.RawOut{}, err
+	}
+	out, err := s.bm.UnsubscribedTopics(email)
+	if err != nil {
+		return extkit.RawOut{}, err
+	}
+	reason, err := s.bm.suppressionReason(email)
+	if err != nil {
+		return extkit.RawOut{}, err
+	}
+	var b strings.Builder
+	if notice != "" {
+		b.WriteString(`<p class="notice">` + notice + `</p>`)
+	}
+	switch reason {
+	case "":
+	case ReasonUnsubscribed:
+		b.WriteString(`<p>You're unsubscribed from everything. Tick what you'd like to get again and save.</p>`)
+	default:
+		b.WriteString(`<p>Email to this address is stopped (` + html.EscapeString(reason) + `). Contact us to get it again.</p>`)
+	}
+	b.WriteString(`<form method="post"><input type="hidden" name="t" value="` + html.EscapeString(token) + `">`)
+	for _, t := range topics {
+		checked := ""
+		if reason == "" && !slices.Contains(out, t.Id) {
+			checked = " checked"
+		}
+		b.WriteString(`<label class="topic"><input type="checkbox" name="topic" value="` + html.EscapeString(t.Id) + `"` + checked + `> <span><b>` +
+			html.EscapeString(t.GetString("name")) + `</b>`)
+		if d := strings.TrimSpace(t.GetString("description")); d != "" {
+			b.WriteString(`<br><small>` + html.EscapeString(d) + `</small>`)
+		}
+		b.WriteString(`</span></label>`)
+	}
+	if len(topics) > 0 {
+		b.WriteString(`<p><button type="submit" name="action" value="save">Save</button> `)
+	} else {
+		b.WriteString(`<p>`)
+	}
+	b.WriteString(`<button type="submit" name="action" value="all" class="secondary">Unsubscribe from everything</button></p></form>`)
+	return htmlOut(http.StatusOK, "Email preferences for "+email, b.String()), nil
+}
+
+// Manage saves the preferences form.
+func (s suppressions) Manage(_ context.Context, _ extkit.Auth, in extkit.RawIn) (extkit.RawOut, error) {
+	form := readForm(in)
+	token := in.Query.Get("t")
+	if t := form.Get("t"); t != "" {
+		token = t
+	}
+	email, _, err := s.bm.ParseUnsubscribeToken(token)
+	if err != nil {
+		return invalidLink(), nil
+	}
+	if form.Get("action") == "all" {
+		if err := s.bm.Unsubscribe(email, "", "manage"); err != nil {
+			return extkit.RawOut{}, err
+		}
+		return s.managePage(email, token, "Done: you're unsubscribed from everything.")
+	}
+	if err := s.bm.SetPreferences(email, form["topic"], "manage"); err != nil {
+		return extkit.RawOut{}, err
+	}
+	return s.managePage(email, token, "Saved.")
 }
 
 // --- settings/v1 -----------------------------------------------------------------------------------------------
@@ -258,6 +424,8 @@ func (s settingsSection) Save(ctx context.Context, values json.RawMessage) (json
 func page(title, body string) string {
 	return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
 		`<title>` + html.EscapeString(title) + `</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1rem;color:#222}` +
-		`button{font:inherit;padding:.5rem 1.25rem;border:0;border-radius:6px;background:#222;color:#fff;cursor:pointer}</style></head><body>` +
+		`button{font:inherit;padding:.5rem 1.25rem;border:0;border-radius:6px;background:#222;color:#fff;cursor:pointer}` +
+		`button.secondary{background:#eee;color:#222}label.topic{display:flex;gap:.6rem;align-items:flex-start;margin:.6rem 0}` +
+		`label.topic input{margin-top:.35rem}small{color:#666}.notice{padding:.5rem .75rem;background:#eef7ee;border-radius:6px}</style></head><body>` +
 		`<h1>` + html.EscapeString(title) + `</h1>` + body + `</body></html>`
 }

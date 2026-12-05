@@ -3,6 +3,7 @@ package bulkmail
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/dbutils"
@@ -16,10 +17,14 @@ const (
 	CampaignsCollection    = "_bulkmail_campaigns"
 	SendsCollection        = "_bulkmail_sends"
 	SuppressionsCollection = "_bulkmail_suppressions"
+	TopicsCollection       = "_bulkmail_topics"
+	UnsubscribesCollection = "_bulkmail_unsubscribes"
 
 	CampaignsId    = "pbc_bulkmail_campaigns"
 	SendsId        = "pbc_bulkmail_sends"
 	SuppressionsId = "pbc_bulkmail_suppressions"
+	TopicsId       = "pbc_bulkmail_topics"
+	UnsubscribesId = "pbc_bulkmail_unsubscribes"
 )
 
 // Campaign statuses.
@@ -30,6 +35,8 @@ const (
 	StatusPaused    = "paused"
 	StatusDone      = "done"
 	StatusCanceled  = "canceled"
+	// StatusTemplate is a campaign that never sends itself: code fires copies of it with [BulkMail.Trigger].
+	StatusTemplate = "template"
 )
 
 // Send statuses.
@@ -50,7 +57,9 @@ const (
 
 // Collections returns the bulk mail collections as this version of the extension defines them.
 func Collections() []*core.Collection {
-	return []*core.Collection{campaignsCollection(), sendsCollection(), suppressionsCollection()}
+	// topics first: campaigns and unsubscribes point at them
+	return []*core.Collection{topicsCollection(), campaignsCollection(), sendsCollection(), suppressionsCollection(),
+		unsubscribesCollection()}
 }
 
 func systemCollection(name, id string) *core.Collection {
@@ -82,7 +91,7 @@ func campaignsCollection() *core.Collection {
 		&core.JSONField{Id: "bmc_vars", Name: "vars", MaxSize: 1 << 16,
 			Help: `{"name":"value"} or {"name":{"sql":"SELECT ... AS value"}}`},
 		&core.SelectField{Id: "bmc_status", Name: "status", MaxSelect: 1,
-			Values: []string{StatusDraft, StatusScheduled, StatusSending, StatusPaused, StatusDone, StatusCanceled}},
+			Values: []string{StatusDraft, StatusScheduled, StatusSending, StatusPaused, StatusDone, StatusCanceled, StatusTemplate}},
 		&core.TextField{Id: "bmc_status_reason", Name: "status_reason", Max: 1000},
 		&core.DateField{Id: "bmc_scheduled_at", Name: "scheduled_at"},
 		&core.NumberField{Id: "bmc_rate_per_sec", Name: "rate_per_sec", Min: types.Pointer(0.0)},
@@ -99,9 +108,16 @@ func campaignsCollection() *core.Collection {
 		&core.TextField{Id: "bmc_repeat_next", Name: "repeat_next", Max: 100, Help: "The id of the next run, once scheduled."},
 		&core.BoolField{Id: "bmc_transactional", Name: "transactional",
 			Help: "An account notice (a change to someone's account or subscription), not marketing: no unsubscribe footer or List-Unsubscribe headers, and unsubscribed addresses still get it. Bounced, complained and manually suppressed addresses are still skipped."},
+		&core.RelationField{Id: "bmc_topic", Name: "topic", CollectionId: TopicsId, MaxSelect: 1,
+			Help: "What the campaign is about. Its unsubscribe link removes the reader from this topic only. Empty on a transactional campaign."},
+		&core.TextField{Id: "bmc_template_of", Name: "template_of", Max: 100, Help: "The template this run was triggered from."},
+		&core.TextField{Id: "bmc_trigger_key", Name: "trigger_key", Max: 300,
+			Help: "The key it was triggered with: a template sends once per key."},
 	)
 	c.Fields.Add(timestamps("bmc")...)
 	c.AddIndex("idx_bulkmail_campaigns_status", false, "status", "")
+	// a template sends once per key: a second trigger with the same key finds the first run
+	c.AddIndex("idx_bulkmail_campaigns_trigger", true, "template_of, trigger_key", "trigger_key != ''")
 	return c
 }
 
@@ -141,6 +157,33 @@ func suppressionsCollection() *core.Collection {
 	)
 	c.Fields.Add(timestamps("bmx")...)
 	c.AddIndex("idx_bulkmail_suppressions_email", true, "email", "")
+	return c
+}
+
+func topicsCollection() *core.Collection {
+	c := systemCollection(TopicsCollection, TopicsId)
+	c.Fields.Add(
+		&core.TextField{Id: "bmt_name", Name: "name", Required: true, Max: 200},
+		&core.TextField{Id: "bmt_description", Name: "description", Max: 1000},
+		&core.NumberField{Id: "bmt_sort", Name: "sort", OnlyInt: true},
+	)
+	c.Fields.Add(timestamps("bmt")...)
+	c.AddIndex("idx_bulkmail_topics_sort", false, "sort", "")
+	return c
+}
+
+func unsubscribesCollection() *core.Collection {
+	c := systemCollection(UnsubscribesCollection, UnsubscribesId)
+	c.Fields.Add(
+		&core.TextField{Id: "bmu_email", Name: "email", Required: true, Max: 320},
+		&core.RelationField{Id: "bmu_topic", Name: "topic", CollectionId: TopicsId, MaxSelect: 1, Required: true,
+			CascadeDelete: true},
+		&core.TextField{Id: "bmu_source", Name: "source", Max: 200},
+		&core.TextField{Id: "bmu_campaign", Name: "campaign", Max: 100},
+	)
+	c.Fields.Add(timestamps("bmu")...)
+	c.AddIndex("idx_bulkmail_unsubscribes_email_topic", true, "email, topic", "")
+	c.AddIndex("idx_bulkmail_unsubscribes_topic", false, "topic", "")
 	return c
 }
 
@@ -190,6 +233,17 @@ func checkCollection(have, want *core.Collection) (bool, error) {
 		if hf.Type() != wf.Type() || hf.GetName() != wf.GetName() {
 			errs = append(errs, fmt.Errorf("field %s is %s %q, expected %s %q",
 				wf.GetId(), hf.Type(), hf.GetName(), wf.Type(), wf.GetName()))
+		}
+		// a select a newer version gave more values (campaign status: template) gets them
+		if hs, ok := hf.(*core.SelectField); ok {
+			if ws, ok := wf.(*core.SelectField); ok {
+				for _, v := range ws.Values {
+					if !slices.Contains(hs.Values, v) {
+						hs.Values = append(hs.Values, v)
+						added = true
+					}
+				}
+			}
 		}
 	}
 	if len(errs) > 0 {

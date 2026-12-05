@@ -10,7 +10,7 @@ import (
 // repeatFields are the campaign fields a run copies into the next one: its content, audience and settings.
 var repeatFields = []string{
 	"name", "subject", "html", "text", "from_name", "from_address", "audience", "vars", "rate_per_sec", "test_to",
-	"repeat_days", "repeat_until", "transactional",
+	"repeat_days", "repeat_until", "transactional", "topic",
 }
 
 func validateRepeat(c *core.Record) error {

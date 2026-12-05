@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-summary: "Addresses an app must not send bulk mail to, and the unsubscribe link every bulk message carries."
+summary: "Addresses an app must not send bulk mail to, the topics each unsubscribed from, and the unsubscribe and preferences links in every bulk message."
 ---
 
 # mail.suppression/v1
@@ -14,11 +14,18 @@ A wire contract ([suppression.go](suppression.go)).
 
 | Operation | HTTP | Who |
 |---|---|---|
-| Check | `GET /api/_c/mail.suppression/v1/check?email=` | superusers (`mail_suppression:read`) |
-| Suppress | `POST /api/_c/mail.suppression/v1/suppress` `{"email", "reason", "source", "campaign"}` | superusers (`mail_suppression`) |
-| Unsuppress | `POST /api/_c/mail.suppression/v1/unsuppress` `{"email"}` | superusers (`mail_suppression`) |
+| Check | `GET /api/_c/mail.suppression/v1/check?email=&topic=` | superusers (`mail_suppression:read`) |
+| Suppress | `POST /api/_c/mail.suppression/v1/suppress` `{"email", "reason", "source", "campaign", "topic"}` | superusers (`mail_suppression`) |
+| Unsuppress | `POST /api/_c/mail.suppression/v1/unsuppress` `{"email", "topic"}` | superusers (`mail_suppression`) |
 | UnsubscribePage | `GET /api/_c/mail.suppression/v1/unsubscribe?t=<signed token>` | public: the link in a message |
 | Unsubscribe | `POST /api/_c/mail.suppression/v1/unsubscribe` | public: the page's form, or a mail provider's one-click POST |
+| ManagePage | `GET /api/_c/mail.suppression/v1/manage?t=<signed token>` | public: the preferences link in a message |
+| Manage | `POST /api/_c/mail.suppression/v1/manage` | public: the preferences page's form |
+
+With a `topic`, check, suppress and unsuppress are about that topic only: suppress records an unsubscribe from it
+(reason `unsubscribed`), check reports the address suppressed if it unsubscribed from it or from everything, and every
+status lists the `topics` the address unsubscribed from. A message's unsubscribe link removes the reader from its
+campaign's topic only; the preferences page lists every topic to tick on or off, or unsubscribe from everything.
 
 Reasons: `unsubscribed`, `bounced`, `complained`, `manual`. The page never unsubscribes on a `GET` (link scanners
 open every URL in a message); one-click unsubscribes follow RFC 8058 (`List-Unsubscribe=One-Click`). The token is

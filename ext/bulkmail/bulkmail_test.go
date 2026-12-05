@@ -94,7 +94,7 @@ func TestSchemaIsIdempotentAndAcceptsLegacyCreation(t *testing.T) {
 	}
 
 	// what the legacy mothership's JS migration does: create the collections from their JSON
-	for _, c := range []string{SendsId, SuppressionsId, CampaignsId} {
+	for _, c := range []string{UnsubscribesId, SendsId, SuppressionsId, CampaignsId, TopicsId} {
 		col, _ := app.FindCollectionByNameOrId(c)
 		col.System = false // system collections can't be deleted
 		if err := app.SaveNoValidate(col); err != nil {
@@ -264,10 +264,10 @@ func TestTransactionalCampaign(t *testing.T) {
 	}
 
 	a := Audience{Collection: "users", Filter: "verified = true", EmailField: "email"}
-	if n, sup, _, err := bm.CountAudience(a, 0, true); err != nil || n != len(users)-1 || sup != 1 {
+	if n, sup, _, err := bm.CountAudience(a, 0, true, ""); err != nil || n != len(users)-1 || sup != 1 {
 		t.Fatalf("transactional count %d suppressed %d (%v), want %d and 1", n, sup, err, len(users)-1)
 	}
-	if n, sup, _, err := bm.CountAudience(a, 0, false); err != nil || n != len(users)-2 || sup != 2 {
+	if n, sup, _, err := bm.CountAudience(a, 0, false, ""); err != nil || n != len(users)-2 || sup != 2 {
 		t.Fatalf("marketing count %d suppressed %d (%v)", n, sup, err)
 	}
 	if !bm.suppressedNow(unsubscribed, false) || bm.suppressedNow(unsubscribed, true) || !bm.suppressedNow(bounced, true) {
@@ -442,7 +442,7 @@ func TestSQLAudienceIsReadOnly(t *testing.T) {
 	app, bm := newApp(t, Config{})
 	users := verifiedUsers(t, app)
 
-	n, _, _, err := bm.CountAudience(Audience{SQL: "SELECT email, id FROM users WHERE verified = 1"}, 5, false)
+	n, _, _, err := bm.CountAudience(Audience{SQL: "SELECT email, id FROM users WHERE verified = 1"}, 5, false, "")
 	if err != nil || n != len(users) {
 		t.Fatalf("count %d, %v", n, err)
 	}
@@ -680,7 +680,7 @@ func TestViewAudience(t *testing.T) {
 	want := len(verifiedUsers(t, app))
 
 	for _, field := range []string{"email", "email_lc"} {
-		n, _, _, err := bm.CountAudience(Audience{Collection: "mail_audience", EmailField: field}, 5, false)
+		n, _, _, err := bm.CountAudience(Audience{Collection: "mail_audience", EmailField: field}, 5, false, "")
 		if err != nil {
 			t.Fatalf("%s: %v", field, err)
 		}
@@ -688,7 +688,7 @@ func TestViewAudience(t *testing.T) {
 			t.Fatalf("%s: count = %d, want %d", field, n, want)
 		}
 	}
-	if _, _, _, err := bm.CountAudience(Audience{Collection: "mail_audience", EmailField: "id"}, 5, false); err == nil {
+	if _, _, _, err := bm.CountAudience(Audience{Collection: "mail_audience", EmailField: "id"}, 5, false, ""); err == nil {
 		t.Fatal("id accepted as the email field")
 	}
 

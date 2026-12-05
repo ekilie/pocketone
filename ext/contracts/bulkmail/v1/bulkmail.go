@@ -1,6 +1,6 @@
 // Package bulkmailv1 is the bulkmail/v1 contract: campaigns to many recipients, sent at a safe pace. Campaigns are
 // records in the provider's collection (created and edited with PocketBase's records API); this contract runs them:
-// count an audience, start, pause, resume, cancel, preview and test a campaign. Unsubscribes and bounces are
+// count an audience, start, pause, resume, cancel, preview and test a campaign, and fire a template. Unsubscribes and bounces are
 // mail.suppression/v1 and mail.feedback/v1.
 //
 // A wire contract at /api/_c/bulkmail/v1.
@@ -55,12 +55,28 @@ type Campaigns interface {
 	//
 	//op: POST test
 	Test(ctx context.Context, a extkit.Auth, in TestInput) (Sent, error)
+
+	// Trigger fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled
+	// Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first
+	// run and sends nothing.
+	//
+	//op: POST trigger
+	Trigger(ctx context.Context, a extkit.Auth, in TriggerInput) (Campaign, error)
+}
+
+// TriggerInput fires a template.
+type TriggerInput struct {
+	Template string         `json:"template"`       // the template's name or record id
+	Key      string         `json:"key,omitempty"`  // once-only key, such as the id of the record the mail is about
+	Vars     map[string]any `json:"vars,omitempty"` // merged over the template's vars
+	Hold     string         `json:"hold,omitempty"` // how long to wait before sending, such as "10m" (default: none)
 }
 
 // CountInput is an audience, in the provider's audience shape (see its README).
 type CountInput struct {
 	Audience      json.RawMessage `json:"audience"`
 	Transactional bool            `json:"transactional,omitempty"` // count as a transactional campaign would: unsubscribed addresses still count
+	Topic         string          `json:"topic,omitempty"`         // count as a campaign about this topic would: its unsubscribes don't count
 }
 
 // CountResult is an audience's size.
