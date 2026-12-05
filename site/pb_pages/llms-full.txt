@@ -9999,7 +9999,7 @@ it. Use it to move a customer from another processor without charging them twice
 
 ```go
 in := billingv1.CheckoutInput{SKU: "pro", Quantity: 2, Server: billingv1.CheckoutServer{
-	TrialDays:            12,                                  // first charge in 12 days, when the old plan would renew
+	FirstChargeAt:        renewsAt,                            // nothing today, the full price when the old plan would renew
 	Metadata:             map[string]string{"replaces": "sub_old"}, // on the purchase at the processor (Stripe: the subscription)
 	AllowOffSalePurchase: true,                                // the SKU may be bought while off sale (a retired plan they keep)
 }}
@@ -26692,7 +26692,8 @@ CheckoutResult is where to send the buyer.
 
 ```go
 type CheckoutServer struct {
-	TrialDays            int               // the first charge comes this many days after checkout; 0: charged at checkout
+	TrialDays            int               // a free trial: the first charge comes this many days after checkout; 0: charged at checkout
+	FirstChargeAt        time.Time         // nothing charged at checkout, the full price on this day, not shown as a trial (moving a customer: their old plan's renewal); zero: unset
 	Metadata             map[string]string // copied onto the purchase at the processor (Stripe: the subscription's metadata); billing's own keys win
 	AllowOffSalePurchase bool              // the SKU may be bought while off sale (active false), such as a retired plan a customer keeps
 }
@@ -35448,9 +35449,12 @@ type CheckoutInput struct {
 	Metadata   map[string]string `json:"metadata,omitempty"`  // copied onto the purchase where the processor allows
 	SuccessURL string            `json:"successUrl"`          //
 	CancelURL  string            `json:"cancelUrl,omitempty"` //
-	TrialDays  int               `json:"trialDays,omitempty"` //
-	Discount   string            `json:"discount,omitempty"`  // a discount or promotion code
-	Recurring  bool              `json:"recurring"`           // what billing thinks the price is; providers may check
+	TrialDays  int               `json:"trialDays,omitempty"` // a free trial, shown as one ("Try ..." on Stripe)
+	// FirstChargeAt, when set, charges nothing at checkout and the full price on that day, without calling it a trial
+	// (Stripe: the billing cycle anchor, no proration). Processors that can't anchor treat it as a trial until then.
+	FirstChargeAt time.Time `json:"firstChargeAt,omitzero"`
+	Discount      string    `json:"discount,omitempty"` // a discount or promotion code
+	Recurring     bool      `json:"recurring"`          // what billing thinks the price is; providers may check
 }
 ```
 
