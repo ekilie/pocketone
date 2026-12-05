@@ -973,7 +973,6 @@
             try {
                 data.s = loaded(await saveSettings({
                     postalAddress: data.s.postalAddress,
-                    unsubscribeMailto: data.s.unsubscribeMailto,
                     linksUrl: data.s.linksUrl,
                     footer: isDefault(data.s) ? "" : data.s.footer, // the default is saved as none, so it follows pocketone.yaml
                     unverifyOnFeedback: !!data.s.unverifyOnFeedback,
@@ -1035,10 +1034,7 @@
                         t.summary({ className: "txt-hint" }, "Text version"),
                         t.pre({ className: "txt-mono txt-sm", style: "white-space:pre-wrap" }, () => pv.text.trim())),
                 ),
-                t.div({ className: "col-lg-6" }, t.div({ className: "field" }, t.label({}, "Unsubscribe mailbox"),
-                    t.input({ type: "email", value: () => s.unsubscribeMailto || "", oninput: (e) => (s.unsubscribeMailto = e.target.value) })),
-                    t.div({ className: "field-help" }, "Optional mailto: alternative in the List-Unsubscribe header.")),
-                t.div({ className: "col-lg-6" }, t.div({ className: "field" }, t.label({}, "Links URL"),
+                t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Links URL"),
                     t.input({ type: "url", placeholder: "Same as the Application URL", value: () => s.linksUrl || "", oninput: (e) => (s.linksUrl = e.target.value) })),
                     t.div({ className: "field-help" }, "Optional. Unsubscribe links start with this instead of the Application URL, for when that address doesn't reach this app's API.")),
                 t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },

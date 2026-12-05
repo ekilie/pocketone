@@ -34,6 +34,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Changed
 
+- **Unsubscribe mailbox setting removed** (`unsubscribeMailto`): nothing read that mailbox. `List-Unsubscribe` carries
+  only the unsubscribe link, the one in the footer, which mail apps' one-click Unsubscribe buttons POST to.
 - **Bulk mail settings moved to Mail → Settings**, a page in the Mail sidebar, from under the form on Settings → Mail
   settings. The mail server and sender stay on Settings → Mail settings.
 - **No bulk mail without a postal address**: a campaign that isn't transactional won't start, test-send, trigger or

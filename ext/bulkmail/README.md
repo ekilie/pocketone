@@ -70,7 +70,6 @@ own settings are on **Mail → Settings**, the last link in the Mail sidebar:
   contain `{{unsubscribe_url}}` and `{{postal_address}}`. **Preview** below it shows the footer as it ends a message, as
   you type, with the reason when it can't be saved; **Text version** shows the plain-text part. Saved as the default, it
   follows `pocketone.yaml`.
-- **Unsubscribe mailbox**: optional. Adds a `mailto:` alternative to the `List-Unsubscribe` header.
 - **Links URL**: optional. The base of unsubscribe links instead of the Application URL.
 - **Unverify accounts on a bounce or complaint**: off by default. When on, a permanent bounce or a complaint also
   marks the accounts with that address unverified (in every auth collection but superusers), so mail that checks

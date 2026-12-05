@@ -533,11 +533,8 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 		if topic != nil {
 			headers["List-Id"] = bm.listID(topic)
 		}
-		listUnsub := "<" + unsub + ">"
-		if s.UnsubscribeMailto != "" {
-			listUnsub += ", <mailto:" + s.UnsubscribeMailto + "?subject=unsubscribe>"
-		}
-		headers["List-Unsubscribe"] = listUnsub
+		// the footer's Unsubscribe link: mail apps show their own Unsubscribe button and POST to it (RFC 8058)
+		headers["List-Unsubscribe"] = "<" + unsub + ">"
 		headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 	}
 	domain := "localhost"

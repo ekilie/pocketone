@@ -65,8 +65,6 @@ type Config struct {
 type Settings struct {
 	// The default sender is the app's (Settings > Mail); a campaign's from_name / from_address override it.
 	PostalAddress string `json:"postalAddress"`
-	// UnsubscribeMailto, when set, is added to List-Unsubscribe as a mailto: alternative.
-	UnsubscribeMailto string `json:"unsubscribeMailto"`
 	// LinksURL, when set, is the base of unsubscribe links instead of Config.PublicURL or the
 	// app's Application URL: for an app whose Application URL is a site that doesn't reach its API.
 	LinksURL string `json:"linksUrl"`
