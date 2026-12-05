@@ -195,7 +195,7 @@ $mcp.instructions("Tasks belong to whoever is signed in. Find a task's id with t
 
 ## Try it
 
-Restart the app, connect Claude ([Connect Claude](https://pocketone.dev/docs/mcp#connect-claude)), sign in as a user and ask it to add a
+Restart the app, connect an MCP client ([Connect an MCP client](https://pocketone.dev/docs/mcp#connect-an-mcp-client)), sign in as a user and ask it to add a
 task and then finish it.
 
 Or call `/mcp` yourself with a user's token:

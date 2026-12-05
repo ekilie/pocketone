@@ -66,7 +66,7 @@ Open `https://<your app>/llms.txt`. With nothing else set up it reads:
 
 ## MCP
 
-This app has an MCP server. Connect an MCP client (Claude, Claude Code, Cursor, ...) to:
+This app has an MCP server. Connect an MCP client to:
 
     https://notes.example.com/mcp
 

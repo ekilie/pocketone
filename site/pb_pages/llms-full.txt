@@ -85,7 +85,7 @@ the file, PocketOne behaves like stock PocketBase. `pocketone config` lists ever
 
 ### Agents and API tokens
 
-- An MCP endpoint at `/mcp` lets agents such as Claude manage your app and call its tools.
+- An MCP endpoint at `/mcp` lets AI agents manage your app and call its tools.
 - Long-lived API tokens (`pbt_…`) with scopes, for scripts and integrations.
 - Your app can act as an OAuth provider; `pocketone login` and MCP sign-in use it.
 
@@ -464,7 +464,7 @@ agents sign in through. [API tokens and OAuth](https://pocketone.dev/docs/tokens
 ### AI agents
 
 PocketBase offers a REST API and realtime subscriptions, with official JavaScript and Dart SDKs. PocketOne also serves
-MCP at `/mcp` on every app, with OAuth sign-in, so Claude and other agents work with your app as you, using your own
+MCP at `/mcp` on every app, with OAuth sign-in, so AI agents work with your app as you, using your own
 tools from `pb_hooks` too. [MCP for AI agents](https://pocketone.dev/docs/mcp)
 
 ### Mail
@@ -1691,8 +1691,8 @@ The same screen lists every token: its name, its first characters, owner, scopes
 
 ## Let apps and tools sign in
 
-Some clients sign in for you instead of asking for a pasted token: `pocketone login`, Claude and other
-[AI agents](https://pocketone.dev/docs/mcp), or an app of your own. They send you to your app's own sign-in pages:
+Some clients sign in for you instead of asking for a pasted token: `pocketone login`,
+[AI agents](https://pocketone.dev/docs/mcp) over MCP, or an app of your own. They send you to your app's own sign-in pages:
 
 1. Sign in with whatever the collection allows: a password, an emailed code, or (for app users) Google and
    other providers, plus a second step if the account has MFA. Click **Sign in as a superuser** to sign in as one.
@@ -1731,8 +1731,8 @@ To let an app of your own sign people in, register it once:
 pocketone oauth clients add --name "My app" --redirect https://myapp.example.com/callback
 ```
 
-It prints the client id, and a secret once. Add `--public` for a desktop or mobile app with no secret. Claude, the
-`pocketone` CLI and other MCP clients don't need this.
+It prints the client id, and a secret once. Add `--public` for a desktop or mobile app with no secret. The
+`pocketone` CLI and MCP clients don't need this.
 
 ## From pb_hooks
 
@@ -3435,14 +3435,15 @@ Source: https://pocketone.dev/docs/mcp
 
 # MCP for AI agents
 
-Point Claude, or any other MCP client, at your app and sign in. The agent can then read and change your data, check on
+Point any MCP client at your app and sign in. The agent can then read and change your data, check on
 the app and run admin tasks, as you and with your rights, nothing more.
 
 Every PocketOne app serves MCP at `/mcp`. It's on by default. You don't need to set anything up.
 
-## Connect Claude
+## Connect an MCP client
 
-1. In your MCP client, add `https://<your app>/mcp` as a remote MCP server. In Claude, that's a custom connector.
+1. In your MCP client, add `https://<your app>/mcp` as a remote MCP server (Streamable HTTP). Some clients call it a
+   custom connector.
 2. A browser opens on your app's sign-in page. Sign in as an app user, or click **Sign in as a superuser**.
 3. The consent page names the client and the account it will act as. Choose **Full access**, or **Only these** and tick
    what the agent may do.
@@ -3450,15 +3451,8 @@ Every PocketOne app serves MCP at `/mcp`. It's on by default. You don't need to 
 
 The agent stays connected until you disconnect it.
 
-In Claude Code:
-
-```bash
-claude mcp add --transport http my-app https://<your app>/mcp
-claude mcp login my-app        # or /mcp in a session
-```
-
-Claude and Claude Code connect without any setup on your side. Other MCP clients register themselves with your app
-first.
+There's no setup on your side: clients that publish a client metadata document connect as they are, and others
+register themselves with your app first.
 
 ## What the agent can do
 
@@ -3510,8 +3504,8 @@ results, and a tool for each kind of account.
 - **Only for MCP:** the agent's token works on `/mcp` and nowhere else.
 - **Not tools:** sign-in endpoints that hand out a new token, and realtime subscriptions. A file download through
   `pb_download_file` is capped at 10 MB.
-- **Browsers:** a web page on another site can't call `/mcp`. Clients that send no `Origin` header, such as Claude's
-  servers and Claude Code, can.
+- **Browsers:** a web page on another site can't call `/mcp`. Clients that send no `Origin` header (hosted connectors
+  and command-line clients) can.
 
 Anyone who can sign in to your app can connect an agent, with their own rights. To give an agent less, choose
 **Only these**, or sign it in as an account with fewer rights.
@@ -3569,7 +3563,7 @@ Markdown file saying what the site is and where to go. Your PocketOne app has on
 
 ## MCP
 
-This app has an MCP server. Connect an MCP client (Claude, Claude Code, Cursor, ...) to:
+This app has an MCP server. Connect an MCP client to:
 
     https://notes.example.com/mcp
 
@@ -3949,7 +3943,7 @@ Everything an extension lets you do to an app, you can do from afar, three ways:
 
 - the `pocketone` command, against any app you've signed in to;
 - the REST API, from a script or another service;
-- MCP, from an agent such as Claude.
+- MCP, from an AI agent.
 
 Nobody writes these by hand. Each extension API is a [contract](https://pocketone.dev/docs/how-pocketone-fits-together): a Go interface with one method per
 operation. PocketOne generates the command, the endpoint and the tool from that interface. Install an extension, or
@@ -4004,8 +3998,8 @@ curl -X POST https://myapp.example.com/api/_c/restore/v1/restore \
 ## From an agent: MCP
 
 An app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extensions/mcp)). Each operation is a tool named after its contract and
-operation (`restore_points`, `restore_restore_to`, `remote_status`). Add `https://myapp.example.com/mcp` to Claude and
-sign in.
+operation (`restore_points`, `restore_restore_to`, `remote_status`). Add `https://myapp.example.com/mcp` to an MCP client
+and sign in.
 
 ## The same checks every way
 
@@ -5217,8 +5211,8 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 | [`mail/feedback/ses/v1`](https://pocketone.dev/docs/reference/go/mail/feedback/ses/v1) | Package sesv1 is the mail.feedback.ses/v1 contract: where Amazon SNS delivers SES bounce and complaint notifications for an app. |
 | [`mail/feedback/v1`](https://pocketone.dev/docs/reference/go/mail/feedback/v1) | Package feedbackv1 is the mail.feedback/v1 contract: what mail providers report back about mail an app sent (bounces, complaints, unsubscribes), raised as [Event]s that any extension can act on. |
 | [`mail/suppression/v1`](https://pocketone.dev/docs/reference/go/mail/suppression/v1) | Package suppressionv1 is the mail.suppression/v1 contract: addresses an app must not send bulk mail to (unsubscribed, bounced, complained), and the unsubscribe link every bulk message carries. |
-| [`mcp/v1`](https://pocketone.dev/docs/reference/go/mcp/v1) | Package mcpv1 is the mcp/v1 contract: the app's Model Context Protocol endpoint, so agents (a Claude connector, Claude Code, any Streamable HTTP client) can work with it. |
-| [`oauth/v1`](https://pocketone.dev/docs/reference/go/oauth/v1) | Package oauthv1 is the oauth/v1 contract: an OAuth 2.1 authorization server for the app (authorization code with PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP clients like Claude can sign in. |
+| [`mcp/v1`](https://pocketone.dev/docs/reference/go/mcp/v1) | Package mcpv1 is the mcp/v1 contract: the app's Model Context Protocol endpoint, so agents (any MCP client that speaks Streamable HTTP) can work with it. |
+| [`oauth/v1`](https://pocketone.dev/docs/reference/go/oauth/v1) | Package oauthv1 is the oauth/v1 contract: an OAuth 2.1 authorization server for the app (authorization code with PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP clients can sign in. |
 | [`payments/v1`](https://pocketone.dev/docs/reference/go/payments/v1) | Package paymentsv1 is the payments/v1 contract: what a payment processor (Stripe, Paddle, Creem, ...) does for an app, behind one interface. |
 | [`remote/v1`](https://pocketone.dev/docs/reference/go/remote/v1) | Package remotev1 is the remote/v1 contract: remote control of an app. |
 | [`remote/v1/remoteclient`](https://pocketone.dev/docs/reference/go/remote/v1/remoteclient) | Package remoteclient is remote/v1's CLI client: the remotes a project links (.pocketone/remotes.yaml), saved logins, sign-in (an API token, a password, or OAuth in the browser or with a device code), and an authenticated HTTP client for a remote. |
@@ -13508,8 +13502,8 @@ Source: https://pocketone.dev/docs/contracts/mcp/v1
 
 # mcp/v1
 
-The app's [Model Context Protocol](https://modelcontextprotocol.io) endpoint, so agents (a Claude connector, Claude
-Code, any Streamable HTTP client) can work with it. It stays at `/mcp`: people paste that URL, MCP versions itself
+The app's [Model Context Protocol](https://modelcontextprotocol.io) endpoint, so agents (any MCP client
+that speaks Streamable HTTP) can work with it. It stays at `/mcp`: people paste that URL, MCP versions itself
 in the protocol, and OAuth tokens are bound to the resource URL.
 
 What every provider serves the same way, the contract owns:
@@ -13586,8 +13580,8 @@ Source: https://pocketone.dev/docs/contracts/oauth/v1
 # oauth/v1
 
 An OAuth 2.1 authorization server for the app: authorization code with PKCE, device code, refresh, revocation, and
-client registration (dynamic, or by a client metadata document). The CLI's browser login and MCP clients such as
-Claude sign in through it, and get API tokens ([api-tokens/v1](https://pocketone.dev/docs/contracts/api-tokens/v1)).
+client registration (dynamic, or by a client metadata document). The CLI's browser login and MCP clients sign in
+through it, and get API tokens ([api-tokens/v1](https://pocketone.dev/docs/contracts/api-tokens/v1)).
 
 A routed contract ([oauth.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/oauth/v1/oauth.go)): the OAuth specs fix its API's shape, so its provider serves it as it is.
 
@@ -16279,7 +16273,7 @@ Source: https://pocketone.dev/docs/extensions/api-tokens/oauth
 
 [Tokens](https://pocketone.dev/docs/extensions/api-tokens) includes an OAuth 2.1 authorization server whose access tokens are API tokens: the
 [oauth/v1](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/oauth/v1/oauth.go) contract. `pocketone login` signs in to it in the browser (or with a code on
-another device), and MCP clients such as Claude or ChatGPT connectors register themselves and connect. Superusers and
+another device), and MCP clients register themselves and connect. Superusers and
 app users sign in on your app's own pages, through PocketBase's own auth endpoints.
 
 ## Install
@@ -16360,7 +16354,7 @@ restyle every page, edit only `head.tpl`. See [Custom page templates](#custom-pa
 
 ### Signing in
 
-Whenever a client sends someone to your app (`pocketone login`, Claude, an app of yours), they see:
+Whenever a client sends someone to your app (`pocketone login`, an MCP client, an app of yours), they see:
 
 1. **Sign in to <app name>**: the form for app users (`users` first; with several user collections, a tab for
    each). At the bottom, **Sign in as a superuser** switches to the superuser form, which looks clearly different:
@@ -16398,7 +16392,8 @@ token. A client can revoke its own tokens at `POST /api/_c/oauth/v1/revoke`, whi
 
 ### Register clients
 
-Claude and the CLI need no registration, and MCP clients register themselves. For your own app:
+The CLI and clients with a trusted client metadata document need no registration, and other MCP clients register
+themselves. For your own app:
 
 ```bash
 pocketone oauth clients add --name "My app" --redirect https://myapp.example.com/callback
@@ -19476,7 +19471,7 @@ Open `https://<your app>/llms.txt`. With nothing else set up it reads:
 
 ## MCP
 
-This app has an MCP server. Connect an MCP client (Claude, Claude Code, Cursor, ...) to:
+This app has an MCP server. Connect an MCP client to:
 
     https://notes.example.com/mcp
 
@@ -19601,8 +19596,8 @@ Version 0.0.2 · Owners: [@benallfree](https://github.com/benallfree)
 
 > Walkthrough for app owners: [MCP for AI agents](https://pocketone.dev/docs/mcp). This page is the technical reference.
 
-A [Model Context Protocol](https://modelcontextprotocol.io) endpoint at `/mcp`, so an agent (Claude Code, a Claude
-connector, any Streamable HTTP client) can work with your app. No sidecar process.
+A [Model Context Protocol](https://modelcontextprotocol.io) endpoint at `/mcp`, so an agent (any MCP client that
+speaks Streamable HTTP) can work with your app. No sidecar process.
 
 - **Every tool is one REST call, run as the caller.** A tool call becomes a request to your app's own API, made
   in-process as whoever signed in. API rules, request hooks, middleware and rate limits apply because it *is* the REST
@@ -19615,8 +19610,8 @@ connector, any Streamable HTTP client) can work with your app. No sidecar proces
   `bulkmail_start`, `remote_status`, ...), with input schemas from the contract's types, called through the contract
   so its superuser check, scopes and hooks apply. MCP provides the [mcp/v1](https://pocketone.dev/docs/contracts/mcp/v1) contract:
   another MCP server can replace this one, and serves the same contract tools.
-- **Sign-in with OAuth** through [the OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth): add `https://<host>/mcp` to Claude and sign
-  in in a browser, as a superuser or an app user. The connection stays signed in until you revoke it.
+- **Sign-in with OAuth** through [the OAuth server](https://pocketone.dev/docs/extensions/api-tokens/oauth): add `https://<host>/mcp` to an MCP client and
+  sign in in a browser, as a superuser or an app user. The connection stays signed in until you revoke it.
 
 [Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
 
@@ -19693,24 +19688,19 @@ the host, set `Config.PublicURL` in a Go build.
 
 ### Browsers
 
-Requests with an `Origin` header from another site get `403`. Clients that send no `Origin`, such as Claude's servers
-and Claude Code, pass. A Go build can allow more origins with `Config.AllowedOrigins`.
+Requests with an `Origin` header from another site get `403`. Clients that send no `Origin` (hosted connectors and
+command-line clients) pass. A Go build can allow more origins with `Config.AllowedOrigins`.
 
 ## Use
 
-### Connect Claude Code
+### Connect an MCP client
 
-```bash
-claude mcp add --transport http my-app https://<host>/mcp
-claude mcp login my-app        # or /mcp in a session
-```
+Add `https://<host>/mcp` to your MCP client as a remote MCP server (Streamable HTTP; some clients call it a custom
+connector). A browser opens on your app's sign-in page. Sign in (as an app user, or with **Sign in as a superuser**),
+check what the consent page says and click **Allow**.
 
-A browser opens on your app's sign-in page. Sign in (as an app user, or with **Sign in as a superuser**), check what
-the consent page says and click **Allow**. Claude and Claude Code can connect without registering, through their
-published client metadata documents.
-
-For a Claude connector, add `https://<host>/mcp` as a custom connector and sign in the same way. Other MCP clients
-register themselves with your app first.
+Clients that publish a client metadata document connect without registering. Others register themselves with your app
+first (dynamic registration).
 
 ### Paste a token instead
 
@@ -19873,6 +19863,12 @@ dropped. Build paths with `c.Path(template)` or `mcp.PathValue`, never by joinin
 request as the same caller (e.g. a file token before a download). `Response` may return any JSON-able value, a
 string, or an `mcp.Content` list (images, text, embedded files).
 
+**Acting as another account (support tools).** A superuser's tool can run another tool as an app user:
+`cc, err := c.As(user)` gives a call whose requests carry a token for that user, and `cc.Run(name, args)` runs the
+registered tool `name` as them and returns its whole result (`mcp.Result`, which `Response` returns as it is). `As`
+refuses callers that aren't superusers and targets that are; `Run` refuses tools that account doesn't see (its roles
+and the connection's scopes). Each run is logged with both records.
+
 ### Roles
 
 `Roles` (`roles` in JS) lists who sees a tool in `tools/list`; empty means everyone. **Every auth collection is a role
@@ -19915,14 +19911,13 @@ conformance.Run(t, newExtension, conformance.Options{Setup: func(app core.App) e
 
 ### How sign-in works
 
-With Tokens (with its OAuth server) on the app, `/mcp` uses OAuth the way Claude connectors and Claude Code expect:
+With Tokens (with its OAuth server) on the app, `/mcp` uses OAuth as the MCP authorization spec describes:
 
 1. A request without a token gets `401` with
    `WWW-Authenticate: Bearer resource_metadata="https://<host>/.well-known/oauth-protected-resource/mcp"`.
 2. The protected resource metadata names the app as its authorization server (the OAuth server's issuer). The OAuth server
    publishes the authorization server metadata, with PKCE S256, client metadata documents and dynamic registration.
-3. The client registers itself (Claude's published identity through a client metadata document, or dynamic
-   registration), and the user signs in in a browser.
+3. The client identifies itself (its published client metadata document, or dynamic registration), and the user signs in in a browser.
 4. The access token is an API token bound to `https://<host>/mcp`. It carries the account's rights but works only on
    `/mcp`. Each MCP request makes a PocketBase auth token for the same account, and tool calls reach the REST API
    with it (as Pages' `ctx.pb()` does). For a token limited to scopes, those requests carry the scopes
@@ -19944,12 +19939,8 @@ go run . serve
 The example registers [devusers](https://github.com/pocketonehq/pocketone/blob/main/ext/devusers/devusers.go), so the logins are `admin@example.com` / `password`
 (superuser) and `user@example.com` / `password` (user). It also registers Tokens (with its OAuth server) for OAuth sign-in,
 and adds a tool over a Go route (`example_get_whoami`) and one over a JS route (`example_list_recent_users`, in
-[`pb_hooks/mcp.pb.js`](https://github.com/pocketonehq/pocketone/blob/main/ext/mcp/example/pb_hooks/mcp.pb.js)). Then:
-
-```bash
-claude mcp add --transport http pb-example http://127.0.0.1:8090/mcp
-claude mcp login pb-example
-```
+[`pb_hooks/mcp.pb.js`](https://github.com/pocketonehq/pocketone/blob/main/ext/mcp/example/pb_hooks/mcp.pb.js)). Then add `http://127.0.0.1:8090/mcp` to an MCP client as a
+remote server and sign in.
 
 ```go
 // Command example runs one PocketOne app with an MCP endpoint at /mcp: the built-in pb_* tools (the whole stock REST
@@ -19959,11 +19950,8 @@ claude mcp login pb-example
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
 //
-// Sign-in is OAuth (the OAuth server in ext/api-tokens): add the endpoint to Claude Code and sign in in the browser when it
-// asks. Tool calls run as whoever signed in.
-//
-//	claude mcp add --transport http pb-example http://127.0.0.1:8090/mcp
-//	claude mcp login pb-example   (or /mcp in a session)
+// Sign-in is OAuth (the OAuth server in ext/api-tokens): add http://127.0.0.1:8090/mcp to an MCP client as a remote
+// (Streamable HTTP) server and sign in in the browser when it asks. Tool calls run as whoever signed in.
 package main
 
 import (
@@ -36572,7 +36560,7 @@ Source: https://pocketone.dev/docs/reference/go/mcp/v1
 import mcpv1 "pocketone.dev/ext/contracts/mcp/v1"
 ```
 
-Package mcpv1 is the mcp/v1 contract: the app's Model Context Protocol endpoint, so agents (a Claude connector, Claude Code, any Streamable HTTP client) can work with it. The endpoint stays at /mcp, the one path people paste: MCP versions itself in the protocol, and OAuth tokens are bound to the resource URL.
+Package mcpv1 is the mcp/v1 contract: the app's Model Context Protocol endpoint, so agents (any MCP client that speaks Streamable HTTP) can work with it. The endpoint stays at /mcp, the one path people paste: MCP versions itself in the protocol, and OAuth tokens are bound to the resource URL.
 
 The contract owns what every provider serves the same way: the routes (/mcp and its protected resource metadata under /.well-known/), and the tools. Tools come from three places: every wire contract the app provides (its operations, called through the contract, so the same scope check and hooks apply), tools extensions add with [AddTool](#addtool), and the provider's own (ext/mcp's pb\_\* tools over the REST API). Swap the provider and the contract tools stay.
 
@@ -36701,7 +36689,7 @@ Source: https://pocketone.dev/docs/reference/go/oauth/v1
 import oauthv1 "pocketone.dev/ext/contracts/oauth/v1"
 ```
 
-Package oauthv1 is the oauth/v1 contract: an OAuth 2.1 authorization server for the app (authorization code with PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP clients like Claude can sign in. ext/api-tokens provides it.
+Package oauthv1 is the oauth/v1 contract: an OAuth 2.1 authorization server for the app (authorization code with PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP clients can sign in. ext/api-tokens provides it.
 
 A routed contract: the OAuth specs fix its shape, so its provider serves its own routes under /api/\_c/oauth/v1/:
 
@@ -45316,7 +45304,7 @@ $mcp.instructions("Tasks belong to whoever is signed in. Find a task's id with t
 
 ## Try it
 
-Restart the app, connect Claude ([Connect Claude](https://pocketone.dev/docs/mcp#connect-claude)), sign in as a user and ask it to add a
+Restart the app, connect an MCP client ([Connect an MCP client](https://pocketone.dev/docs/mcp#connect-an-mcp-client)), sign in as a user and ask it to add a
 task and then finish it.
 
 Or call `/mcp` yourself with a user's token:

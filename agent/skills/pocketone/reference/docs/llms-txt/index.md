@@ -10,7 +10,7 @@ Markdown file saying what the site is and where to go. Your PocketOne app has on
 
 ## MCP
 
-This app has an MCP server. Connect an MCP client (Claude, Claude Code, Cursor, ...) to:
+This app has an MCP server. Connect an MCP client to:
 
     https://notes.example.com/mcp
 

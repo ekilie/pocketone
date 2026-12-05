@@ -67,7 +67,7 @@ agents sign in through. [API tokens and OAuth](https://pocketone.dev/docs/tokens
 ### AI agents
 
 PocketBase offers a REST API and realtime subscriptions, with official JavaScript and Dart SDKs. PocketOne also serves
-MCP at `/mcp` on every app, with OAuth sign-in, so Claude and other agents work with your app as you, using your own
+MCP at `/mcp` on every app, with OAuth sign-in, so AI agents work with your app as you, using your own
 tools from `pb_hooks` too. [MCP for AI agents](https://pocketone.dev/docs/mcp)
 
 ### Mail

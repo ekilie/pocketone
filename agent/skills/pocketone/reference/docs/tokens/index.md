@@ -31,8 +31,8 @@ The same screen lists every token: its name, its first characters, owner, scopes
 
 ## Let apps and tools sign in
 
-Some clients sign in for you instead of asking for a pasted token: `pocketone login`, Claude and other
-[AI agents](https://pocketone.dev/docs/mcp), or an app of your own. They send you to your app's own sign-in pages:
+Some clients sign in for you instead of asking for a pasted token: `pocketone login`,
+[AI agents](https://pocketone.dev/docs/mcp) over MCP, or an app of your own. They send you to your app's own sign-in pages:
 
 1. Sign in with whatever the collection allows: a password, an emailed code, or (for app users) Google and
    other providers, plus a second step if the account has MFA. Click **Sign in as a superuser** to sign in as one.
@@ -71,8 +71,8 @@ To let an app of your own sign people in, register it once:
 pocketone oauth clients add --name "My app" --redirect https://myapp.example.com/callback
 ```
 
-It prints the client id, and a secret once. Add `--public` for a desktop or mobile app with no secret. Claude, the
-`pocketone` CLI and other MCP clients don't need this.
+It prints the client id, and a secret once. Add `--public` for a desktop or mobile app with no secret. The
+`pocketone` CLI and MCP clients don't need this.
 
 ## From pb_hooks
 

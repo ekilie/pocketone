@@ -75,7 +75,7 @@ the file, PocketOne behaves like stock PocketBase. `pocketone config` lists ever
 
 ### Agents and API tokens
 
-- An MCP endpoint at `/mcp` lets agents such as Claude manage your app and call its tools.
+- An MCP endpoint at `/mcp` lets AI agents manage your app and call its tools.
 - Long-lived API tokens (`pbt_…`) with scopes, for scripts and integrations.
 - Your app can act as an OAuth provider; `pocketone login` and MCP sign-in use it.
 
