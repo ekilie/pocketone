@@ -46,8 +46,9 @@ apply as they would to any request.
   [MCP reference](/docs/reference/mcp) lists them all.
 - **Your app's own tools**, from `pb_hooks` (below).
 
-A superuser gets what the API gives superusers. An app user gets what your collection rules give them, and doesn't see
-the superuser-only tools.
+A superuser gets what the API gives superusers. An app user gets what your collection rules give them. Each sees only
+the tools for their kind of account: an app user doesn't see the superuser tools, and a superuser doesn't see tools
+made for app users.
 
 ## Add your own tools
 
@@ -69,6 +70,9 @@ $mcp.instructions('blog_publish_post also emails subscribers.')
 
 The tool runs the request as the caller, so the route's own auth check is what protects it. When your app has its own
 tools, agents are told to prefer them over `pb_*`.
+
+[Build your own tools](custom-tools.md) walks through a whole set in TypeScript: arguments, reshaping requests and
+results, and a tool for each kind of account.
 
 ## What's covered
 
