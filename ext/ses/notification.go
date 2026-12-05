@@ -77,9 +77,31 @@ func (s *SES) raise(raw []byte) (int, error) {
 			events = append(events, event(feedbackv1.Complaint, r.EmailAddress, n.Complaint.Timestamp))
 		}
 	}
-	var errs []error
+	if len(events) == 0 {
+		return 0, nil
+	}
+	// any report proves reporting works for the way the app sends now; the test's bounce is only that proof
+	st, err := s.loadState()
+	if err != nil {
+		return 0, err
+	}
+	var real []*feedbackv1.Event
 	for _, ev := range events {
+		if ev.Kind == feedbackv1.Bounce && isTest(st, ev.Email, ev.Header(probeHeader)) {
+			continue
+		}
+		real = append(real, ev)
+	}
+	now := time.Now().UTC()
+	if err := s.updateState(func(st *state) {
+		st.LastReport = now
+		st.VerifiedAt, st.VerifiedHost = now, s.smtpHost()
+	}); err != nil {
+		return 0, err
+	}
+	var errs []error
+	for _, ev := range real {
 		errs = append(errs, feedbackv1.Raise(s.app, ev))
 	}
-	return len(events), errors.Join(errs...)
+	return len(real), errors.Join(errs...)
 }

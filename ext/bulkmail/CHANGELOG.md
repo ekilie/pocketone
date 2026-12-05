@@ -6,6 +6,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+- **Campaigns wait for bounce reporting**: those that aren't transactional send only once a mail.feedback/v1 provider
+  carrying the app's mail has verified its reports arrive (for SES, a test bounce on Settings → Mail settings); one
+  already sending pauses if that stops. Mail → Settings shows the status with a link to the setup, and **Send without
+  bounce reporting** (`sendWithoutReporting`) overrides it. Dev mode with SMTP off is exempt.
+
 - The suppression list (mail.suppression/v1) needs `mail_suppression` / `mail_suppression:read` (were `suppression` / `suppression:read`); `bulkmail` now also covers `bulkmail_count` and `bulkmail_preview`.
 
 ### Added

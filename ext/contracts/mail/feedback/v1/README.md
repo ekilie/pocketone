@@ -28,11 +28,15 @@ Soft and undetermined bounces are raised with `Permanent: false`; each handler d
 suppresses only permanent ones). To tie a report to something the app sent, put a header on the message and read it
 back with `e.Header`, or match `e.MessageID`.
 
-List the providers reporting to the app with `feedbackv1.Contract.All(app)`.
+List the providers reporting to the app with `feedbackv1.Contract.All(app)`. Each one's `Status(ctx)` says whether
+the app's mail goes through it (`Carries`), when its reports were last proved to arrive (`Verified`, zero when never
+or when the app now sends another way), its last report, a one-line `Summary` and the dashboard page where it's set up
+(`SetupURL`). Bulk Mail holds campaigns until some provider both carries and is verified.
 
 ## Provide
 
-Implement `feedbackv1.Source` (`Name` is the label put in `Event.Source`) and provide it (many may). Receive the
+Implement `feedbackv1.Source` (`Name` is the label put in `Event.Source`; `Status` as above) and provide it (many
+may). How a provider proves its reports arrive is its own business: SES sends a test bounce to its mailbox simulator. Receive the
 provider's reports however it sends them (usually a wire contract of your own), check them, then call
 `feedbackv1.Raise(app, &feedbackv1.Event{...})` for each address, with whatever original headers the report carries
 (`ev.SetHeader`).

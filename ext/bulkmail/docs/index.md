@@ -141,9 +141,13 @@ campaigns.
 - **Suppressions:** **Mail → Suppressions** lists the addresses that never get campaign mail, whatever the audience
   says. Unsubscribes are added automatically. Click **Add address** to add one by hand, or **Export CSV** to download
   the list.
-- **Bounces and complaints:** to add those to the list too, add your mail provider's extension. For Amazon SES that's
-  [Amazon SES](/docs/extensions/ses): subscribe your SNS topic to the endpoint shown in its section of **Settings →
-  Mail**. Permanent bounces and complaints are suppressed and credited to the campaign that sent the message.
+- **Bounces and complaints:** your mail provider reports them; permanent bounces and complaints are suppressed and
+  credited to the campaign that sent the message. For Amazon SES, set it up and send a test bounce on **Settings →
+  Mail settings** ([Amazon SES](/docs/ses)).
+- **Campaigns wait for bounce reporting.** Until a bounce has come back from your provider, campaigns don't send (test
+  sends do): **Mail → Settings** says why, with a link to the setup. If your mail server can't report bounces, tick
+  **Send without bounce reporting** there; addresses that bounce or complain then keep getting mail, which can get
+  your mail blocked.
 
 ## Limits
 

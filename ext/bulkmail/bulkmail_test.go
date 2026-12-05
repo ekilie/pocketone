@@ -22,7 +22,7 @@ import (
 
 const superuserToken = "eyJhbGciOiJIUzI1NiJ9.eyJpZCI6InN5d2JoZWNuaDQ2cmhtMCIsInR5cGUiOiJhdXRoIiwiY29sbGVjdGlvbklkIjoicGJjXzMxNDI2MzU4MjMiLCJleHAiOjI1MjQ2MDQ0NjEsInJlZnJlc2hhYmxlIjp0cnVlfQ.UXgO3j-0BumcugrFjbd7j0M4MQvbrLggLlcu_YNGjoY"
 
-func newApp(t *testing.T, cfg Config) (*tests.TestApp, *BulkMail) {
+func newApp(t *testing.T, cfg Config, before ...func(*tests.TestApp)) (*tests.TestApp, *BulkMail) {
 	t.Helper()
 	app, err := tests.NewTestApp()
 	if err != nil {
@@ -31,6 +31,9 @@ func newApp(t *testing.T, cfg Config) (*tests.TestApp, *BulkMail) {
 	t.Cleanup(app.Cleanup)
 	app.Settings().Meta.AppURL = "https://app.test"
 	app.Settings().Meta.SenderAddress = "news@app.test"
+	for _, f := range before {
+		f(app)
+	}
 	bm, err := Register(app, cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -44,6 +47,7 @@ func newApp(t *testing.T, cfg Config) (*tests.TestApp, *BulkMail) {
 			t.Fatal(err)
 		}
 		s.PostalAddress = "1 Main St, Town"
+		s.SendWithoutReporting = true // TestBounceReportingGate checks the gate
 		if err := bm.SaveSettings(s); err != nil {
 			t.Fatal(err)
 		}

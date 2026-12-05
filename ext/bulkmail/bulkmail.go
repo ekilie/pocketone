@@ -77,6 +77,10 @@ type Settings struct {
 	// suppression). Off, it unsubscribes them only from the topic of the campaign they complained about, when that's
 	// known. Default: on.
 	ComplaintUnsubscribesAll bool `json:"complaintUnsubscribesAll"`
+	// SendWithoutReporting lets campaigns send while no mail provider reports bounces and complaints (see
+	// [BulkMail.Reporting]). Off, they wait until one does: mailing on to addresses that bounce or complain gets the
+	// sender's mail blocked.
+	SendWithoutReporting bool `json:"sendWithoutReporting"`
 	// Secret signs unsubscribe links. Generated on first use; never returned by the API.
 	Secret string `json:"secret"`
 }

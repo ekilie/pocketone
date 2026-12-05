@@ -104,3 +104,5 @@ replace pocketone.dev/ext/mothership => ../mothership
 replace pocketone.dev/ext/jsvm => ../jsvm
 
 replace pocketone.dev/ext/templates => ../templates
+
+replace pocketone.dev/ext/ses => ../ses

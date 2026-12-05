@@ -68,7 +68,7 @@ func (bm *BulkMail) StartLimit(id string, limit int) (*core.Record, error) {
 }
 
 func (bm *BulkMail) queueAndSend(c *core.Record, limit int) (*core.Record, error) {
-	if err := bm.checkPostal(c); err != nil {
+	if err := bm.checkSend(c); err != nil {
 		return nil, err
 	}
 	from := c.GetString("status")
@@ -135,7 +135,7 @@ func (bm *BulkMail) Resume(id string) (*core.Record, error) {
 		c.Set("status", StatusDraft)
 		return bm.Start(c.Id)
 	}
-	if err := bm.checkPostal(c); err != nil {
+	if err := bm.checkSend(c); err != nil {
 		return nil, err
 	}
 	if err := bm.setStatus(c, StatusSending, "", StatusPaused); err != nil {
@@ -272,7 +272,7 @@ func (bm *BulkMail) validateCampaign(c *core.Record) error {
 	if from, _ := bm.from(c); from.Address == "" {
 		return errors.New("set a sender address (campaign, Bulk mail settings or Mail settings)")
 	}
-	return bm.checkPostal(c)
+	return bm.checkSend(c)
 }
 
 // errNoPostal: bulk mail that isn't transactional must show a postal address (CAN-SPAM and the Gmail/Yahoo bulk
@@ -292,6 +292,14 @@ func (bm *BulkMail) checkPostal(c *core.Record) error {
 		return errNoPostal
 	}
 	return nil
+}
+
+// checkSend is what a campaign needs before it sends (not for a test send): the postal address, and bounce reporting.
+func (bm *BulkMail) checkSend(c *core.Record) error {
+	if err := bm.checkPostal(c); err != nil {
+		return err
+	}
+	return bm.checkReporting(c)
 }
 
 // queue resolves the audience into ledger rows. Existing rows (any status) are left alone.
@@ -685,8 +693,8 @@ func (bm *BulkMail) Step() (time.Duration, error) {
 			}
 			continue // only rows waiting for a retry
 		}
-		// the postal address was cleared mid-send: stop until it's back
-		if err := bm.checkPostal(c); err != nil {
+		// the postal address was cleared, or bounce reporting stopped working, mid-send: stop until it's back
+		if err := bm.checkSend(c); err != nil {
 			_ = bm.setStatus(c, StatusPaused, "Paused: "+err.Error()+". Then resume.", StatusSending)
 			continue
 		}

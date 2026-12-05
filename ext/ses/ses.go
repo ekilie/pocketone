@@ -10,14 +10,16 @@ package ses
 
 import (
 	"context"
+	"embed"
+	"io/fs"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 	sesv1 "pocketone.dev/ext/contracts/mail/feedback/ses/v1"
+	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
 )
@@ -50,10 +52,23 @@ func (*Extension) Contracts() extkit.Contracts {
 	}
 }
 
+//go:embed ui
+var uiFiles embed.FS
+
+// UI is the dashboard's SES setup checklist on Settings → Mail settings (main.js).
+func UI() fs.FS {
+	sub, _ := fs.Sub(uiFiles, "ui")
+	return sub
+}
+
 // Register implements extkit.Extension.
 func (e *Extension) Register(app core.App, _ extkit.Config) error {
+	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
+		return se.Next()
+	})
 	s := newSES(app, e.cfg)
-	feedbackv1.Contract.Provide(app, source{})
+	feedbackv1.Contract.Provide(app, source{s})
 	sesv1.Contract.Provide(app, receiver{s})
 	settingsv1.Add(app, section{s})
 	return nil
@@ -65,6 +80,7 @@ type SES struct {
 	http     *http.Client
 	certs    sync.Map // SNS signing cert URL -> *x509.Certificate
 	fetchPEM func(url string) ([]byte, error)
+	stateMu  sync.Mutex // guards the recorded state (status.go)
 }
 
 func newSES(app core.App, cfg Config) *SES {
@@ -86,9 +102,11 @@ func (s *SES) apiBase(st Settings) string {
 
 // --- mail.feedback/v1 ------------------------------------------------------------------------------------------
 
-type source struct{}
+type source struct{ s *SES }
 
 func (source) Name(context.Context) (string, error) { return Name, nil }
+
+func (x source) Status(ctx context.Context) (feedbackv1.Status, error) { return x.s.Status(ctx) }
 
 // --- mail.feedback.ses/v1 --------------------------------------------------------------------------------------
 
@@ -105,4 +123,20 @@ func (r receiver) SNS(_ context.Context, _ extkit.Auth, in extkit.RawIn) (sesv1.
 		return sesv1.Ack{}, &extkit.Error{Code: "rejected", Message: "rejected", Status: 400}
 	}
 	return sesv1.Ack{Accepted: n}, nil
+}
+
+func (r receiver) Setup(context.Context, extkit.Auth) (sesv1.Setup, error) { return r.s.Setup() }
+
+func (r receiver) Test(context.Context, extkit.Auth) (sesv1.Setup, error) {
+	if err := r.s.SendTest(); err != nil {
+		return sesv1.Setup{}, &extkit.Error{Code: "bad_request", Message: err.Error(), Status: 400}
+	}
+	return r.s.Setup()
+}
+
+func (r receiver) Tick(_ context.Context, _ extkit.Auth, in sesv1.TickInput) (sesv1.Setup, error) {
+	if err := r.s.Tick(in.Step, in.Done); err != nil {
+		return sesv1.Setup{}, &extkit.Error{Code: "bad_request", Message: err.Error(), Status: 400}
+	}
+	return r.s.Setup()
 }

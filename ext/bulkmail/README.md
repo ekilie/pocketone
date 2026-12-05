@@ -83,9 +83,16 @@ own settings are on **Mail → Settings**, the last link in the Mail sidebar:
   isn't known, or was transactional, the address is still suppressed. Topic unsubscribes a complaint made count
   toward the campaign's complaint brake.
 
-Bounces and complaints reach Bulk Mail as [mail.feedback/v1](../contracts/mail/feedback/v1/README.md) events, from
-whichever extension receives your mail provider's reports: [Amazon SES](../ses/README.md) for SES, configured in its
-own section. Bulk Mail knows no provider.
+- **Bounce reporting**: a line saying whether bounces and complaints reach the app, from each
+  [mail.feedback/v1](../contracts/mail/feedback/v1/README.md) provider's `Status`, with a link to where it's set up.
+  Campaigns that aren't transactional wait (Start, triggers, Resume, and mid-send, which pauses) until a provider that
+  carries the app's mail has verified its reports arrive: [Amazon SES](../ses/README.md) by a test bounce on Settings
+  → Mail settings. Test sends don't wait. In dev mode with SMTP off (the mail trap) nothing waits.
+- **Send without bounce reporting**: off by default. On, campaigns send without it, for a mail server that doesn't
+  report bounces; addresses that bounce or complain keep getting mail.
+
+Bounces and complaints reach Bulk Mail as mail.feedback/v1 events, from whichever extension receives your mail
+provider's reports. Bulk Mail knows no provider.
 
 The page also shows this app's limits and how many messages it sent today. Click **Save changes**.
 

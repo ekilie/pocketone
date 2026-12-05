@@ -9,13 +9,17 @@ The endpoint Amazon SNS posts SES bounce and complaint notifications to. Its pro
 signature, confirms the topic subscription, and raises a [mail.feedback/v1](../../v1/README.md) event for each
 address in a notification, with the original message's headers when SES includes them.
 
-A wire contract. Its operation is public: deliveries are checked by their SNS signature.
+A wire contract. SNS is public (deliveries are checked by their SNS signature); the setup operations are for
+superusers.
 
 ## Use
 
 | Operation | HTTP | What sends it |
 |---|---|---|
 | SNS | `POST /api/_c/mail.feedback.ses/v1/sns` | an Amazon SNS HTTPS subscription to the topic(s) your SES identity sends bounce and complaint notifications to |
+| Setup | `GET /api/_c/mail.feedback.ses/v1/setup` | the dashboard: the setup checklist (`steps`, each with `state` done, todo, waiting or failed), the endpoint, and when reporting was verified |
+| Test | `POST /api/_c/mail.feedback.ses/v1/test` | **Send test bounce**: mails SES's bounce simulator through the app's mail settings; its bounce verifies reporting |
+| Tick | `POST /api/_c/mail.feedback.ses/v1/tick` | `{step, done}`: marks a step done in the AWS console (`identity`, `notifications`) |
 
 In SES, turn on **Include original headers** for the identity's bounce and complaint notifications, so events carry
 the headers the app put on the message.
@@ -25,7 +29,8 @@ the headers the app put on the message.
 ## Provide
 
 Implement `sesv1.Receiver`: verify the SNS signature (its certificate from an `sns.<region>.amazonaws.com` host over
-HTTPS), confirm subscriptions, and call `feedbackv1.Raise` for each bounced or complained recipient.
+HTTPS), confirm subscriptions, and call `feedbackv1.Raise` for each bounced or complained recipient. Setup, Test and
+Tick back the dashboard's checklist.
 
 ## Extensions
 

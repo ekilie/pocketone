@@ -927,6 +927,21 @@
         return layout({ crumbs: ["Mail", "Settings"] }, bulkmailSettings());
     });
 
+    // reportingLine says whether bounces and complaints reach the app, from mail.feedback/v1's sources
+    function reportingLine(r) {
+        const [icon, cls, lead] = r.ok
+            ? ["ri-checkbox-circle-fill", "txt-success", "Bounce reporting works."]
+            : r.exempt
+                ? ["ri-information-line", "txt-hint", "Bounce reporting isn't set up; dev mode with SMTP off sends to the mail trap, so campaigns don't wait for it."]
+                : ["ri-error-warning-fill", "txt-warning", "Bounce reporting isn't verified, so campaigns wait."];
+        return t.div({ className: "flex gap-10", style: "align-items:flex-start" },
+            t.i({ className: `${icon} ${cls}`, style: "font-size:1.2rem;line-height:1.4", ariaHidden: true }),
+            t.div({},
+                t.div({}, lead, " A permanent bounce always stops bulk mail to the address."),
+                t.div({ className: "txt-hint txt-sm" }, r.summary || "",
+                    ...(r.setupUrl ? [". ", t.a({ href: r.setupUrl }, r.ok ? "Settings → Mail settings" : "Set it up in Settings → Mail settings")] : []))));
+    }
+
     function bulkmailSettings() {
         const data = store({ loading: true, saving: false, s: null, initSerialized: "" });
         // the footer preview lives apart from the form's data, so a new preview doesn't redraw the form
@@ -977,6 +992,7 @@
                     footer: isDefault(data.s) ? "" : data.s.footer, // the default is saved as none, so it follows pocketone.yaml
                     unverifyOnBounce: !!data.s.unverifyOnBounce,
                     complaintUnsubscribesAll: !!data.s.complaintUnsubscribesAll,
+                    sendWithoutReporting: !!data.s.sendWithoutReporting,
                 }));
                 data.initSerialized = snapshot();
                 app.toasts.success("Saved bulk mail settings.");
@@ -1038,10 +1054,11 @@
                 t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "API URL"),
                     t.input({ type: "url", placeholder: s.defaultApiUrl || "Same as the Application URL", value: () => s.apiUrl || "", oninput: (e) => (s.apiUrl = e.target.value) })),
                     t.div({ className: "field-help" }, "Optional. Unsubscribe and email settings links point here, so they have to reach this app's API. Leave it empty when the Application URL does (the address shown). Set it when your site is a separate frontend: with the Application URL at https://example.com and this app's API at https://api.example.com, enter https://api.example.com, or those links open the frontend and fail.")),
-                t.div({ className: "col-lg-12" },
-                    t.p({ className: "txt-hint m-b-0" }, "Bounces and spam complaints come from your mail provider's extension (Amazon SES: its section on ",
-                        t.a({ href: "#/settings/mail" }, "Settings → Mail settings"),
-                        "). A permanent bounce always stops bulk mail to the address.")),
+                t.div({ className: "col-lg-12" }, reportingLine(s.reporting || {})),
+                t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
+                    t.input({ type: "checkbox", checked: () => !!s.sendWithoutReporting, onchange: (e) => (s.sendWithoutReporting = e.target.checked) }),
+                    t.span({}, "Send without bounce reporting")),
+                    t.div({ className: () => `field-help ${s.sendWithoutReporting ? "txt-warning" : ""}` }, "Campaigns wait until bounces and spam complaints are known to reach this app. Tick this to send anyway, for a mail server that doesn't report them: addresses that bounce or complain keep getting mail, which can get your mail blocked.")),
                 t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
                     t.input({ type: "checkbox", checked: () => !!s.unverifyOnBounce, onchange: (e) => (s.unverifyOnBounce = e.target.checked) }),
                     t.span({}, "Unverify accounts on a bounce")),

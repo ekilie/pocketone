@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"pocketone.dev/ext/extkit"
 )
@@ -165,9 +166,18 @@ func (s *SES) HandleSNS(m *SNSMessage) (int, error) {
 			return 0, err
 		}
 		resp.Body.Close()
-		return 0, nil
-	case "UnsubscribeConfirmation":
-		return 0, nil
+		if resp.StatusCode/100 != 2 {
+			return 0, fmt.Errorf("confirming the subscription: SNS answered %s", resp.Status)
+		}
+		return 0, s.updateState(func(st *state) {
+			st.SubscribedAt = time.Now().UTC()
+			st.TopicARN = m.TopicArn
+		})
+	case "UnsubscribeConfirmation": // the subscription is gone: reports stop, so the proof goes too
+		return 0, s.updateState(func(st *state) {
+			st.SubscribedAt, st.TopicARN = time.Time{}, ""
+			st.VerifiedAt, st.VerifiedHost = time.Time{}, ""
+		})
 	case "Notification":
 		return s.raise([]byte(m.Message))
 	}

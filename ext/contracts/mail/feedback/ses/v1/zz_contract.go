@@ -44,6 +44,42 @@ var W = extkit.NewWire(Contract, "mail_feedback_ses", func(inner Receiver, g *ex
 			return impl.SNS(ctx, a, in)
 		},
 	},
+	extkit.Op[Receiver]{
+		Name:   "setup",
+		Desc:   "Is the setup checklist: each step, whether it's done (checked where the app can see it, ticked by a superuser where it can't), and what to do next.",
+		Method: "GET",
+		Path:   "setup",
+		Read:   true,
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Receiver, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			return impl.Setup(ctx, a)
+		},
+	},
+	extkit.Op[Receiver]{
+		Name:   "test",
+		Desc:   "Sends a message to the SES bounce simulator through the app's own mail settings. When its bounce comes back through SNS, bounce reporting is verified.",
+		Method: "POST",
+		Path:   "test",
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Receiver, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			return impl.Test(ctx, a)
+		},
+	},
+	extkit.Op[Receiver]{
+		Name:   "tick",
+		Desc:   "Marks a step the app can't check (Manual) as done or not done.",
+		Method: "POST",
+		Path:   "tick",
+		In:     reflect.TypeOf(TickInput{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Receiver, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in TickInput
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Tick(ctx, a, in)
+		},
+	},
 )
 
 // guardReceiver is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
@@ -66,6 +102,50 @@ func OnSNS(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error) {
 	})
 }
 
+func (d *guardReceiver) Setup(ctx context.Context, a extkit.Auth) (Setup, error) {
+	in := struct{}{}
+	return extkit.Run(d.g, a, "setup", &in, func(in *struct{}) (Setup, error) {
+		return d.inner.Setup(ctx, a)
+	})
+}
+
+// OnSetup binds fn to setup calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// to continue; return an error to refuse.
+func OnSetup(owner any, fn func(e *extkit.CallEvent) error) {
+	W.On(owner, "setup").BindFunc(func(e *extkit.CallEvent) error {
+		return fn(e)
+	})
+}
+
+func (d *guardReceiver) Test(ctx context.Context, a extkit.Auth) (Setup, error) {
+	in := struct{}{}
+	return extkit.Run(d.g, a, "test", &in, func(in *struct{}) (Setup, error) {
+		return d.inner.Test(ctx, a)
+	})
+}
+
+// OnTest binds fn to test calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// to continue; return an error to refuse.
+func OnTest(owner any, fn func(e *extkit.CallEvent) error) {
+	W.On(owner, "test").BindFunc(func(e *extkit.CallEvent) error {
+		return fn(e)
+	})
+}
+
+func (d *guardReceiver) Tick(ctx context.Context, a extkit.Auth, in TickInput) (Setup, error) {
+	return extkit.Run(d.g, a, "tick", &in, func(in *TickInput) (Setup, error) {
+		return d.inner.Tick(ctx, a, *in)
+	})
+}
+
+// OnTick binds fn to tick calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// to continue; return an error to refuse. in is the call's input; changes reach the provider.
+func OnTick(owner any, fn func(e *extkit.CallEvent, in *TickInput) error) {
+	W.On(owner, "tick").BindFunc(func(e *extkit.CallEvent) error {
+		return fn(e, e.Input.(*TickInput))
+	})
+}
+
 // Client is mail.feedback.ses/v1 over HTTP, for the CLI and other apps. It implements Receiver; the token it was made with is
 // the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
@@ -80,4 +160,19 @@ var _ Receiver = (*Client)(nil)
 func (c *Client) SNS(ctx context.Context, _ extkit.Auth, in extkit.RawIn) (Ack, error) {
 	var out Ack
 	return out, c.c.CallRawIn(ctx, "POST", "sns", in, &out)
+}
+
+func (c *Client) Setup(ctx context.Context, _ extkit.Auth) (Setup, error) {
+	var out Setup
+	return out, c.c.Call(ctx, "GET", "setup", struct{}{}, &out)
+}
+
+func (c *Client) Test(ctx context.Context, _ extkit.Auth) (Setup, error) {
+	var out Setup
+	return out, c.c.Call(ctx, "POST", "test", struct{}{}, &out)
+}
+
+func (c *Client) Tick(ctx context.Context, _ extkit.Auth, in TickInput) (Setup, error) {
+	var out Setup
+	return out, c.c.Call(ctx, "POST", "tick", in, &out)
 }

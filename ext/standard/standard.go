@@ -42,6 +42,7 @@ import (
 	robotstxt "pocketone.dev/ext/robots-txt"
 	s3fallback "pocketone.dev/ext/s3-fallback"
 	"pocketone.dev/ext/s3redirect"
+	"pocketone.dev/ext/ses"
 	"pocketone.dev/ext/settings"
 	sitemapxml "pocketone.dev/ext/sitemap-xml"
 	"pocketone.dev/ext/templates"
@@ -68,6 +69,7 @@ type Set struct {
 	PITR       *pitr.Extension
 	Backups    *backups.Extension
 	BulkMail   *bulkmail.Extension
+	SES        *ses.Extension
 	Deploy     *deploy.Extension
 	WASM       *wasm.Extension
 	LLM        *llm.Extension
@@ -108,6 +110,7 @@ func New() *Set {
 		PITR:       pitr.New(pitr.Config{}),
 		Backups:    backups.New(),
 		BulkMail:   bulkmail.New(bulkmail.Config{}),
+		SES:        ses.New(ses.Config{}),
 		Deploy:     deploy.NewExtension(deploy.Config{}),
 		WASM:       wasm.New(wasm.Config{}),
 		LLM:        llm.New(),
@@ -143,7 +146,7 @@ type member struct {
 func (s *Set) members() []member {
 	m := []member{
 		{"Access", s.Access}, {"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"RobotsTxt", s.RobotsTxt}, {"SitemapXML", s.SitemapXML}, {"Pages", s.Pages},
-		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"PITR", s.PITR}, {"Backups", s.Backups}, {"BulkMail", s.BulkMail}, {"Deploy", s.Deploy}, {"WASM", s.WASM}, {"UICache", s.UICache}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
+		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"PITR", s.PITR}, {"Backups", s.Backups}, {"BulkMail", s.BulkMail}, {"SES", s.SES}, {"Deploy", s.Deploy}, {"WASM", s.WASM}, {"UICache", s.UICache}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
 	}
 	for i := range m { // a typed nil pointer in an interface isn't nil
 		if isNil(m[i].ext) {
@@ -186,6 +189,8 @@ func isNil(e extkit.Extension) bool {
 	case *backups.Extension:
 		return v == nil
 	case *bulkmail.Extension:
+		return v == nil
+	case *ses.Extension:
 		return v == nil
 	case *deploy.Extension:
 		return v == nil

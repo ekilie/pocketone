@@ -387,6 +387,8 @@ type settingsResponse struct {
 	DefaultFooter string `json:"defaultFooter"`
 	// DefaultAPIURL is where links go when APIURL is empty: the Application URL (or the host's public URL).
 	DefaultAPIURL string `json:"defaultApiUrl"`
+	// Reporting is whether bounces and complaints reach the app; campaigns wait for it (see SendWithoutReporting).
+	Reporting Reporting `json:"reporting"`
 }
 
 func (s settingsSection) Info() settingsv1.Info {
@@ -394,7 +396,7 @@ func (s settingsSection) Info() settingsv1.Info {
 		Description: "Sender, pace and unsubscribe links."}
 }
 
-func (s settingsSection) Get(context.Context) (json.RawMessage, error) {
+func (s settingsSection) Get(ctx context.Context) (json.RawMessage, error) {
 	bm := s.bm
 	cur, err := bm.Settings()
 	if err != nil {
@@ -412,6 +414,7 @@ func (s settingsSection) Get(context.Context) (json.RawMessage, error) {
 		Allowed:       daily != NoBulkMail,
 		DefaultFooter: bm.defaultFooter(),
 		DefaultAPIURL: bm.defaultAPIURL(),
+		Reporting:     bm.Reporting(ctx),
 	}
 	res.Secret = ""
 	return json.Marshal(res)

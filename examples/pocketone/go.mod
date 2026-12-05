@@ -137,6 +137,7 @@ require (
 	pocketone.dev/ext/robots-txt v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/s3-fallback v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/sandbox v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/ses v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/settings v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/sitemap-xml v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/templates v0.0.0-00010101000000-000000000000 // indirect
@@ -236,3 +237,5 @@ replace pocketone.dev/ext/llms-txt => ../../ext/llms-txt
 replace pocketone.dev/ext/robots-txt => ../../ext/robots-txt
 
 replace pocketone.dev/ext/sitemap-xml => ../../ext/sitemap-xml
+
+replace pocketone.dev/ext/ses => ../../ext/ses

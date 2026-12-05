@@ -8,6 +8,12 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
+- **Bounce reporting setup**: a checklist on Settings → Mail settings (Amazon SES bounce reporting) with each step's
+  state, ticks for the AWS console steps, and **Send test bounce** (SES's mailbox simulator); its bounce, or any real
+  report, verifies reporting for the SMTP host in use. mail.feedback/v1 `Status` reports it; mail.feedback.ses/v1
+  gains `setup`, `test` and `tick`. Subscriptions confirmed and unsubscribed are recorded.
+- In the standard set: every PocketOne app has it, idle until it sends through SES.
+
 - New extension: Amazon SES bounces and complaints, received through SNS at `mail.feedback.ses/v1` and raised as
   mail.feedback/v1 events (soft bounces too, marked not permanent), with the original message's headers. Takes over
   the SES endpoint Bulk Mail used to have.

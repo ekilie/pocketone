@@ -8,6 +8,14 @@ declare namespace contracts.mail.feedback.ses.v1 {
     contentType: string;
     header: Record<string, Array<string>>;
   }
+
+  /**
+   * TickInput ticks or unticks a manual step.
+   */
+  interface TickInput {
+    step: string;
+    done: boolean;
+  }
 }
 
 /**
@@ -20,3 +28,32 @@ declare namespace contracts.mail.feedback.ses.v1 {
  * @group PocketOne
  */
 declare function onMailFeedbackSesSns(handler: (e: contracts.CallEvent<contracts.mail.feedback.ses.v1.ExtkitRawIn>) => void): void;
+/**
+ * Setup is the setup checklist: each step, whether it's done (checked where the app can see it, ticked by a
+ * superuser where it can't), and what to do next.
+ *
+ * Runs on every setup call to mail.feedback.ses/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+ * refuse.
+ *
+ * @group PocketOne
+ */
+declare function onMailFeedbackSesSetup(handler: (e: contracts.CallEvent<{}>) => void): void;
+/**
+ * Test sends a message to the SES bounce simulator through the app's own mail settings. When its bounce comes back
+ * through SNS, bounce reporting is verified.
+ *
+ * Runs on every test call to mail.feedback.ses/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+ * refuse.
+ *
+ * @group PocketOne
+ */
+declare function onMailFeedbackSesTest(handler: (e: contracts.CallEvent<{}>) => void): void;
+/**
+ * Tick marks a step the app can't check (Manual) as done or not done.
+ *
+ * Runs on every tick call to mail.feedback.ses/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+ * refuse.
+ *
+ * @group PocketOne
+ */
+declare function onMailFeedbackSesTick(handler: (e: contracts.CallEvent<contracts.mail.feedback.ses.v1.TickInput>) => void): void;

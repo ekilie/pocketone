@@ -3,8 +3,8 @@
 // provider's own extension receives its reports (ext/ses for Amazon SES) and calls [Raise]; handlers bind [OnEvent]
 // (a suppression list adds the address, a CRM marks the contact).
 //
-// Providers implement [Source] so an app can see who reports to it; the events themselves go through [OnEvent],
-// whoever raised them.
+// Providers implement [Source] so an app can see who reports to it and whether that works ([Source.Status]); the
+// events themselves go through [OnEvent], whoever raised them.
 package feedbackv1
 
 //go:generate go run pocketone.dev/ext/contracts/cmd/contractgen
@@ -25,6 +25,25 @@ import (
 type Source interface {
 	// Name is the provider's label, the [Event.Source] of the events it raises ("ses").
 	Name(ctx context.Context) (string, error)
+
+	// Status says whether the app's mail goes through this provider and whether its reports are known to arrive, so
+	// a sender (Bulk Mail) can refuse bulk mail it would get no bounces for.
+	Status(ctx context.Context) (Status, error)
+}
+
+// Status is how a provider's reporting stands on this app.
+type Status struct {
+	// Carries is true when the app's mail goes through this provider (Amazon SES: the SMTP host is SES's).
+	Carries bool `json:"carries"`
+	// Verified is the last proof that its reports reach the app, for the mail the app sends now: a test bounce that
+	// came back, or a real report. Zero: never, or not since the app changed how it sends.
+	Verified time.Time `json:"verified"`
+	// LastReport is when its last report arrived (zero: never).
+	LastReport time.Time `json:"lastReport"`
+	// Summary is one line for a dashboard ("Amazon SES · subscription confirmed · verified Dec 5").
+	Summary string `json:"summary"`
+	// SetupURL is the dashboard page where it's set up and tested ("#/settings/mail").
+	SetupURL string `json:"setupUrl"`
 }
 
 // Kinds of feedback.
