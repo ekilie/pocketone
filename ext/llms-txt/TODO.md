@@ -1,0 +1,14 @@
+# llms.txt: waiting on something else
+
+## Pages lists its pages
+
+**Waits on:** Ben deciding whether a `## Pages` section is opt-in (a `+config.js` switch) or on by default.
+
+Pages adds `## Pages`: its static routes with each page's title (front matter, or the first heading), as llms.txt
+link lists. Dynamic routes (`[id]`) and `_private` files never appear.
+
+## Billing lists what's for sale
+
+**Waits on:** public SKU listings in billing/v1 (pocketbrain `plans/billing-sku-listings.md`).
+
+Billing adds `## Pricing` from the SKUs an app lists publicly, opt-in.

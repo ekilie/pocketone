@@ -6,6 +6,11 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ## Unreleased
 
+### Added
+
+- [llms.txt](../llms-txt/README.md) (`llms-txt`) joins the set, on by default: a generated `/llms.txt` for AI agents, with
+  MCP's section, a preamble in Settings and `$llmsTxt.add` in `pb_hooks`. `llms-txt: {enabled: false}` turns it off.
+
 ## 0.1.3 (2026-11-24)
 
 ### Added

@@ -138,7 +138,8 @@ order of preference:
 Rules every extension follows:
 
 - **Every API a client can call is a contract operation** under `/api/_c/<id>/`. Extensions register no routes of their
-  own; only paths a standard fixes stay at the root (`/.well-known/*`, `/mcp`).
+  own; only paths a standard fixes stay at the root (`/.well-known/*`, `/mcp`, and the llms.txt extension's fallback
+  `/llms.txt`, which an app's own file replaces).
 - **Never import another extension's module** (tests and examples may). Anything shared, such as helpers, scopes or a
   client, belongs in the contract package.
 - **Declare by contract id, never by extension name**, in `Contracts()` (`Implements`, `Defaults`, `Wraps`, `Requires`,

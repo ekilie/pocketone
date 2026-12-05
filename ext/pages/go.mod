@@ -97,6 +97,7 @@ require (
 	pocketone.dev/ext/llm v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm-chat v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/llm-search v0.0.0-00010101000000-000000000000 // indirect
+	pocketone.dev/ext/llms-txt v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/mcp v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/multisite v0.0.0-00010101000000-000000000000 // indirect
 	pocketone.dev/ext/pitr v0.0.0-00010101000000-000000000000 // indirect
@@ -189,3 +190,5 @@ replace pocketone.dev/ext/llm-chat => ../llm-chat
 replace pocketone.dev/ext/kv => ../kv
 
 replace pocketone.dev/ext/llm-search => ../llm-search
+
+replace pocketone.dev/ext/llms-txt => ../llms-txt

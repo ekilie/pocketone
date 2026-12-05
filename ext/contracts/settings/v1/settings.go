@@ -68,7 +68,8 @@ type Info struct {
 // Field types.
 const (
 	FieldText     = "text"
-	FieldSecret   = "secret" // Get returns it empty, with "<key>Set": true when one is saved; saving it empty keeps it
+	FieldTextarea = "textarea" // several lines of text (Markdown, say); dashboards without it show a one-line input
+	FieldSecret   = "secret"   // Get returns it empty, with "<key>Set": true when one is saved; saving it empty keeps it
 	FieldBool     = "bool"
 	FieldNumber   = "number"
 	FieldSelect   = "select"

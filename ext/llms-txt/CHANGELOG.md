@@ -1,0 +1,13 @@
+# llms.txt changelog
+
+Changes to `ext/llms-txt`, newest first. A user-visible change adds its line under `## Unreleased` in the same
+commit. Each PocketOne release raises this extension's `version:` when there's something under `## Unreleased` and
+renames the section to that version ([Changelogs](../../docs/extensions.md#changelogs)).
+
+## Unreleased
+
+### Added
+
+- A generated `/llms.txt` for agents browsing your app: your app's name, a preamble you write in Settings →
+  Extensions → llms.txt, then sections extensions and `pb_hooks` add (`$llmsTxt.add(heading, content)`, merged by
+  heading). Your own `llms.txt` in `pb_public` or `pb_pages` answers instead. Off with `llms-txt: {enabled: false}`.

@@ -33,6 +33,7 @@ import (
 	"pocketone.dev/ext/llm"
 	llmchat "pocketone.dev/ext/llm-chat"
 	llmsearch "pocketone.dev/ext/llm-search"
+	llmstxt "pocketone.dev/ext/llms-txt"
 	"pocketone.dev/ext/mcp"
 	"pocketone.dev/ext/pages"
 	"pocketone.dev/ext/pitr"
@@ -54,6 +55,7 @@ type Set struct {
 	APITokens  *apitokens.Extension
 	Remotes    *remotes.Extension
 	MCP        *mcp.Extension
+	LLMsTxt    *llmstxt.Extension
 	Pages      *pages.Extension
 	S3Fallback *s3fallback.Extension
 	S3Redirect *s3redirect.Extension
@@ -90,6 +92,7 @@ func New() *Set {
 		APITokens:  apitokens.New(apitokens.Config{}),
 		Remotes:    remotes.New(remotes.Config{}),
 		MCP:        mcp.New(mcp.Config{}),
+		LLMsTxt:    llmstxt.New(),
 		Pages:      pages.New(pages.Config{}),
 		S3Fallback: s3fallback.New(s3fallback.Config{}),
 		S3Redirect: s3redirect.New(s3redirect.Config{}),
@@ -130,7 +133,7 @@ type member struct {
 
 func (s *Set) members() []member {
 	m := []member{
-		{"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"Pages", s.Pages},
+		{"Settings", s.Settings}, {"Templates", s.Templates}, {"Cache", s.Cache}, {"APITokens", s.APITokens}, {"Remotes", s.Remotes}, {"MCP", s.MCP}, {"LLMsTxt", s.LLMsTxt}, {"Pages", s.Pages},
 		{"S3Fallback", s.S3Fallback}, {"S3Redirect", s.S3Redirect}, {"PITR", s.PITR}, {"Backups", s.Backups}, {"BulkMail", s.BulkMail}, {"Deploy", s.Deploy}, {"WASM", s.WASM}, {"UICache", s.UICache}, {"KV", s.KV}, {"LLM", s.LLM}, {"LLMChat", s.LLMChat}, {"LLMSearch", s.LLMSearch},
 	}
 	for i := range m { // a typed nil pointer in an interface isn't nil
@@ -154,6 +157,8 @@ func isNil(e extkit.Extension) bool {
 	case *remotes.Extension:
 		return v == nil
 	case *mcp.Extension:
+		return v == nil
+	case *llmstxt.Extension:
 		return v == nil
 	case *pages.Extension:
 		return v == nil

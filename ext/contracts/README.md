@@ -40,6 +40,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`llm.text/v1`](llm/text/v1/README.md) | Ask a language model: a prompt or a conversation in, text (or JSON matching a schema) out, whole or streamed. | llm | llm-chat |  | @benallfree |
 | [`llm.transcribe/v1`](llm/transcribe/v1/README.md) | Write down what's said in audio: an audio file in, text out. | llm |  |  | @benallfree |
 | [`llm.video/v1`](llm/video/v1/README.md) | Make video from a prompt (and a first frame), as a job: start it, follow it, fetch its files (or wait for them). | llm |  |  | @benallfree |
+| [`llmstxt/v1`](llmstxt/v1/README.md) | The app's /llms.txt for agents browsing the site, built from sections any extension or pb_hooks file adds. | llms-txt (default) |  | mcp | @benallfree |
 | [`mail.fallback/v1`](mail/fallback/v1/README.md) | Where an app's mail goes when SMTP is off: a chain of providers that send it or pass it on. | mailrelay, mailtrap |  |  | @benallfree |
 | [`mail.feedback.ses/v1`](mail/feedback/ses/v1/README.md) | Where Amazon SNS delivers SES bounce and complaint notifications; raised as mail.feedback/v1 events. | ses |  |  | @benallfree |
 | [`mail.feedback/v1`](mail/feedback/v1/README.md) | Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them. | ses |  | bulkmail | @benallfree |
@@ -50,7 +51,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`remote/v1`](remote/v1/README.md) | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
 | [`restore/v1`](restore/v1/README.md) | Put an app's data back as it was at a moment: from continuous history, or the latest backup before it. | backups (default), pitr |  |  | @benallfree |
 | [`runtime/v1`](runtime/v1/README.md) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](settings/v1/README.md) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | billing, bulkmail, creem, llm, mailrelay, paddle, pitr, ses, stripe, vacuum | @benallfree |
+| [`settings/v1`](settings/v1/README.md) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | billing, bulkmail, creem, llm, llms-txt, mailrelay, paddle, pitr, ses, stripe, vacuum | @benallfree |
 | [`templates/v1`](templates/v1/README.md) | An extension's own pages as Go templates a project can eject and edit. | templates |  | api-tokens | @benallfree |
 | [`tls/v1`](tls/v1/README.md) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
 | [`vacuum/v1`](vacuum/v1/README.md) | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |

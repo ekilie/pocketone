@@ -46,14 +46,34 @@ Tools that `pb_hooks` declare before MCP registers wait for it. The module is `p
 
 ## Configure
 
-There is no `pocketone.yaml` section, flag, environment variable or settings screen for MCP. In `pocketone` it serves
-`/mcp` with every built-in tool, and:
+In `pocketone` MCP serves `/mcp` with every built-in tool, and:
 - anyone who can sign in through [the OAuth server](../api-tokens/OAUTH.md) can connect: superusers and app users of
   any auth collection, each with their own rights;
 - an agent's connection doesn't expire; it lasts until you revoke it;
 - the server's name for clients comes from **Settings → Application → Application name**.
 
-A Go build can change the path, the tools, the caps and the sign-in (see [Go config](#go-config)).
+- agents browsing the site find it through the app's [`/llms.txt`](../llms-txt/README.md), where MCP adds a section.
+
+To turn MCP off on a single app, in `pocketone.yaml`:
+
+```yaml
+mcp:
+  enabled: false
+```
+
+On a multisite host that doesn't reach the instances: an instance sets `extensions.mcp.enabled: false` (or pocker's
+`isolate_config` does, for every instance). A Go build can change the tools, the caps and the sign-in (see
+[Go config](#go-config)).
+
+### llms.txt
+
+MCP clients find sign-in through `/mcp` and its `/.well-known` metadata, but an agent that only browses the site has
+no way to know `/mcp` exists. So MCP adds an `## MCP` section to the app's [`/llms.txt`](../llms-txt/README.md)
+(llmstxt/v1): the `/mcp` URL (built like the OAuth resource URL: `Config.PublicURL`, else the request's host), how to
+sign in (OAuth, or a pasted PocketBase token without the OAuth server), the protected resource metadata, and a link to
+the [MCP walkthrough](https://pocketone.dev/docs/mcp). It never lists tools, which depend on who signs in, or
+`Config.Instructions`, which are meant for a connected agent. The section is left out when another `mcp/v1` provider
+serves `/mcp`. To change it or leave it out, write your own `llms.txt` ([llms.txt](../llms-txt/README.md#configure)).
 
 ### Scopes
 
@@ -195,12 +215,13 @@ In `pocketone` it always is.
 | [OAuth](../api-tokens/OAUTH.md) (in Tokens) | Signs MCP clients in. MCP points clients at it from the protected resource metadata, turns on its client self-registration, and makes tokens bound to `/mcp` never expire. Who may sign in comes from its `Collections` (default: superusers and every auth collection). |
 | [Tokens](../api-tokens/README.md) | The access tokens are API tokens bound to `https://<host>/mcp` (RFC 8707): they work nowhere else, and are listed and revoked under Settings → API tokens. |
 | Your token scopes | On a full-access connection a tool call holds every scope you registered (except ones its collection can't hold): `$apiTokens.requireScope` guards pass, and `@request.headers.x_token_scope_<name>` is `"1"` in collection rules. On a connection limited to scopes it holds only those, and requests they don't cover are refused (see [Scopes](#scopes)). |
+| [llms.txt](../llms-txt/README.md) | MCP adds `## MCP` to the app's `/llms.txt` (llmstxt/v1), so agents browsing the site find `/mcp`. |
 | [Pages](../pages/README.md) | A `pb_pages` endpoint (a `.ts` file with no template) is a REST endpoint like any other; declare its tool with `$mcp.addEndpoint`. |
 | [S3 Redirect](../s3redirect/README.md) | `pb_download_file` follows its one redirect to storage. |
 | JS hooks | `$mcp` in `pb_hooks` (above). |
 
 On a [multisite host](../multisite/README.md), every instance that runs PocketOne has MCP from the standard set, with
-its own tokens, OAuth sign-in and `/mcp`; with Pocker, an instance turns it off with `extensions.mcp.enabled: false`.
+its own tokens, OAuth sign-in, `/mcp` and its `/llms.txt` section; with Pocker, an instance turns it off with `extensions.mcp.enabled: false`.
 
 ### Tools from Go
 

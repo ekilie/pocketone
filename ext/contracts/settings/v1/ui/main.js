@@ -32,6 +32,9 @@
                     t.input({ id, type: "checkbox", className: "switch", checked: () => !!v(), onchange: (e) => set(e.target.checked) }),
                     t.label({ htmlFor: id }, t.span({ className: "txt" }, f.label)));
             }
+            case "textarea":
+                return t.textarea({ rows: 8, required: !!f.required, placeholder: f.placeholder || "",
+                    value: () => v() ?? "", oninput: (e) => set(e.target.value) });
             case "select":
                 return t.select({ required: !!f.required, onchange: (e) => set(e.target.value) },
                     ...(f.options || []).map((o) => t.option({ value: o.value, selected: () => (v() ?? "") === o.value }, o.label || o.value)));

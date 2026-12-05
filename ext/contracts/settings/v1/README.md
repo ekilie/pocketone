@@ -35,7 +35,7 @@ settingsv1.Add(app, mySection{}) // Info, Get, Save; Test too if the settings ca
 
 and declares `WorksWith: extkit.IDs("settings/v1")`.
 
-Give the section's `Info` `Fields` (key, label, type `text`, `secret`, `bool`, `number`, `select`, `url` or
+Give the section's `Info` `Fields` (key, label, type `text`, `textarea`, `secret`, `bool`, `number`, `select`, `url` or
 `readonly`, help) and the dashboard renders its form, Save and Test with no JS of your own. `Group` puts it on another
 extension's page (`"billing"`: the Billing page, with each payment processor's section); without one it shows under
 Settings → Extensions. A section without fields brings its own UI.
@@ -54,6 +54,7 @@ Settings → Extensions. A section without fields brings its own UI.
 | [bulkmail](../../../../ext/bulkmail/README.md) | works with |
 | [creem](../../../../ext/creem/README.md) | works with |
 | [llm](../../../../ext/llm/README.md) | works with |
+| [llms-txt](../../../../ext/llms-txt/README.md) | works with |
 | [mailrelay](../../../../ext/mailrelay/README.md) | works with |
 | [paddle](../../../../ext/paddle/README.md) | works with |
 | [pitr](../../../../ext/pitr/README.md) | works with |

@@ -283,6 +283,7 @@ func Register(app core.App, cfg Config) (*Server, error) {
 	// mcp/v1: the endpoint at /mcp, its metadata, and the tools of every contract the app provides
 	mcpv1.Contract.ProvideDefault(app, endpoint{s})
 	mcpv1.Bind(app)
+	s.addLLMsTxt() // llmstxt/v1: MCP's section of /llms.txt, whoever serves the file
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		s.setupAuth()
