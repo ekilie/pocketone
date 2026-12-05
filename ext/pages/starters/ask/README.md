@@ -1,7 +1,7 @@
 # Ask starter
 
 Ask your docs a question and get a short answer with links to the pages it came from. The docs are Markdown files in
-`pb_pages/docs/`, served as pages and kept in an [LLM Search](https://pocketone.dev/docs/extensions/llm/guides/search)
+`pb_pages/docs/`, served as pages and kept in an [LLM Search](https://pocketone.dev/docs/ai/guides/search)
 bucket that's read again whenever they change. Each answer is one model call, counted for the visitor, so the limits in
 Settings → LLM keep a public copy from running up a bill.
 

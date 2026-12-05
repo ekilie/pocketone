@@ -92,7 +92,7 @@ no runtime overhead.
 ### Many instances on one server
 
 `pocketone serve` runs a single app unless `pocketone.yaml` has a `multisite` section. With one, it hosts many
-instances, routed by hostname ([PocketBase isolates](https://pocketone.dev/docs/features/isolates)).
+instances, routed by hostname ([PocketBase isolates](https://pocketone.dev/docs/isolates)).
 
 | Extension | What it does | Default |
 |---|---|---|

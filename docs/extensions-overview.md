@@ -85,7 +85,7 @@ A contract with operations is a wire API. Every operation is, from one definitio
 | An MCP tool | at `/mcp`: the [MCP tools](/docs/reference/mcp) reference |
 | A hook in Go and JS | `deployv1.OnUpload`, `onDeployUpload`: change the input or refuse the call |
 
-Every caller passes the same check: a superuser's auth token, or an [API token](/docs/features/tokens) with the
+Every caller passes the same check: a superuser's auth token, or an [API token](/docs/tokens) with the
 operation's scope. Only paths a standard fixes stay outside `/api/_c/`: `/.well-known/*` and `/mcp`.
 
 ## From JavaScript

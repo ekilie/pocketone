@@ -23,7 +23,7 @@ module.exports = {
 
 and `$billing.entitlements(ctx.auth)` tells you what they have.
 
-Somebody can also pay first and get an account after, which is how a lot of people actually want to buy. Billing isn't in the stock `pocketone` binary. Apps that sell add it, and the processors they use, in a small custom build. [Add Billing to your app](/docs/extensions/billing/install) walks through it.
+Somebody can also pay first and get an account after, which is how a lot of people actually want to buy. Billing isn't in the stock `pocketone` binary. Apps that sell add it, and the processors they use, in a small custom build. [Add Billing to your app](/docs/billing/install) walks through it.
 
 **PocketBase v0.43.0.** Apps pass Go contexts with `app.WithContext(ctx)` now, and an OAuth2 sign-in that finishes from a different IP gets a confirmation page instead of an error. If you have a custom Go build, there are some renames (`SaveWithContext(ctx, m)` becomes `WithContext(ctx).Save(m)` and so on).
 

@@ -51,11 +51,15 @@ every extension that got a new version, with a link to its changes. Upstream Poc
   `paymentsv1.SKUTable` and create its collection with `paymentsv1.CreateSKUTable` in a migration
   ([payments/v1](ext/contracts/payments/v1/README.md#provide)).
 
+### Changed
+
+- **pocketone.dev docs moved.** Each extension's end-user docs now sit where its `docs/index.md` says (`path:`), as ordinary /docs pages: [Pages](https://pocketone.dev/docs/pages), [Billing](https://pocketone.dev/docs/billing), [AI in your app](https://pocketone.dev/docs/ai), [Bulk mail](https://pocketone.dev/docs/bulk-mail), [Point-in-time restore](https://pocketone.dev/docs/restore) and the rest. The Features walkthroughs are now their extensions' docs. Extension READMEs stay at `/docs/extensions/<name>`. Old `/docs/extensions/<name>/...` docs URLs and `/docs/features/<name>` aren't redirected. For extension authors: `docs/index.md` needs `path:`, and `docs/_private/toc.md` is now optional ([Writing an extension](https://pocketone.dev/docs/writing-an-extension)).
+
 ## v0.0.1-alpha.15 (2026-12-03)
 
 ### Highlights
 
-- **Billing (new).** Sell subscriptions and one-time purchases from your app through Stripe, Paddle or Creem: products, checkout (signed in or pay first), webhooks, entitlements, manual grants, a Billing page in the dashboard and `$billing` in page code. Billing and its processors are community extensions, added in a custom build ([Add Billing to your app](https://pocketone.dev/docs/extensions/billing/install)).
+- **Billing (new).** Sell subscriptions and one-time purchases from your app through Stripe, Paddle or Creem: products, checkout (signed in or pay first), webhooks, entitlements, manual grants, a Billing page in the dashboard and `$billing` in page code. Billing and its processors are community extensions, added in a custom build ([Add Billing to your app](https://pocketone.dev/docs/billing/install)).
 - **Built on PocketBase v0.43.0.** Apps pass Go contexts with `app.WithContext(ctx)`, and an OAuth2 sign-in that finishes from a different IP gets a confirmation page instead of an error. Custom Go builds have a few renames (Upgrading, below).
 - **Go contexts in JS.** `new TimeoutContext(seconds)` and `new CancelContext()` stop work early in `$app.withContext(ctx)`, `fn.async(ctx, ...)`, `$llm.withContext(ctx)` and `$wasm.withContext(ctx)`. They replace `AbortController`, `AbortSignal` and `asyncWith`, which are gone ([JSVM](ext/jsvm/CHANGELOG.md), [LLM](ext/llm/CHANGELOG.md)).
 - **Bulk Mail checks recipients at send time.** A recipient deleted or no longer in the audience since the campaign was queued is skipped, and new **Links URL** and **Unverify accounts on a bounce or complaint** settings ([Bulk Mail](ext/bulkmail/CHANGELOG.md)).
@@ -107,7 +111,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Highlights
 
-- **LLM replaces Agent.** Your app calls cloud models on your own keys: text, pictures, speech, transcription, music, video and embeddings, from Vultr, Cloudflare Workers AI, OpenRouter or any OpenAI-compatible API. Add providers in Settings → LLM, then `await $llm.text.completeAsync({ model: "vultr/glm-5.3", prompt })` in page code. Every result says what it cost, every call is recorded, and limits in Settings → LLM (whole app, each user, each guest) stop a bill before it happens. Voice cloning and reference images are in too ([AI in your app](https://pocketone.dev/docs/extensions/llm)). Agent and its built-in model are gone (see Upgrading).
+- **LLM replaces Agent.** Your app calls cloud models on your own keys: text, pictures, speech, transcription, music, video and embeddings, from Vultr, Cloudflare Workers AI, OpenRouter or any OpenAI-compatible API. Add providers in Settings → LLM, then `await $llm.text.completeAsync({ model: "vultr/glm-5.3", prompt })` in page code. Every result says what it cost, every call is recorded, and limits in Settings → LLM (whole app, each user, each guest) stop a bill before it happens. Voice cloning and reference images are in too ([AI in your app](https://pocketone.dev/docs/ai)). Agent and its built-in model are gone (see Upgrading).
 - **New: LLM Search.** Named buckets of your app's content (files, folders, zips, web pages, Git repositories, collections) searched by meaning and keywords, and `enrich: ["help"]` on a completion or chat sends the best passages with the question. The new `ask` starter kit builds on it: `pocketone pages create mydocs --starter ask` ([LLM Search](ext/llm-search/README.md)).
 - **Pages routes go by file extension, like PHP.** `about.ts` beside `about.ets` is that page's code, and a `.ts` with no template is an endpoint; `+page.ts` and `+api.ts` are gone (see Upgrading). Async routes can wait up to 15 minutes, `setTimeout` and friends work, and `ctx.realtime.subscribe()` streams record changes to the visitor with the collection's rules applied ([Pages](ext/pages/CHANGELOG.md)).
 - **New: Key-Value Store.** `$kv.get/set/delete/list` keeps named JSON values without a collection or a migration, on by default ([Key-Value Store](ext/kv/README.md)).

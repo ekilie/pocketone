@@ -20,7 +20,7 @@ const r = await $llm.text.completeAsync({
 
 It's not just text. `$llm` draws pictures, reads text aloud (in a cloned voice if you give it a clip), writes down what's said in audio, makes music and video, and turns text into embeddings. Every call runs off the JS VM, so your app keeps serving while a model works.
 
-I didn't want anybody waking up to a surprise bill, so every call is recorded with what it cost, and Settings → LLM has limits: for the whole app, each signed-in user, each guest, or all guests together, by dollars, tokens or calls a day or a month. If you need something fancier, `$llm.onCall` lets you write your own. More in [AI in your app](/docs/extensions/llm).
+I didn't want anybody waking up to a surprise bill, so every call is recorded with what it cost, and Settings → LLM has limits: for the whole app, each signed-in user, each guest, or all guests together, by dollars, tokens or calls a day or a month. If you need something fancier, `$llm.onCall` lets you write your own. More in [AI in your app](/docs/ai).
 
 **Search buckets.** LLM Search keeps named buckets of your content (files, folders, zips, web pages, Git repos, collections) and searches them by meaning and keywords. Add `enrich: ["help"]` to a completion or a chat and the best passages go along with the question. The new `ask` [starter kit](/docs/starters/ask) puts it together into an "ask my docs" app: `pocketone pages create mydocs --starter ask`. The search box on pocketone.dev works the same way now.
 

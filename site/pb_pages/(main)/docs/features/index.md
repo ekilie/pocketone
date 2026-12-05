@@ -32,7 +32,7 @@ routerAdd("GET", "/api/orders/{id}/total", async (e) => {
 })
 ```
 
-**[Pages in TSX, TypeScript or EJS](/docs/features/sites).** Put a `.tsx`, `.jsx`, `.ejs` or `.md` file in `pb_pages`
+**[Pages in TSX, TypeScript or EJS](/docs/pages/sites).** Put a `.tsx`, `.jsx`, `.ejs` or `.md` file in `pb_pages`
 and it's a server-rendered page, with your records a function call away. Components `import` each other, and a page's
 code and endpoints are `.ts` files beside them. Every part of a page can `await`: loaders, handlers, middleware, EJS tags and
 `async` components, and sibling components render at the same time. esbuild is built into the binary: no Node, no
@@ -55,7 +55,7 @@ export default async function Product({ ctx }: any) {
 
 ## Hundreds of apps in one process
 
-**[PocketBase isolates](/docs/features/isolates).** One `pocketone` process runs hundreds of PocketBase apps as
+**[PocketBase isolates](/docs/isolates).** One `pocketone` process runs hundreds of PocketBase apps as
 isolates, routed by hostname. Each is a complete app with its own data, hooks and dashboard. It starts on its first
 request in tens of milliseconds, costs about 3 MB while it runs, and is sandboxed from the others: its own memory cap,
 time limits, files, SQL and secrets. No container per app, no idle memory to pay for.
@@ -72,15 +72,15 @@ pocker: { root: ./pb_root }
 | | What you get |
 |---|---|
 | [QuickJS hooks](/docs/quickjs) | `async`/`await`, ES module `import`, TypeScript, shared globals and hard limits, on the same JS API |
-| [Pages](/docs/features/sites) | Server-rendered pages in TSX, JSX, TypeScript, EJS or Markdown, with `await` everywhere and no build step |
-| [PocketBase isolates](/docs/features/isolates) | Hundreds of apps in one process, each starting in tens of ms, about 3 MB each, sandboxed |
-| [Point-in-time restore](/docs/features/restore) | Every change recorded; restore to any second in the last 72 hours, and undo the restore |
-| [Deploy and live sync](/docs/features/deploy) | `pocketone deploy` uploads only what changed; `pocketone dev` syncs a folder both ways and streams logs |
-| [Remote CLI](/docs/features/remote) | Admin commands against any app, from your terminal, a script or an agent |
-| [API tokens and OAuth](/docs/features/tokens) | Named, scoped tokens you revoke one by one; your app is an OAuth server |
-| [MCP for AI agents](/docs/features/mcp) | `/mcp` on every app, with OAuth sign-in and your own tools from `pb_hooks` |
-| [Bulk mail](/docs/features/bulk-mail) | Campaigns from the dashboard, with unsubscribes, suppression and pacing |
-| [Desktop apps](/docs/extensions/desktop) | The same folder builds into native macOS, Windows and Linux apps with `pocketone desktop build`, each user's data on their machine (preview) |
+| [Pages](/docs/pages/sites) | Server-rendered pages in TSX, JSX, TypeScript, EJS or Markdown, with `await` everywhere and no build step |
+| [PocketBase isolates](/docs/isolates) | Hundreds of apps in one process, each starting in tens of ms, about 3 MB each, sandboxed |
+| [Point-in-time restore](/docs/restore) | Every change recorded; restore to any second in the last 72 hours, and undo the restore |
+| [Deploy and live sync](/docs/deploy) | `pocketone deploy` uploads only what changed; `pocketone dev` syncs a folder both ways and streams logs |
+| [Remote CLI](/docs/remote) | Admin commands against any app, from your terminal, a script or an agent |
+| [API tokens and OAuth](/docs/tokens) | Named, scoped tokens you revoke one by one; your app is an OAuth server |
+| [MCP for AI agents](/docs/mcp) | `/mcp` on every app, with OAuth sign-in and your own tools from `pb_hooks` |
+| [Bulk mail](/docs/bulk-mail) | Campaigns from the dashboard, with unsubscribes, suppression and pacing |
+| [Desktop apps](/docs/desktop) | The same folder builds into native macOS, Windows and Linux apps with `pocketone desktop build`, each user's data on their machine (preview) |
 | [pocketone.yaml](/docs/pocketone-yaml) | One config file, with every extension's options and a `.env` for secrets |
 
 Each page shows the feature in the dashboard, from your terminal and from an agent. For how a feature works or how to

@@ -24,7 +24,7 @@ Every record has an `id` (15 characters, made for you unless you set one). Base 
 
 Open the dashboard (`/_/`), choose **New collection**, name it, add fields, and save. With automigrate on (the
 default for `pocketone serve`), saving writes a migration file to `pb_migrations`, so the change goes with your code
-when you [deploy](/docs/features/deploy) it. See [Migrations](/docs/migrations).
+when you [deploy](/docs/deploy) it. See [Migrations](/docs/migrations).
 
 ![The dashboard: collections in the sidebar, and the posts collection's records](/docs/screenshots/dashboard-collection-records.jpg)
 

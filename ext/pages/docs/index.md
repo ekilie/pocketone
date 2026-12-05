@@ -1,6 +1,7 @@
 ---
 title: Pages
 description: No-build, server-rendered multi-page apps for PocketOne. Pages is built into the pocketone binary as the pages extension.
+path: /docs/pages
 section: Websites
 ---
 
@@ -8,13 +9,13 @@ section: Websites
 <aside class="announce rise">
 <p class="announce-eyebrow">pocketpages.dev has moved</p>
 <h2>PocketPages is now Pages, part of PocketOne</h2>
-<p>Pages (formerly PocketPages) is built into the <code>pocketone</code> binary as the <a href="/docs/extensions/pages/extension">pages extension</a>: no npm package, no boot file, no build step. Its docs and blog live here now, beside every other PocketOne extension. Coming from the npm package (0.x)? Start with <a href="/docs/extensions/pages/moving-from-0x">Moving from PocketPages 0.x</a>.</p>
+<p>Pages (formerly PocketPages) is built into the <code>pocketone</code> binary as the <a href="/docs/extensions/pages">pages extension</a>: no npm package, no boot file, no build step. Its docs and blog live here now, beside every other PocketOne extension. Coming from the npm package (0.x)? Start with <a href="/docs/pages/moving-from-0x">Moving from PocketPages 0.x</a>.</p>
 </aside>
 <div class="splash inset">
 <section class="hero">
 <div>
 <div class="hero-brand rise">
-<span class="avatar"><img src="/docs/extensions/pages/pocketpages-logo.png" alt="Pages logo" /></span>
+<span class="avatar"><img src="/docs/pages/pocketpages-logo.png" alt="Pages logo" /></span>
 <h1 class="hero-title">Pages</h1>
 <pre><code class="language-bash">brew install pocketonehq/tap/pocketone
 pocketone pages create myapp</code></pre>
@@ -22,8 +23,8 @@ pocketone pages create myapp</code></pre>
 </div>
 <p class="hero-tagline rise" style="--delay: 0.2s; --rise: 30px">No-Build Multi-Page Apps for <span>PocketOne</span></p>
 <div class="cta-row rise" style="--delay: 0.4s; --rise: 30px">
-<a href="/docs/extensions/pages/overview" class="btn btn-accent"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253z"></path></svg> Read the Docs</a>
-<a href="/docs/extensions/pages/installation" class="btn btn-outline"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> Quick Start</a>
+<a href="/docs/pages/overview" class="btn btn-accent"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253z"></path></svg> Read the Docs</a>
+<a href="/docs/pages/installation" class="btn btn-outline"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> Quick Start</a>
 </div>
 <pre><code class="language-ets">&lt;!-- pb_pages/index.ets --&gt;
 &lt;%= `Hello, PocketOne!` %&gt;</code></pre>

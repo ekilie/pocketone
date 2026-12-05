@@ -126,11 +126,11 @@
         <div
           class="flex flex-col sm:flex-row gap-4 justify-center items-center mt-12"
         >
-          <a href="https://pocketone.dev/docs/extensions/pages/overview" class="btn-primary"
+          <a href="https://pocketone.dev/docs/pages/overview" class="btn-primary"
             >Get Started →</a
           >
           <a
-            href="https://pocketone.dev/docs/extensions/pages"
+            href="https://pocketone.dev/docs/pages"
             class="px-8 py-4 border-2 border-white/30 text-white font-semibold rounded-xl hover:bg-white/10 transition-all duration-300"
           >
             View Docs

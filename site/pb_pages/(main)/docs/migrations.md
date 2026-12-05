@@ -22,7 +22,7 @@ pb_migrations/
 ```
 
 Commit those files with your code. When the app starts somewhere else, or when you run
-[`pocketone deploy`](/docs/features/deploy), it applies the ones it hasn't run yet. So the usual flow is: change
+[`pocketone deploy`](/docs/deploy), it applies the ones it hasn't run yet. So the usual flow is: change
 collections in your local dashboard, then deploy.
 
 Turn it off with `--automigrate=false` or `automigrate: false` in [pocketone.yaml](/docs/pocketone-yaml)'s `server`
@@ -122,5 +122,5 @@ apart from yours. They never appear in `pb_migrations`, and you don't need to co
 ## Next
 
 - [Collections and fields](/docs/collections): what migrations change.
-- [Deploy and live sync](/docs/features/deploy): how migrations reach your server.
+- [Deploy and live sync](/docs/deploy): how migrations reach your server.
 - [CLI reference](/docs/reference/cli): every `migrate` option.

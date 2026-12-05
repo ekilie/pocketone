@@ -79,7 +79,7 @@ Every `$llm` result has `usage.costMicroUSD`, the call's cost in millionths of a
 
 Most of my time on Docs Chat went into what's underneath it: the `$llm` object. I wanted one interface that works the same across providers, so switching from Vultr to Cloudflare Workers AI to OpenRouter is a change to the model name and nothing else. Every call names its model as `provider/model`. Every call that reaches a provider is async and says so in its name (`completeAsync`, `searchAsync`). Every result has the same shape, cost included.
 
-Docs Chat was the app I tuned that interface against, and the goal hasn't changed. Writing an inference-powered feature into a PocketOne app should be easy. The full API is in [AI in your app](/docs/extensions/llm).
+Docs Chat was the app I tuned that interface against, and the goal hasn't changed. Writing an inference-powered feature into a PocketOne app should be easy. The full API is in [AI in your app](/docs/ai).
 
 ### The bigger version
 

@@ -2,7 +2,7 @@
 
 The PocketOne website: what PocketOne is, how to install it, and its extensions. A PocketOne app (`ext/pages`),
 started from the pocketpages.dev site, whose docs now live in [`../ext/pages/docs`](../ext/pages/docs) and appear here
-under `/docs/extensions/pages`.
+under `/docs/pages`.
 
 ## Layout
 
@@ -38,13 +38,17 @@ cd site/sync && go run .
 - Each `ext/<name>/README.md` becomes `/docs/extensions/<name>`, with the extension's `pocketone.yaml` keys (from
   `pocketone config --json`, so it builds `examples/pocketone`) added to its `## Configure` section. Other `.md` files
   in the extension folder (`CHANGELOG.md` aside) become guides under it; `docs/extensions.md` becomes `/docs/writing-an-extension`.
-- An extension's `site/` folder (pages, see `extsite.go` and
-  [Writing an extension](../docs/extensions.md#what-an-extension-folder-contains)) is copied under
-  `/docs/extensions/<name>/`, with its relative links pointed at site URLs and `source:` added for the edit link. Its
-  `site/_private/toc.md` becomes `(main)/_private/toc-<name>.md`, and a `site/index.md` replaces the README as the
-  landing page (the README moves to `/docs/extensions/<name>/extension`). The nav file `toc-<name>.md` is the sidebar of every page under
-  `/docs/extensions/<name>` (`_private/docs-nav.js`, loaded with `ctx.resolve` so a deploy takes effect without a restart, picks it; `_private/site-navs.js` lists
-  them). A nav link into or out of such a site loads the whole page (`assets/docs.js`), so the sidebar changes. Its `blog/*.md` posts are copied into
+- The site stands alone: an extension's end-user docs, its `docs/` folder (pages, see `extsite.go` and
+  [Writing an extension](../docs/extensions.md#what-an-extension-folder-contains)), are copied into the site's own docs
+  tree at the `path:` its `docs/index.md` names (`path: /docs/bulk-mail` puts the folder at `(main)/docs/bulk-mail/`),
+  with their relative links pointed at site URLs and `source:` added for the edit link. `section:` (and `nav:`) put
+  the landing page in the main nav. Sync fails on a `path:` that would take a hand-written page or another extension's,
+  and on a hand-written walkthrough in `(main)/docs/features/`, whose `index.md` is only a hub. An optional
+  `docs/_private/toc.md` becomes `(main)/_private/toc-<name>.md`, the sidebar of every page under the docs' path
+  (`_private/docs-nav.js`, loaded with `ctx.resolve` so a deploy takes effect without a restart, picks it, the deepest
+  path winning; `_private/site-navs.js` lists every extension's path and whether it has a nav). A nav link into or out
+  of such docs loads the whole page (`assets/docs.js`), so the sidebar changes. Moving the docs is a change to `path:`
+  alone; sync removes the old copies, and old URLs aren't redirected. Its `blog/*.md` posts are copied into
   `(main)/blog/` (only files sync wrote are ever removed there).
 - It also writes `/docs/config-reference`: every `pocketone.yaml` section.
 - Links between extensions and docs point at the site pages; links to source files point at GitHub.

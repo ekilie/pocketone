@@ -106,8 +106,8 @@ show your own pages, skip the popup: send the user to the provider's `authURL` w
 exchange the `code` there with `authWithOAuth2Code` (see [OAuth2](/docs/rest/authentication#oauth2) in the REST API).
 
 Tokens expire (after 7 days for `users`, set per collection); `authRefresh` swaps a valid token for a fresh one. In
-[Pages](/docs/extensions/pages), sign-in works through a cookie instead: see [Sign users in on your
-pages](/docs/extensions/pages/authentication).
+[Pages](/docs/pages), sign-in works through a cookie instead: see [Sign users in on your
+pages](/docs/pages/authentication).
 
 ## Sign up, verify, reset
 
@@ -209,11 +209,11 @@ token. The token can't be refreshed and lasts as long as you ask (`duration`, in
 ## Tokens for scripts and other apps
 
 A user's sign-in token is for that user's session. For a script, a server or another app that calls yours, give it
-an [API token](/docs/features/tokens): named, scoped to what it may do, and revoked one by one.
+an [API token](/docs/tokens): named, scoped to what it may do, and revoked one by one.
 
 ## Next
 
 - [API rules and filters](/docs/api-rules): `@request.auth` in rules.
-- [API tokens and OAuth](/docs/features/tokens): access for scripts, apps and agents.
-- [Sign users in on your pages](/docs/extensions/pages/authentication): sessions in a Pages site.
-- [Let users sign in with Google](/docs/extensions/pages/speedruns/google-oauth2): the provider setup, step by step.
+- [API tokens and OAuth](/docs/tokens): access for scripts, apps and agents.
+- [Sign users in on your pages](/docs/pages/authentication): sessions in a Pages site.
+- [Let users sign in with Google](/docs/pages/speedruns/google-oauth2): the provider setup, step by step.

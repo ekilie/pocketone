@@ -1,6 +1,9 @@
 ---
 title: MCP for AI agents
 description: Connect Claude or another MCP client to your app, sign in once, and let it work with your data and settings with exactly your rights.
+path: /docs/mcp
+section: AI
+discussion: "pocketone.dev/docs/features/mcp"
 ---
 
 # MCP for AI agents
@@ -39,7 +42,7 @@ apply as they would to any request.
   everyone; collections, settings, logs, crons, SQL and backups for superusers. SQL (`pb_run_sql`) goes straight to
   the database, past API rules and hooks.
 - **Admin tasks** each feature adds, such as `restore_points` and `restore_restore_to` to
-  [undo a mistake](/docs/features/restore), or `remote_status` and `remote_logs` to check on the app. The
+  [undo a mistake](../../pitr/docs/index.md), or `remote_status` and `remote_logs` to check on the app. The
   [MCP reference](/docs/reference/mcp) lists them all.
 - **Your app's own tools**, from `pb_hooks` (below).
 
@@ -70,7 +73,7 @@ tools, agents are told to prefer them over `pb_*`.
 ## What's covered
 
 - **Limited to scopes:** with **Only these**, each call is checked like a request from an
-  [API token](/docs/features/tokens) with those scopes. Calls they don't cover get `403`, and tools they can't reach
+  [API token](../../api-tokens/docs/index.md) with those scopes. Calls they don't cover get `403`, and tools they can't reach
   are hidden.
 - **Only for MCP:** the agent's token works on `/mcp` and nowhere else.
 - **Not tools:** sign-in endpoints that hand out a new token, and realtime subscriptions. A file download through
@@ -83,7 +86,7 @@ Anyone who can sign in to your app can connect an agent, with their own rights. 
 
 ## Disconnect an agent
 
-Each connection is an [API token](/docs/features/tokens) named `<client> (OAuth)`. Open **Settings → API tokens**,
+Each connection is an [API token](../../api-tokens/docs/index.md) named `<client> (OAuth)`. Open **Settings → API tokens**,
 find the one with the `oauth: <client id>` label, and click **Revoke**.
 
 ## Paste a token instead

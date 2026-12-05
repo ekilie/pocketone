@@ -113,7 +113,7 @@
       "file": "ext/llm/docs/guides/limits-settings.png",
       "shows": "Settings → LLM: four limits under today's and this month's spend",
       "pages": [
-        "/docs/extensions/llm/guides/limits"
+        "/docs/ai/guides/limits"
       ],
       "feature": "dashboard: Settings → LLM, limits (ext/llm ui)",
       "retake": "dashboard /_/, Settings → LLM, with four limits set"

@@ -1,6 +1,10 @@
 ---
 title: "PocketBase isolates: hundreds of apps in one process"
 description: Run hundreds of PocketBase apps as isolates inside one pocketone process, routed by hostname. Each starts on its first request in tens of milliseconds, costs a few MB, and is sandboxed from the others.
+path: /docs/isolates
+section: Deploy and run
+nav: "Many apps on one server"
+discussion: "pocketone.dev/docs/features/isolates"
 ---
 
 # PocketBase isolates: hundreds of apps in one process
@@ -67,10 +71,10 @@ only the hostnames listed there are served. [Auto TLS](/docs/extensions/autotls)
 
 ## What each app gets
 
-- **Everything a PocketOne app has.** [Point-in-time restore](/docs/features/restore), [API tokens](/docs/features/tokens),
-  [MCP](/docs/features/mcp), [Pages](/docs/features/sites), [bulk mail](/docs/features/bulk-mail) and the rest
+- **Everything a PocketOne app has.** [Point-in-time restore](../../pitr/docs/index.md), [API tokens](../../api-tokens/docs/index.md),
+  [MCP](../../mcp/docs/index.md), [Pages](../../pages/docs/sites.md), [bulk mail](../../bulkmail/docs/index.md) and the rest
   are on in every isolate. Each can be turned off per app.
-- **Its own deploys.** [`pocketone deploy`](/docs/features/deploy) and the [Remote CLI](/docs/features/remote) work
+- **Its own deploys.** [`pocketone deploy`](../../deploy/docs/index.md) and the [Remote CLI](../../remotes/docs/index.md) work
   against each app's hostname.
 - **Its own restarts.** A change to its `pb_hooks`, a restore or its settings restarts that app alone. Nothing else
   notices.

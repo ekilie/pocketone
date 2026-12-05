@@ -1,6 +1,7 @@
 ---
 title: Stripe
 description: "Sell through Stripe with Billing: Stripe Checkout, the Customer Portal, subscription changes, refunds and signed webhooks, with Managed Payments as merchant of record."
+path: /docs/billing/stripe
 section: Billing
 ---
 

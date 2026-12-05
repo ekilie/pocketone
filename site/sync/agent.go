@@ -62,7 +62,6 @@ var docsSites = []docsSite{
 		URL:      "https://pocketone.dev",
 		Pages:    "site/pb_pages",
 		Pick:     []string{"/docs/writing-an-extension", "/docs/contracts", "/docs/extensions", "/docs/config-reference"},
-		Skip:     []string{"/docs/extensions/pages"},
 		SkillRef: "agent/skills/pocketone-extensions/reference",
 	},
 }
@@ -250,6 +249,9 @@ func docsPages(root string, s docsSite, generated map[string]string) (map[string
 			return err
 		}
 		content := string(b)
+		if _, ok := generated[rel]; !ok && strings.Contains(content, generatedPrefix) {
+			return nil // a generated page this run doesn't make any more (it's about to be removed)
+		}
 		if strings.HasSuffix(n, ".ejs") {
 			content = includeIn(root, s.Pages, path.Dir(rel), content)
 			if strings.Contains(content, "<%") { // a real template, not a Markdown wrapper: nothing to copy

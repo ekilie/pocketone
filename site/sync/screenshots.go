@@ -109,20 +109,11 @@ func checkScreenshots(root string, out map[string]string) error {
 	return nil
 }
 
-// pageText is the source of the page at a site URL: a generated page from out, else the file on disk (a page's .md,
-// or its folder's index.md, under (main)/docs, or an extension's docs page).
+// pageText is the source of the page at a site URL: a generated page from out (an extension's docs included), else
+// the file on disk (a page's .md, or its folder's index.md, under (main)/docs).
 func pageText(root string, out map[string]string, url string) (string, bool) {
 	rel := strings.TrimPrefix(url, "/")
-	var cands []string
-	cands = append(cands, "site/pb_pages/(main)/"+rel+".md", "site/pb_pages/(main)/"+rel+"/index.md")
-	if r, ok := strings.CutPrefix(url, "/docs/extensions/"); ok {
-		name, sub, _ := strings.Cut(r, "/")
-		if sub == "" {
-			sub = "index"
-		}
-		cands = append(cands, "ext/"+name+"/docs/"+sub+".md", "ext/"+name+"/docs/"+sub+"/index.md")
-	}
-	for _, c := range cands {
+	for _, c := range []string{mainDir + "/" + rel + ".md", mainDir + "/" + rel + "/index.md"} {
 		if t, ok := out[c]; ok {
 			return t, true
 		}

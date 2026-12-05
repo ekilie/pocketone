@@ -1,6 +1,9 @@
 ---
 title: API tokens and OAuth
 description: Give a script, a CI job or a service its own long-lived token, limited to what it needs, and revoke it whenever you like. Apps and tools can also sign in to get one.
+path: /docs/tokens
+section: Users and sign-in
+discussion: "pocketone.dev/docs/features/tokens"
 ---
 
 # API tokens and OAuth
@@ -36,7 +39,7 @@ The same screen lists every token: its name, its first characters, owner, scopes
 ## Let apps and tools sign in
 
 Some clients sign in for you instead of asking for a pasted token: `pocketone login`, Claude and other
-[AI agents](/docs/features/mcp), or an app of your own. They send you to your app's own sign-in pages:
+[AI agents](../../mcp/docs/index.md), or an app of your own. They send you to your app's own sign-in pages:
 
 1. Sign in with whatever the collection allows: a password, an emailed code, or (for app users) Google and
    other providers, plus a second step if the account has MFA. Click **Sign in as a superuser** to sign in as one.
@@ -67,7 +70,7 @@ pocketone token revoke --all --superuser admin@example.com
 `--scope` can be repeated. Without `--ttl` the token never expires.
 
 For CI that runs `pocketone` against your app, put the token in `P1_TOKEN` instead of signing in
-([Remote CLI](/docs/features/remote)).
+([Remote CLI](../../remotes/docs/index.md)).
 
 To let an app of your own sign people in, register it once:
 

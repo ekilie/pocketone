@@ -156,8 +156,10 @@ Rules every extension follows:
 - Extension CI (`.github/workflows/extensions.yml`, tool in `.github/extensions/`): every `extkit.Extension` module has a
   conformance test, and each module a change affects builds, vets and passes `go test -race`. Run what CI runs on a
   pull request with `go run ./.github/extensions test` (or `test ext/<name>`).
-- **An extension is self-contained:** its catalogue entry (`title`, `group`, `summary`) is in its README's front
-  matter beside `owners` and `version`, its changelog is `ext/<name>/CHANGELOG.md`, and work on it that waits for something
+- **An extension is self-contained:** its README is its technical reference (`/docs/extensions/<name>`), its end-user
+  docs (walkthroughs, tutorials) are its `docs/` folder, which site/sync copies into pocketone.dev's docs at the `path:`
+  its `docs/index.md` names (never a hand-written page in `site/`), its catalogue entry (`title`, `group`, `summary`)
+  is in its README's front matter beside `owners` and `version`, its changelog is `ext/<name>/CHANGELOG.md`, and work on it that waits for something
 else to exist first goes in an optional `ext/<name>/TODO.md`, each item under a `**Waits on:**` line naming what it
 waits for (not published on pocketone.dev). `site/extensions.json` holds
   only the catalogue groups and the few folders without a page (`links`). A change to an extension touches only its

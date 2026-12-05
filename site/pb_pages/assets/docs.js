@@ -248,12 +248,17 @@
   // A nav link to a page with another nav (into an extension's docs such as Pages, or back out) loads the whole page,
   // so the sidebar changes too: a swap replaces only #content. The swap script skips links with a target.
   const toc = document.getElementById('toc')
-  const navs = new Set((toc?.dataset.navs || '').split(',').filter(Boolean))
+  // extension docs with a nav of their own, 'name=path,...' (see _private/docs-nav.js)
+  const navs = (toc?.dataset.navs || '').split(',').filter(Boolean).map((e) => e.split('='))
   // the same choice as _private/docs-nav.js
   const navOf = (href) => {
     const path = href.split(/[?#]/)[0]
-    const m = path.match(/^\/docs\/extensions\/([^/]+)/)
-    if (m && navs.has(m[1]) && !new RegExp(`^/docs/extensions/${m[1]}/extension(/|$)`).test(path)) return m[1]
+    let name = ''
+    let depth = 0
+    for (const [n, p] of navs) {
+      if ((path === p || path.startsWith(p + '/')) && p.length > depth) [name, depth] = [n, p.length]
+    }
+    if (name) return name
     if (/^\/docs\/extensions(\/|$)/.test(path)) return 'extensions'
     if (/^\/docs\/contracts(\/|$)/.test(path)) return 'contracts'
     if (/^\/docs\/examples(\/|$)/.test(path)) return 'examples'

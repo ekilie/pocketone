@@ -62,7 +62,7 @@ The module is `pocketone.dev/ext/jsvm`.
   call is given up, and for a request also when the request is answered. Timers set at the top of a file run until
   cleared. The `pocketone`
   binary sets `memory`, `task_time`, `task_wall` and `await_time` in `pocketone.yaml`'s `app: js_limits:`
-  ([QuickJS hooks](/docs/quickjs#6-memory-and-time-limits)).
+  ([QuickJS hooks](docs/index.md#6-memory-and-time-limits)).
   Array methods that walk every index (`join`, `indexOf`, `slice`, `forEach`, `concat`, `flat`, ...) and arrays passed
   to Go throw a `RangeError` past `MemoryLimit / 16` elements: QuickJS doesn't check `TaskBudget` inside those loops,
   and a sparse array (`new Array(1e9)`) or array-like costs no memory, so the cap is what stops them. No dense array
@@ -103,7 +103,7 @@ routerAdd("GET", "/post/{slug}", async (e) => {
   `await`s (they hold SQLite's write lock).
 - Use `.async` for anything slow (`$http.send`, `sleep`, slow queries). Without it, other requests still run while a
   call waits, but they nest on one stack and wait on each other: under load, a plain `sleep(100)` served 19 requests a
-  second where `await sleep.async(100)` served 481 ([benchmark](https://pocketone.dev/docs/quickjs#how-it-performs)).
+  second where `await sleep.async(100)` served 481 ([benchmark](docs/index.md#how-it-performs)).
 - `process.env` and a small `Buffer` (`from`, `toString` with utf8, base64, hex) are there.
 
 ### Cancelling Go calls

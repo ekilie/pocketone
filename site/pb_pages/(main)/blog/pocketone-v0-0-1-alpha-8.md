@@ -39,7 +39,7 @@ const html = await $wasm.run.async('markdown', { text: record.getString('body') 
 
 Each call runs in its own box, with its own memory and time limits, off the app's JS VM. A module can't reach your files, your database or the network. Input goes in, output comes out.
 
-The [WASM docs](/docs/extensions/wasm) have a page for each language (C, Go, TinyGo, Rust, Zig and others) with what each one costs per call, plus recipes built on real libraries. Thanks to @octavonu, who built it.
+The [WASM docs](/docs/wasm) have a page for each language (C, Go, TinyGo, Rust, Zig and others) with what each one costs per call, plus recipes built on real libraries. Thanks to @octavonu, who built it.
 
 ## Desktop apps
 
@@ -49,7 +49,7 @@ The app folder you run with `pocketone serve` can now be a desktop app:
 pocketone desktop build --all
 ```
 
-That compiles your `pb_hooks`, `pb_migrations` and `pb_public` into one native executable each for macOS, Windows and Linux, from whichever machine you're on. The app runs its server on a private port and shows it in a native window. Builds run in Docker, in a build image pinned to your `pocketone` version. See [Desktop](/docs/extensions/desktop).
+That compiles your `pb_hooks`, `pb_migrations` and `pb_public` into one native executable each for macOS, Windows and Linux, from whichever machine you're on. The app runs its server on a private port and shows it in a native window. Builds run in Docker, in a build image pinned to your `pocketone` version. See [Desktop](/docs/desktop).
 
 ## Also in this release
 

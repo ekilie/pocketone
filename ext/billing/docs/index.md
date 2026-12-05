@@ -1,6 +1,7 @@
 ---
 title: Billing
 description: "Sell subscriptions and one-time purchases from your PocketOne app through Stripe, Paddle or Creem: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard."
+path: /docs/billing
 section: Billing
 ---
 

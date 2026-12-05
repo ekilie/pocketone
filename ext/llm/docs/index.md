@@ -1,6 +1,7 @@
 ---
 title: AI in your app
 description: "$llm gives your pages and Go code cloud models: text, pictures, speech, transcription, music, video and embeddings, from Vultr, Cloudflare, OpenRouter or any OpenAI-compatible API, on your own keys."
+path: /docs/ai
 section: AI
 ---
 
@@ -117,7 +118,7 @@ A provider sometimes drops a request and never answers. Calls don't wait on one 
 Either one cancels the request and throws with code `timeout`: `vultr/glm-5.3: the provider sent nothing for 10s, so
 the call was cancelled`, or `...: no answer in 3m0s, so the call was cancelled`.
 
-To give up sooner, give `$llm` a Go context ([cancelling Go calls](/docs/quickjs#cancelling-go-calls)):
+To give up sooner, give `$llm` a Go context ([cancelling Go calls](../../jsvm/docs/index.md#cancelling-go-calls)):
 `$llm.withContext(ctx)` returns a copy of `$llm` whose calls stop when `ctx` ends. The promise rejects with the
 context's cause and the provider's request is cancelled:
 

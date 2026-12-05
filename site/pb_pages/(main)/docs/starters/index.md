@@ -6,7 +6,7 @@ description: The Pages starter kits - from a one-page site to sign-in, realtime,
 # Starter kits
 
 A starter kit is a whole PocketOne app to begin from: a `pb_pages` folder (and sometimes migrations), written in
-TypeScript with [ETS templates](/docs/extensions/pages/ets), run by the stock `pocketone` binary with no build step.
+TypeScript with [ETS templates](/docs/pages/ets), run by the stock `pocketone` binary with no build step.
 Start an app from one, then run it:
 
 ```bash
@@ -35,5 +35,5 @@ folder must not exist yet.
 
 <!-- starters:end -->
 
-Everything in the [Pages docs](/docs/extensions/pages) applies to an app made from a kit; each kit's page lists its
+Everything in the [Pages docs](/docs/pages) applies to an app made from a kit; each kit's page lists its
 files and what each one does.

@@ -42,14 +42,14 @@ Put `.tsx`, `.jsx`, `.ejs` or Markdown files in a `pb_pages` folder and they're 
 records a function call away. Components `import` each other, route files can be TypeScript, and every part of a
 page can `await`. esbuild is built into
 the binary, so there's no Node, no `npm install` and no build step. This site is one. `pocketone pages create myapp`
-starts a new site from a starter kit. [Pages](/docs/features/sites) shows a page in TSX.
+starts a new site from a starter kit. [Pages](/docs/pages/sites) shows a page in TSX.
 
 ### Hundreds of apps in one process
 
 Add a `multisite` section to `pocketone.yaml` and one `pocketone` process runs hundreds of PocketBase apps as
 isolates, routed by hostname. Each is a complete app with its own data, hooks and dashboard. It starts on its first
 request in tens of milliseconds, costs about 3 MB while it runs, and is sandboxed from the others. No container per app.
-[PocketBase isolates](/docs/features/isolates) shows it running in a minute.
+[PocketBase isolates](/docs/isolates) shows it running in a minute.
 
 ### Point-in-time restore, on by default
 
@@ -75,7 +75,7 @@ the file, PocketOne behaves like stock PocketBase. `pocketone config` lists ever
 - `pocketone upgrade`: move to the latest release, keeping the old executable.
 - `pocketone remote …`: every operation of every contract an app offers is a command, such as
   `pocketone remote restore to --at -2h`. The same operations are REST endpoints and MCP tools.
-  [Remote CLI](/docs/features/remote) explains it, and the [CLI reference](/docs/reference/cli) lists every command.
+  [Remote CLI](/docs/remote) explains it, and the [CLI reference](/docs/reference/cli) lists every command.
 
 ### Agents and API tokens
 

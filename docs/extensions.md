@@ -467,27 +467,39 @@ ext/<name>/
 
   Write the first three for someone running one PocketOne app, not for a Go developer. Anything else (how it works,
   limits) goes in sections after these, and extra guides can sit next to the README as other `.md` files.
-- **Your README is your extension's reference; end-user docs go in `docs/`.** The README is your extension's page in
-  the Extensions reference. Tutorials, guides and recipes, written for someone learning to use it, go in an optional
-  `docs/` folder of [Pages](/docs/extensions/pages) pages beside it, which pocketone.dev serves under your
-  extension's URL: `docs/ctx/req.md` is `/docs/extensions/<name>/ctx/req`. [`ext/pages/docs`](../ext/pages/docs)
-  (Pages' docs) and [`ext/wasm/docs`](../ext/wasm/docs) are the examples.
-  - `docs/index.md` is required: the docs' landing page, at `/docs/extensions/<name>`. Its front matter names the main
-    nav section that links it, one of the `# Section` headings of the main docs nav: the subject your extension is about
-    (`Database`, `Users and sign-in`, `Hooks and routes`, `Websites`, `Email`, `AI`, `Go`, `Deploy and run`), and the
-    link's text is its `title`:
+- **Your README is your extension's reference; end-user docs go in `docs/`.** The README is your extension's
+  technical reference, its page in the Extensions reference (`/docs/extensions/<name>`). Walkthroughs, tutorials,
+  guides and recipes, written for someone learning to use it, go in an optional `docs/` folder of [Pages](/docs/pages)
+  pages beside it. pocketone.dev stands alone: sync copies your `docs/` folder into the site's own docs, at the place
+  its `index.md` names, so your pages are /docs pages like the rest. Never write a page about your extension in
+  `site/`. [`ext/pages/docs`](../ext/pages/docs) (Pages' docs), [`ext/wasm/docs`](../ext/wasm/docs) and
+  [`ext/bulkmail/docs`](../ext/bulkmail/docs) (a single walkthrough) are the examples.
+  - `docs/index.md` is required: the docs' landing page. Its front matter says where the folder goes and where the main
+    docs nav links it:
 
     ```yaml
     ---
-    title: WASM
-    section: Hooks and routes
-    description: Bring your own WASM ...
+    title: Bulk mail
+    description: Send a newsletter or announcement to your app's own users ...
+    path: /docs/bulk-mail
+    section: Email
+    nav: Bulk mail
     ---
     ```
 
-  - Any other page can be listed in the main nav too, the same way. A guide that gets something done across features
-    (start to finish, not just with your extension) goes under `How-to guides`, with `nav:` as the link's text when the
-    page's title doesn't say the outcome; guides about your extension alone stay in your own nav:
+    - `path:` is where the whole folder goes: `index.md` is `/docs/bulk-mail`, and `docs/guides/x.md` is
+      `/docs/bulk-mail/guides/x`. Name it for what the reader does (`/docs/restore`, not `/docs/pitr`), in lowercase
+      words and dashes. It can't take a page the site already has, another extension's pages, or the parts of `/docs`
+      the site keeps for itself (`/docs/extensions`, `/docs/contracts`, `/docs/reference`, `/docs/rest`,
+      `/docs/examples`, `/docs/starters`, `/docs/features`, `/docs/guides`). It may sit inside another extension's
+      folder when it belongs there (`/docs/billing/stripe`). Changing it moves every page; old URLs aren't redirected.
+    - `section:` is the main nav section that links it, one of the `# Section` headings of the main docs nav: the
+      subject your extension is about (`Database`, `Users and sign-in`, `Hooks and routes`, `Websites`, `Email`,
+      `Billing`, `AI`, `Deploy and run`). A heading that isn't there fails the build.
+    - `nav:` is the link's text, when it isn't the `title`.
+  - Any other page can be listed in the main nav too, the same way (`section:`, `nav:`). A guide that gets something
+    done across features (start to finish, not just with your extension) goes under `How-to guides`, with `nav:` as the
+    link's text when the page's title doesn't say the outcome; guides about your extension alone stay in your own nav:
 
     ```yaml
     ---
@@ -497,18 +509,22 @@ ext/<name>/
     ---
     ```
 
-    Your README moves to `/docs/extensions/<name>/extension`, where the Extensions reference links it.
-  - `docs/_private/toc.md` is its nav: `# Section` headings and `- [Title](page.md)` links. Your docs pages show it as
-    their sidebar, in place of the main docs nav, under a link back and a link to `index.md`. The README and the guides
-    beside it aren't in it: they're in the Extensions reference.
+  - `docs/_private/toc.md` is optional: your own nav, with `# Section` headings and `- [Title](page.md)` links. Your
+    docs pages show it as their sidebar, in place of the main docs nav, under a link back and a link to `index.md`.
+    Without one (a single walkthrough), your pages show the main nav. The README and the guides beside it aren't in it:
+    they're in the Extensions reference.
+  - Your README links its walkthrough relatively too: `> Walkthrough for app owners: [Bulk mail](docs/index.md). This
+    page is the technical reference.`
   - Pages are templates: EJS runs in `.md` files as in any PocketOne app, so a code sample writes `<%%` for a
     literal `<%`. Partials go in `docs/_private/`; the site's own (`browser`, for one) are found too.
-  - Link the way GitHub does, relative to the file (`ctx/req.md`, `../routing.md`, `../README.md`, `shot.png` beside
-    the page); the site turns them into site URLs, and a link to a file that doesn't exist fails the build.
+  - Link the way GitHub does, relative to the file (`ctx/req.md`, `../routing.md`, `../README.md`, another extension's
+    `../../pitr/docs/index.md`, `shot.png` beside the page); the site turns them into site URLs, so they follow a
+    changed `path:`, and a link to a file that doesn't exist fails the build. Link the site's own pages by URL
+    (`/docs/hooks`).
   - Content only: no `+` files (layouts, `+config.js`, middleware, API routes).
   - `blog/*.md` files are posts on the pocketone.dev blog at `/blog/<file name>`, with the same front matter as the
     blog's own (title, description, date, author, tags) and links relative to the file.
-- **Examples are TypeScript page code and Go.** Show server code as [Pages](/docs/extensions/pages) page code in
+- **Examples are TypeScript page code and Go.** Show server code as [Pages](/docs/pages) page code in
   TypeScript (endpoints and page code in `.ts` files, modules in `_private/`, and an `.ets` template when the example needs a page), and the
   same thing in Go when an app's Go code can do it. Not `pb_hooks`, and not JavaScript: pages give routes a file
   structure people can read, and TypeScript carries the types.

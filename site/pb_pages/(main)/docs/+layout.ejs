@@ -7,7 +7,7 @@
   // the nav this page shows (_private/docs-nav.js)
   const docsNav = ctx.resolve('docs-nav')(ctx)
 %>
-        <div class="docs-toc-navigation" id="toc" data-nav="<%= docsNav.name %>" data-navs="<%= docsNav.names.join(',') %>"><%- include(docsNav.toc) %></div>
+        <div class="docs-toc-navigation" id="toc" data-nav="<%= docsNav.name %>" data-navs="<%= docsNav.navs %>"><%- include(docsNav.toc) %></div>
       </nav>
     </div>
   </aside>

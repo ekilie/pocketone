@@ -42,7 +42,7 @@ curl http://127.0.0.1:8090/api/collections/posts/records \
 
 A request with no token is a guest. What each request may do is decided by the collection's [API
 rules](/docs/api-rules); endpoints marked **superusers** need a token from the `_superusers` collection. An [API
-token](/docs/features/tokens) works the same way for scripts and other apps.
+token](/docs/tokens) works the same way for scripts and other apps.
 
 ## Lists
 

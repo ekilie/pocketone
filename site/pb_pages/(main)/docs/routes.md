@@ -41,7 +41,7 @@ curl http://127.0.0.1:8090/api/hello/Ada
 - A route's answer is whatever the handler returns: `e.json`, `e.string`, `e.html`, `e.redirect`, `e.noContent`,
   `e.blob`, or `e.stream`.
 
-To serve HTML pages for people, rather than an API, [Pages](/docs/extensions/pages) is usually the better fit: a file
+To serve HTML pages for people, rather than an API, [Pages](/docs/pages) is usually the better fit: a file
 per route, with templates.
 
 ## Read the request

@@ -8,7 +8,7 @@ summary: "Server-rendered pages from a pb_pages folder."
 
 # Pages
 
-> Walkthrough for app owners: [PocketOne apps](https://pocketone.dev/docs/features/sites). This page is the technical reference.
+> Walkthrough for app owners: [PocketOne apps](docs/sites.md). This page is the technical reference.
 
 Server-rendered pages from a `pb_pages` folder, next to your `pb_data`. Each file becomes a route: `.ets` templates
 (EJS tags holding TypeScript) or [TSX](docs/jsx.md) components, Markdown pages, layouts, `.ts` middleware and API

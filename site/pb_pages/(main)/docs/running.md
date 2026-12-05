@@ -43,7 +43,7 @@ Server started at http://127.0.0.1:8090
 |---|---|---|---|---|
 | `pb_data` | the database, uploaded files, logs | yes | never | no: it's your data |
 | `pb_hooks` | your server code: [hooks](/docs/hooks) and [routes](/docs/routes) (`*.pb.ts`), and `*.pb.wasm` modules | as code, in git | yes | no |
-| `pb_pages` | your site's [pages](/docs/extensions/pages) | as code, in git | yes | no |
+| `pb_pages` | your site's [pages](/docs/pages) | as code, in git | yes | no |
 | `pb_migrations` | your [migrations](/docs/migrations): collection changes and seed data | as code, in git | yes | no |
 | `pb_public` | static files served as they are (a built single-page app, images) | as code, in git | yes | no |
 | `pb_templates` | page templates you ejected (`pocketone template eject`) | as code, in git | yes | no |
@@ -62,7 +62,7 @@ same folder if you add them ([Configuration](/docs/pocketone-yaml)). Add `pb_dat
 | `auxiliary.db` | the logs |
 | `storage/` | uploaded files, by collection and record (unless files are stored in S3) |
 | `backups/` | backups you made (unless they're sent to S3) |
-| `litestream/` | the change history for [point-in-time restore](/docs/features/restore) |
+| `litestream/` | the change history for [point-in-time restore](/docs/restore) |
 
 Never edit these by hand while the app runs, and never open the live database with another tool. Use the dashboard,
 the API or your code.
@@ -109,7 +109,7 @@ browser, on your own machine) to a page that creates one.
 
 Your app's own accounts are a different thing: records of an **auth collection** you control. Every app starts with
 one, `users`, and you can add more (`customers`, `staff`). Users sign in through the [API](/docs/rest/authentication)
-or your [pages](/docs/extensions/pages/authentication), never the dashboard, and what each may do is decided by your
+or your [pages](/docs/pages/authentication), never the dashboard, and what each may do is decided by your
 collections' [API rules](/docs/api-rules).
 
 ![The users collection: your app's accounts, with email, verified and name](/docs/screenshots/dashboard-users.jpg)
@@ -121,7 +121,7 @@ collections' [API rules](/docs/api-rules).
 | May do | everything | what your API rules allow |
 | Made by | `pocketone superuser upsert`, or another superuser | signing up, or you, in the dashboard or code |
 
-See [Authentication](/docs/authentication) for sign-in methods, and [API tokens](/docs/features/tokens) for scripts
+See [Authentication](/docs/authentication) for sign-in methods, and [API tokens](/docs/tokens) for scripts
 and other apps that call yours.
 
 ## Where a request goes
@@ -131,8 +131,8 @@ and other apps that call yours.
 | `/_/` | the dashboard |
 | `/api/...` | the [REST API](/docs/rest): records, auth, files, realtime, and your [custom routes](/docs/routes) |
 | `/api/_c/...` | the [extension APIs](/docs/extensions/apis) |
-| `/mcp` | [MCP](/docs/features/mcp), for AI agents |
-| anything else | your [pages](/docs/extensions/pages) in `pb_pages` and the files in `pb_public` |
+| `/mcp` | [MCP](/docs/mcp), for AI agents |
+| anything else | your [pages](/docs/pages) in `pb_pages` and the files in `pb_public` |
 
 [Hooks](/docs/hooks) run on all of it: before and after records are saved, on requests, when mail goes out.
 
@@ -153,4 +153,4 @@ pocketone extensions migrate down bulkmail   # revert bulkmail's last migration 
 - [Collections and fields](/docs/collections): define your data.
 - [Hooks](/docs/hooks): your first server code.
 - [Starter kits](/docs/starters): an app to begin from.
-- [Deploy and live sync](/docs/features/deploy): put the folder on a server.
+- [Deploy and live sync](/docs/deploy): put the folder on a server.

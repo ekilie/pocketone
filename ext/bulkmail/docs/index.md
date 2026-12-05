@@ -1,6 +1,9 @@
 ---
 title: Bulk mail
 description: Send a newsletter or announcement to your app's own users, from the dashboard, your terminal or an agent.
+path: /docs/bulk-mail
+section: Email
+discussion: "pocketone.dev/docs/features/bulk-mail"
 ---
 
 # Bulk mail
@@ -59,7 +62,7 @@ the reminder asked) don't. **Next run** on the campaign page opens it. To stop t
 ## From your terminal
 
 Write the campaign in the dashboard first. Then sign in to your app once
-([Remote CLI](/docs/features/remote)) and run it from your terminal:
+([Remote CLI](../../remotes/docs/index.md)) and run it from your terminal:
 
 ```bash
 pocketone remote bulkmail preview --campaign <id>                  # see the message

@@ -16,12 +16,12 @@ func TestMainNavDropsGoneExtensions(t *testing.T) {
 
 - [Restore](/docs/features/restore)
 - [AI in your app](/docs/extensions/agent)
-- [AI](/docs/extensions/llm)
+- [AI](/docs/ai)
 - [Mail](/docs/extensions/mailtrap)
 
 # Reference
 
-- [WASM](/docs/extensions/wasm)
+- [WASM](/docs/wasm)
 - [CLI](/docs/reference/cli)
 `
 	if err := os.MkdirAll(filepath.Join(root, filepath.Dir(tocFile)), 0o755); err != nil {
@@ -31,8 +31,8 @@ func TestMainNavDropsGoneExtensions(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := &manifest{Extensions: []*extension{
-		{Name: "llm", Title: "LLM", landing: true, section: "New in PocketOne", docsTitle: "AI in your app"},
-		{Name: "wasm", Title: "WASM", landing: true, section: "New in PocketOne", docsTitle: "WASM"},
+		{Name: "llm", Title: "LLM", landing: true, section: "New in PocketOne", docsTitle: "AI in your app", mount: "/docs/ai"},
+		{Name: "wasm", Title: "WASM", landing: true, section: "New in PocketOne", docsTitle: "WASM", mount: "/docs/wasm"},
 		{Name: "mailtrap", Title: "Mail trap"}, // a README page, no docs: a hand-written link to it stays
 	}}
 	out, err := mainNav(root, m)
@@ -42,13 +42,32 @@ func TestMainNavDropsGoneExtensions(t *testing.T) {
 	if strings.Contains(out, "/docs/extensions/agent") {
 		t.Errorf("a removed extension's link survived:\n%s", out)
 	}
-	if strings.Count(out, "/docs/extensions/llm") != 1 || !strings.Contains(out, "- [Restore](/docs/features/restore)\n- [AI in your app](/docs/extensions/llm)\n- [Mail]") {
+	if strings.Count(out, "/docs/ai") != 1 || !strings.Contains(out, "- [Restore](/docs/features/restore)\n- [AI in your app](/docs/ai)\n- [Mail]") {
 		t.Errorf("llm's docs didn't keep their place in their section, once, with sync's text:\n%s", out)
 	}
-	if strings.Count(out, "/docs/extensions/wasm") != 1 || !strings.Contains(out, "- [Mail](/docs/extensions/mailtrap)\n- [WASM](/docs/extensions/wasm)") {
+	if strings.Count(out, "/docs/wasm") != 1 || !strings.Contains(out, "- [Mail](/docs/extensions/mailtrap)\n- [WASM](/docs/wasm)") {
 		t.Errorf("wasm's docs, listed in another section, didn't move to the end of theirs:\n%s", out)
 	}
 	if !strings.Contains(out, "- [CLI](/docs/reference/cli)") || !strings.Contains(out, "- [Restore](/docs/features/restore)") {
 		t.Errorf("hand-written links lost:\n%s", out)
+	}
+}
+
+// TestCheckMount: an extension's docs go under /docs, never where the site or sync already put pages.
+func TestCheckMount(t *testing.T) {
+	for p, ok := range map[string]bool{
+		"/docs/bulk-mail":      true,
+		"/docs/billing/stripe": true,
+		"":                     false,
+		"/docs":                false,
+		"/ext/bulkmail/docs":   false,
+		"/docs/Bulk_Mail":      false,
+		"/docs/extensions/x":   false,
+		"/docs/features/x":     false,
+		"/docs/reference":      false,
+	} {
+		if got := checkMount(p) == ""; got != ok {
+			t.Errorf("checkMount(%q) ok = %v, want %v", p, got, ok)
+		}
 	}
 }

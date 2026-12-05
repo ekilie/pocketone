@@ -1,15 +1,24 @@
 package main
 
-// Extension docs. An extension's home is ext/<name>: its README (its page in the Extensions reference, under
-// /docs/extensions), its samples, and optionally end-user docs in Pages format:
+// Extension docs. An extension's home is ext/<name>: its README (its technical reference, the extension's page in the
+// Extensions reference at /docs/extensions/<name>), its samples, and optionally end-user docs in Pages format, which
+// sync copies into the site's own docs tree wherever the extension says:
 //
-//	ext/<name>/docs/            mounted at /docs/extensions/<name>/; the README moves to /docs/extensions/<name>/extension
-//	ext/<name>/docs/index.md    the docs' landing page; its front matter `section:` names the main nav's section (a
-//	                            `# Heading` of _private/toc.md: Tutorials, Reference, ...) whose list links it
-//	ext/<name>/docs/_private/toc.md   its nav: the docs sidebar on its pages, in place of the main nav
-//	any other page's `section:`  also lists that page in the main nav's section (a guide in Guides); `nav:` is the
-//	                            link's text when it isn't the page's title
+//	ext/<name>/docs/            copied to the site at the `path:` its index.md names: docs/htmx.md is <path>/htmx
+//	ext/<name>/docs/index.md    the docs' landing page, <path>. Its front matter:
+//	                              path: /docs/<where>    where the folder goes in the site (required; see checkMount)
+//	                              section: <heading>     the main nav's section (a `# Heading` of _private/toc.md:
+//	                                                     Database, Deploy and run, ...) that links it (required)
+//	                              nav: <text>            the main nav link's text, when it isn't the page's title
+//	ext/<name>/docs/_private/toc.md   optional: its own nav, the sidebar on its pages in place of the main nav
+//	any other page's `section:`  also lists that page in the main nav's section (a guide in How-to guides); `nav:` is
+//	                            the link's text when it isn't the page's title
 //	ext/<name>/blog/*.md        posts merged into the pocketone.dev blog (/blog/<file name>)
+//
+// The site stands alone: its pages are /docs pages like any other, and nothing in the site links into ext/. Pages in
+// an extension's docs link to each other, and to other extensions' docs, with relative links to the files (as on
+// GitHub), which sync turns into site URLs; so moving the docs is a change to `path:` alone. Old URLs aren't
+// redirected.
 //
 // Unlike a README, these files are pages-native: EJS runs, so a code sample writes "<%%" for a literal "<%". Sync
 // copies them, adding `source:` to each Markdown page's front matter (the "Edit this page" link) and pointing its
@@ -18,6 +27,7 @@ package main
 // `+` files (layouts, config, middleware, API routes).
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -65,9 +75,15 @@ func loadSite(root string, p *extension) []string {
 					break
 				}
 				fm := readFront(string(raw))
-				p.section, p.docsTitle = fm["section"], fm["title"]
+				p.section, p.docsTitle, p.mount = fm["section"], fm["nav"], fm["path"]
+				if p.docsTitle == "" {
+					p.docsTitle = fm["title"]
+				}
 				if p.section == "" {
-					problems = append(problems, where+": needs `section:` in its front matter (the main nav section that links the docs, such as Reference)")
+					problems = append(problems, where+": needs `section:` in its front matter (the main nav section that links the docs, such as Database)")
+				}
+				if err := checkMount(p.mount); err != "" {
+					problems = append(problems, where+": "+err)
 				}
 			case strings.HasSuffix(n, ".md") && !strings.HasPrefix(rel, "_private/"):
 				// any other page may also be listed in the main nav (a guide under Guides): front matter `section:`
@@ -82,25 +98,22 @@ func loadSite(root string, p *extension) []string {
 					if title == "" {
 						title = fm["title"]
 					}
-					p.navLinks = append(p.navLinks, navLink{Section: fm["section"], Title: title, URL: "/docs/extensions/" + p.Name + "/" + u})
+					p.navLinks = append(p.navLinks, navLink{Section: fm["section"], Title: title, URL: u})
 				}
-			case rel == readmeSlug+".md" || rel == readmeSlug+".ejs" || strings.HasPrefix(rel, readmeSlug+"/"):
-				problems = append(problems, where+": /docs/extensions/"+p.Name+"/"+readmeSlug+" is the README's page")
+			}
+			if rel != "index.md" && strings.HasSuffix(rel, ".md") && readFrontFile(full)["path"] != "" {
+				problems = append(problems, where+": only docs/index.md sets `path:` (where the whole folder goes)")
 			}
 			p.site = append(p.site, rel)
 			return nil
 		})
 		sort.Strings(p.site)
-		if !contains(p.site, siteToc) {
-			problems = append(problems, "ext/"+p.Name+"/"+docsDir+": needs "+siteToc+" (its nav)")
-		}
 		if !p.landing {
-			problems = append(problems, "ext/"+p.Name+"/"+docsDir+": needs index.md (the docs' landing page, with `section:` in its front matter)")
+			problems = append(problems, "ext/"+p.Name+"/"+docsDir+": needs index.md (the docs' landing page, with `path:` and `section:` in its front matter)")
 		}
-		for _, g := range p.guides {
-			if contains(p.site, g.slug+".md") || contains(p.site, g.slug+"/index.md") {
-				problems = append(problems, fmt.Sprintf("ext/%s: %s and %s/%s.md are both /docs/extensions/%s/%s", p.Name, path.Base(g.src), docsDir, g.slug, p.Name, g.slug))
-			}
+		// navLinks were collected before path: was known; they hold the page's place in the docs until now
+		for i := range p.navLinks {
+			p.navLinks[i].URL = docsURL(p, p.navLinks[i].URL)
 		}
 	}
 	entries, err := os.ReadDir(filepath.Join(root, "ext", p.Name, "blog"))
@@ -123,17 +136,52 @@ func contains(list []string, s string) bool {
 	return false
 }
 
+func readFrontFile(full string) map[string]string {
+	raw, err := os.ReadFile(full)
+	if err != nil {
+		return nil
+	}
+	return readFront(string(raw))
+}
+
+// mountReserved are the parts of /docs that the site or sync already own: an extension's docs can't go there.
+var mountReserved = []string{"/docs/extensions", "/docs/contracts", "/docs/reference", "/docs/rest", "/docs/examples",
+	"/docs/starters", "/docs/features", "/docs/plugins", "/docs/screenshots", "/docs/guides"}
+
+var mountRe = regexp.MustCompile(`^/docs(/[a-z0-9][a-z0-9-]*)+$`)
+
+// checkMount says what's wrong with a docs index's `path:`, or "".
+func checkMount(p string) string {
+	switch {
+	case p == "":
+		return "needs `path:` in its front matter (where in the site the docs go, such as /docs/bulk-mail)"
+	case !mountRe.MatchString(p):
+		return "`path: " + p + "` must be a /docs/... path of lowercase words and dashes, such as /docs/bulk-mail"
+	case underAny(p, mountReserved):
+		return "`path: " + p + "` is in a part of the site that isn't for extension docs (" + strings.Join(mountReserved, ", ") + ")"
+	}
+	return ""
+}
+
+// docsURL is the site URL of a page in an extension's docs, given its place in them ("" is the landing page).
+func docsURL(p *extension, u string) string {
+	if u == "" {
+		return p.mount
+	}
+	return p.mount + "/" + u
+}
+
+// mountDir is the site folder an extension's docs are copied to.
+func mountDir(mount string) string { return mainDir + mount }
+
 // sitePageURL maps a page in an extension's docs (relative to docs/) to its URL, or "" for a file that isn't a page.
-func sitePageURL(name, rel string) string {
+func sitePageURL(p *extension, rel string) string {
 	if !strings.HasSuffix(rel, ".md") && !strings.HasSuffix(rel, ".ejs") || strings.HasPrefix(rel, "_private/") || strings.Contains(rel, "/_private/") {
 		return ""
 	}
 	u := strings.TrimSuffix(strings.TrimSuffix(rel, ".md"), ".ejs")
 	u = strings.TrimSuffix(strings.TrimSuffix(u, "index"), "/")
-	if u == "" {
-		return "/docs/extensions/" + name
-	}
-	return "/docs/extensions/" + name + "/" + u
+	return docsURL(p, u)
 }
 
 // addSitePages adds every extension's docs pages, files and blog posts to pages (repo path -> site URL), so links
@@ -142,13 +190,13 @@ func addSitePages(m *manifest, pages map[string]string) {
 	for _, p := range m.Extensions {
 		for _, rel := range p.site {
 			src := "ext/" + p.Name + "/" + docsDir + "/" + rel
-			if u := sitePageURL(p.Name, rel); u != "" {
+			if u := sitePageURL(p, rel); u != "" {
 				pages[src] = u
 				if d, f := path.Split(src); strings.HasPrefix(f, "index.") {
 					pages[strings.TrimSuffix(d, "/")] = u
 				}
 			} else if !strings.Contains(rel, "_private/") {
-				pages[src] = "/docs/extensions/" + p.Name + "/" + rel // a file served next to the pages (images)
+				pages[src] = docsURL(p, rel) // a file served next to the pages (images)
 			}
 		}
 		for _, f := range p.blog {
@@ -160,6 +208,7 @@ func addSitePages(m *manifest, pages map[string]string) {
 // siteFiles returns the generated files for every extension's docs and blog: repo path -> content.
 func siteFiles(root string, m *manifest, rw *rewriter) (map[string]string, error) {
 	out := map[string]string{}
+	from := map[string]string{} // site file -> the extension docs file copied there
 	var broken []string
 	for _, p := range m.Extensions {
 		for _, rel := range p.site {
@@ -171,7 +220,14 @@ func siteFiles(root string, m *manifest, rw *rewriter) (map[string]string, error
 			if err != nil {
 				return nil, err
 			}
-			dst := extensionsOut + "/" + p.Name + "/" + rel
+			dst := mountDir(p.mount) + "/" + rel
+			if other, ok := from[dst]; ok {
+				return nil, fmt.Errorf("%s and %s both go to %s: change one docs folder's `path:`", other, src, dst)
+			}
+			from[dst] = src
+			if have, err := os.ReadFile(filepath.Join(root, dst)); err == nil && !strings.Contains(string(have), generatedPrefix) && isPage(dst) {
+				return nil, fmt.Errorf("%s: %s is a hand-written page; change ext/%s/%s/index.md's `path:`", src, dst, p.Name, docsDir)
+			}
 			if strings.HasSuffix(rel, ".md") && !strings.Contains(rel, "_private/") {
 				body, bad := rw.sitePage(src, string(raw))
 				broken = append(broken, bad...)
@@ -296,27 +352,76 @@ func siteNav(root string, p *extension, rw *rewriter) (string, error) {
 	return b.String(), nil
 }
 
-// siteNavsOut lists the extensions with a nav of their own, for _private/docs-nav.js.
+// siteNavsOut is where each extension's docs sit and which have a nav of their own, for _private/docs-nav.js. Sync
+// also reads it back to find the copies a docs folder left behind when its `path:` changed.
 const siteNavsOut = "site/pb_pages/_private/site-navs.js"
+
+const siteNavsHead = "// Generated by site/sync: where each extension's docs (ext/<name>/docs) sit in the site (their index.md's `path:`),\n" +
+	"// and whether they have a nav of their own ((main)/_private/toc-<name>.md), which their pages show.\nmodule.exports = "
+
+// docsMount is an extension's docs in site-navs.js.
+type docsMount struct {
+	Path string `json:"path"`
+	Nav  bool   `json:"nav"`
+}
 
 // siteNavs writes each extension docs' sidebar, (main)/_private/toc-<name>.md: a way back to the main docs, the docs'
 // landing page, then its nav. Its pages show it instead of the main nav. The README isn't in it: that's the extension's
 // page in the Extensions reference, which lists it in its group like any other.
 func siteNavs(m *manifest, out map[string]string) {
-	var names []string
+	mounts := map[string]docsMount{}
 	for _, p := range m.Extensions {
+		if !p.landing {
+			continue
+		}
+		mounts[p.Name] = docsMount{Path: p.mount, Nav: p.nav != ""}
 		if p.nav == "" {
 			continue
 		}
-		names = append(names, p.Name)
 		out[path.Dir(tocFile)+"/toc-"+p.Name+".md"] = "<!-- Generated by site/sync from ext/" + p.Name + "/" + docsDir + "/" + siteToc + ". Edit that file, then run site/sync. -->\n\n" +
 			"# " + p.Title + "\n\n- [← PocketOne docs](/docs)\n" + homeLink(p) + p.nav
 	}
-	q := make([]string, len(names))
-	for i, n := range names {
-		q[i] = "'" + n + "'"
+	j, _ := json.MarshalIndent(mounts, "", "  ") // sorted by name
+	out[siteNavsOut] = siteNavsHead + string(j) + "\n"
+}
+
+// readMounts reads site-navs.js's docs paths (from want, or the copy on disk), or nil.
+func readMounts(content string) map[string]docsMount {
+	var mounts map[string]docsMount
+	if i := strings.Index(content, "module.exports = "); i >= 0 {
+		_ = json.Unmarshal([]byte(content[i+len("module.exports = "):]), &mounts)
 	}
-	out[siteNavsOut] = "// Generated by site/sync: the extensions whose docs (ext/<name>/docs) have a nav of their own, (main)/_private/toc-<name>.md.\nmodule.exports = [" + strings.Join(q, ", ") + "]\n"
+	return mounts
+}
+
+// isPage reports whether a site file is a Markdown page (sync marks the ones it writes).
+func isPage(f string) bool { return strings.HasSuffix(f, ".md") }
+
+// handInMounts lists hand-written pages inside the folders extension docs are copied to: the folder belongs to the
+// extension, so a page there would be lost (or mistaken for a stale copy).
+func handInMounts(root string, m *manifest, out map[string]string) []string {
+	var bad []string
+	for _, p := range m.Extensions {
+		if !p.landing || checkMount(p.mount) != "" {
+			continue
+		}
+		_ = filepath.WalkDir(filepath.Join(root, mountDir(p.mount)), func(full string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return nil
+			}
+			rel, _ := filepath.Rel(root, full)
+			rel = filepath.ToSlash(rel)
+			if _, ok := out[rel]; ok || !isPage(rel) {
+				return nil
+			}
+			if raw, err := os.ReadFile(full); err == nil && !strings.Contains(string(raw), generatedPrefix) {
+				bad = append(bad, rel+": a hand-written page in "+p.mount+", where ext/"+p.Name+"/"+docsDir+" goes (`path:`); move it into that folder")
+			}
+			return nil
+		})
+	}
+	sort.Strings(bad)
+	return bad
 }
 
 // navLink is an extension docs page the main nav lists.
@@ -324,22 +429,14 @@ type navLink struct {
 	Section, Title, URL, Ext string
 }
 
-// readmeSlug is where an extension's README goes when it has docs: their landing page is /docs/extensions/<name>.
-const readmeSlug = "extension"
-
-// readmeURL is the extension's README page: /docs/extensions/<name>, or under it when it has docs.
-func readmeURL(p *extension) string {
-	if p.landing {
-		return "/docs/extensions/" + p.Name + "/" + readmeSlug
-	}
-	return "/docs/extensions/" + p.Name
-}
+// readmeURL is the extension's README page, its technical reference: /docs/extensions/<name>.
+func readmeURL(p *extension) string { return "/docs/extensions/" + p.Name }
 
 func homeLink(p *extension) string {
 	if !p.landing {
 		return ""
 	}
-	return "- [Home](/docs/extensions/" + p.Name + ")\n"
+	return "- [Home](" + p.mount + ")\n"
 }
 
 // extPageRe matches an extension's page URL (/docs/extensions/<name>), not its guides below it.
@@ -365,8 +462,8 @@ func mainNav(root string, m *manifest) (string, error) {
 			if title == "" {
 				title = p.Title
 			}
-			docs[p.section] = append(docs[p.section], navLink{Section: p.section, Title: title, URL: "/docs/extensions/" + p.Name, Ext: p.Name})
-			owned["/docs/extensions/"+p.Name] = true
+			docs[p.section] = append(docs[p.section], navLink{Section: p.section, Title: title, URL: p.mount, Ext: p.Name})
+			owned[p.mount] = true
 		}
 		for _, l := range p.navLinks {
 			l.Ext = p.Name
@@ -453,4 +550,22 @@ func mainNav(root string, m *manifest) (string, error) {
 		return "", errors.New(strings.Join(bad, "\n"))
 	}
 	return strings.Join(out, "\n") + "\n", nil
+}
+
+// featuresDir is the site's Features hub (/docs/features): its index.md links each feature's walkthrough, which is
+// its extension's docs (ext/<name>/docs).
+const featuresDir = "site/pb_pages/(main)/docs/features"
+
+// handCarried lists the pages the site holds that belong to an extension: a walkthrough of one feature is that
+// extension's docs, ext/<name>/docs, so the site never carries a copy that drifts from it.
+func handCarried(root string) []string {
+	var out []string
+	entries, _ := os.ReadDir(filepath.Join(root, featuresDir))
+	for _, e := range entries {
+		n := e.Name()
+		if e.IsDir() || n != "index.md" && (strings.HasSuffix(n, ".md") || strings.HasSuffix(n, ".ejs")) {
+			out = append(out, featuresDir+"/"+n+": a feature's walkthrough is its extension's docs; move it to ext/<name>/docs (index.md, with `path:` and `section:`) and link it from "+featuresDir+"/index.md")
+		}
+	}
+	return out
 }

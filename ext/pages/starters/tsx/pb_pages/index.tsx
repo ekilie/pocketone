@@ -15,7 +15,7 @@ export default function Home({ data, slot }: PageProps) {
         ))}
       </div>
       <footer>
-        Rendered at {data.now}. <a href="https://pocketone.dev/docs/extensions/pages">Pages docs</a>
+        Rendered at {data.now}. <a href="https://pocketone.dev/docs/pages">Pages docs</a>
       </footer>
     </>
   )

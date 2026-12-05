@@ -1,6 +1,10 @@
 ---
 title: Point-in-time restore
 description: Put your app's data back as it was at any moment in the last few days, from the dashboard, your terminal or an agent.
+path: /docs/restore
+section: Deploy and run
+nav: "Backups and restore"
+discussion: "pocketone.dev/docs/features/restore"
 ---
 
 # Point-in-time restore
@@ -42,7 +46,7 @@ Only superusers can see or run a restore.
 
 ## From your terminal
 
-Sign in to your app once ([Remote CLI](/docs/features/remote)), then:
+Sign in to your app once ([Remote CLI](../../remotes/docs/index.md)), then:
 
 ```bash
 pocketone remote restore points        # how far back you can go

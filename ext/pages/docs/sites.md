@@ -1,6 +1,7 @@
 ---
 title: "Pages: sites in TSX, TypeScript or EJS"
 description: Server-rendered pages in TSX, JSX, TypeScript, EJS or Markdown, straight from a pb_pages folder next to your data. esbuild is built in, so there's no Node, no npm install and no build step.
+discussion: "pocketone.dev/docs/features/sites"
 ---
 
 # Pages: sites in TSX, TypeScript or EJS
@@ -63,12 +64,12 @@ outside the JS VM, so the app serves other requests while a page waits.
 - **EJS:** a tag can `await`: `<%% const n = await ctx.app.countRecords.async('orders') %>`.
 - **Sync stays free:** a page without `await` runs exactly as before.
 
-[Loading data](/docs/extensions/pages/loading-data#async-loading), [EJS](/docs/extensions/pages/ejs#await) and
-[JSX and TSX](/docs/extensions/pages/jsx#async-components) have the details.
+[Loading data](loading-data.md#async-loading), [ETS](ets.md#await) and
+[JSX and TSX](jsx.md#async-components) have the details.
 
 JSX renders to plain HTML on the server. There's no virtual DOM and no client-side React, so pair it with htmx,
 Datastar or plain `<script>` tags for interactivity. TypeScript types are stripped, not checked; run `tsc --noEmit` or
-rely on your editor. [JSX and TSX](/docs/extensions/pages/jsx) has the details.
+rely on your editor. [JSX and TSX](jsx.md) has the details.
 
 ## Prefer EJS? Hello world
 
@@ -104,28 +105,28 @@ To start from something bigger, `pocketone pages starters` lists the starter kit
   the log.
 - **Not with `--jsvm goja`:** pages run in PocketOne's own JS engine, so they're off when you serve with PocketBase's.
 
-To send your pages to a running app, see [Deploy and live sync](/docs/features/deploy).
+To send your pages to a running app, see [Deploy and live sync](../../deploy/docs/index.md).
 
 ## Change it
 
 To serve pages from another folder, pass `--pagesDir` to `pocketone serve`, or set `server.pages_dir` in
 `pocketone.yaml` ([pocketone.yaml reference](/docs/config-reference)). Settings for the site itself, such as which
-Pages plugins to load, go in `pb_pages/+config.js` ([+config.js](/docs/extensions/pages/config)).
+Pages plugins to load, go in `pb_pages/+config.js` ([+config.js](config.md)).
 
 ## Learn more
 
 The full Pages docs:
 
-- [Installation](/docs/extensions/pages/installation) and [starter kits](/docs/extensions/pages/starter-kits)
-- [JSX and TSX](/docs/extensions/pages/jsx)
-- [Creating a page](/docs/extensions/pages/creating-a-page) and [routing](/docs/extensions/pages/routing)
-- [Loading data](/docs/extensions/pages/loading-data)
-- [Layouts and slots](/docs/extensions/pages/layouts)
-- [Authentication](/docs/extensions/pages/authentication)
-- [Going live](/docs/extensions/pages/deploying)
+- [Installation](installation.md) and [starter kits](starter-kits.md)
+- [JSX and TSX](jsx.md)
+- [Creating a page](creating-a-page.md) and [routing](routing.md)
+- [Loading data](loading-data.md)
+- [Layouts and slots](layouts.md)
+- [Authentication](authentication.md)
+- [Going live](deploying.md)
 
 ## How it works
 
-- [Pages](/docs/extensions/pages/extension) serves the `pb_pages` folder and adds the `pages create` and
+- [Pages](/docs/extensions/pages) serves the `pb_pages` folder and adds the `pages create` and
   `pages starters` commands. Page code runs in your app's JS engine.
-- [Pages](/docs/extensions/pages) is the home of its docs, guides and plugins.
+- [Pages](index.md) is the home of its docs, guides and plugins.

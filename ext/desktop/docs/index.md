@@ -1,6 +1,7 @@
 ---
 title: Desktop apps
 description: "Turn your PocketOne app into a native desktop app for macOS, Windows and Linux: the same folder you serve, one executable per platform, built from any machine with Docker."
+path: /docs/desktop
 section: Deploy and run
 ---
 

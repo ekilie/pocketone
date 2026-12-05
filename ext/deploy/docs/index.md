@@ -1,6 +1,9 @@
 ---
 title: Deploy and live sync
 description: Send your app's hooks, migrations, pages and public files to a running PocketOne app with one command, and keep a folder in step while you work.
+path: /docs/deploy
+section: Deploy and run
+discussion: "pocketone.dev/docs/features/deploy"
 ---
 
 # Deploy and live sync
@@ -35,7 +38,7 @@ pocketone restart                       # restart later instead
 ```
 
 Every command takes a remote's name or a URL. Without one, it uses the project's default remote.
-[Remote CLI](/docs/features/remote) covers adding more remotes and signing in.
+[Remote CLI](../../remotes/docs/index.md) covers adding more remotes and signing in.
 
 ## When changes take effect
 

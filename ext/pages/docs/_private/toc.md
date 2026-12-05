@@ -1,6 +1,7 @@
 # Introduction
 
 - [Overview of Pages](../overview.md)
+- [Sites in TSX, TypeScript or EJS](../sites.md)
 - [Moving from PocketPages 0.x](../moving-from-0x.md)
 - [Coding agents](../agents.md)
 

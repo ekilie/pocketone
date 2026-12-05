@@ -30,6 +30,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -37,6 +38,7 @@ import (
 const (
 	repoURL       = "https://github.com/pocketonehq/pocketone"
 	extensionsOut = "site/pb_pages/(main)/docs/extensions"
+	mainDir       = "site/pb_pages/(main)" // the site's main pages: a URL /docs/x is the file mainDir+"/docs/x"
 	contractsOut  = "site/pb_pages/(main)/docs/contracts"
 	// docs/contracts.md, a tutorial: the main nav lists it under Tutorials, so it isn't under /docs/contracts
 	fitsTogetherOut = "site/pb_pages/(main)/docs/how-pocketone-fits-together.md"
@@ -56,7 +58,8 @@ type extension struct {
 	site                        []string  // ext/<name>/docs, paths relative to it (extsite.go)
 	blog                        []string  // ext/<name>/blog/*.md, file names
 	nav                         string    // the site's nav sections, ready for the docs nav
-	landing                     bool      // it has docs (ext/<name>/docs/index.md): they're /docs/extensions/<name>, the README moves under it
+	landing                     bool      // it has docs (ext/<name>/docs/index.md), copied to the site at mount
+	mount                       string    // where its docs go in the site: their index.md's `path:` (extsite.go)
 	section, docsTitle          string    // the main nav section that links its docs, and the link's text (docs/index.md's front matter)
 	navLinks                    []navLink // other docs pages the main nav also lists (their front matter `section:`), such as a guide under Guides
 }
@@ -132,6 +135,9 @@ func run(root string, check, validate bool) error {
 		if !ok {
 			if err := os.Remove(full); err != nil {
 				return err
+			}
+			// and the folders it leaves empty (docs whose `path:` changed)
+			for d := filepath.Dir(full); d != filepath.Clean(root) && os.Remove(d) == nil; d = filepath.Dir(d) {
 			}
 			fmt.Println("removed", p)
 			continue
@@ -285,6 +291,9 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 			pages[g.src] = "/docs/extensions/" + p.Name + "/" + g.slug
 		}
 	}
+	if bad := handCarried(root); len(bad) > 0 {
+		return nil, errors.New(strings.Join(bad, "\n"))
+	}
 	addSitePages(m, pages)
 	rw := &rewriter{root: root, pages: pages}
 	site, err := siteFiles(root, m, rw)
@@ -293,6 +302,9 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 	}
 	for k, v := range site {
 		out[k] = v
+	}
+	if bad := handInMounts(root, m, out); len(bad) > 0 {
+		return nil, errors.New(strings.Join(bad, "\n"))
 	}
 
 	for _, p := range m.Extensions {
@@ -310,7 +322,7 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 			fm := strings.Replace(frontMatter(title, p.Title+": "+title, g.src), "\n---\n", "\ndiscussion: \"pocketone.dev/docs/plugins/"+p.Name+"\"\n---\n", 1)
 			out[extensionsOut+"/"+p.Name+"/"+g.slug+".md"] = fm + body
 		}
-		if len(p.site) > 0 {
+		if contains(p.site, siteToc) { // its own nav is optional: without one, its pages show the main nav
 			if p.nav, err = siteNav(root, p, rw); err != nil {
 				return nil, err
 			}
@@ -320,11 +332,7 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 			return nil, err
 		}
 		page = insertBefore(page, "Integrations", extensionSurfaces(m, p))
-		if p.landing {
-			out[extensionsOut+"/"+p.Name+"/"+readmeSlug+".md"] = page
-		} else {
-			out[extensionsOut+"/"+p.Name+"/index.md"] = page
-		}
+		out[extensionsOut+"/"+p.Name+"/index.md"] = page
 	}
 	out[configOut] = configReference(m, secs)
 	out[referenceOut+"/cli.md"] = cliReference(m)
@@ -422,10 +430,7 @@ func link(p *extension) string {
 	if p.Link != "" {
 		return repoURL + "/blob/main/" + p.Link
 	}
-	if p.landing {
-		return readmeURL(p)
-	}
-	return "/docs/extensions/" + p.Name
+	return readmeURL(p)
 }
 
 func index(m *manifest) string {
@@ -613,7 +618,17 @@ func diff(root string, want map[string]string) ([]string, error) {
 		}
 	}
 	var err error
-	for _, out1 := range append([]string{extensionsOut, contractsOut, referenceOut}, agentOutDirs()...) {
+	// extension docs: the folders they go to now, and the ones they went to before (site-navs.js on disk), which a
+	// changed `path:` leaves behind
+	var mounted []string
+	for _, src := range []string{want[siteNavsOut], readFile(root, siteNavsOut)} {
+		for _, d := range readMounts(src) {
+			if checkMount(d.Path) == "" {
+				mounted = append(mounted, mountDir(d.Path))
+			}
+		}
+	}
+	for _, out1 := range append(append([]string{extensionsOut, contractsOut, referenceOut}, agentOutDirs()...), mounted...) {
 		if err = staleUnder(root, out1, want, &out); err != nil {
 			return nil, err
 		}
@@ -648,7 +663,7 @@ func diff(root string, want map[string]string) ([]string, error) {
 		}
 	}
 	sort.Strings(out)
-	return out, nil
+	return slices.Compact(out), nil // nested docs folders are walked twice
 }
 
 // staleUnder adds the files under dir that nothing generates any more.
@@ -726,3 +741,9 @@ func loadContracts(root string) ([]contractPage, error) {
 }
 
 var versionRe = regexp.MustCompile(`^v[0-9]+$`)
+
+// readFile is a file's content, or "" when it can't be read.
+func readFile(root, rel string) string {
+	raw, _ := os.ReadFile(filepath.Join(root, rel))
+	return string(raw)
+}
