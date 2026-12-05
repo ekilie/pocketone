@@ -89,11 +89,12 @@ robots-txt:
     ai_train: true
 ```
 
-Settings wins over `pocketone.yaml`. The form shows the values in effect and saves only the ones you change, so a
-later edit to the file still reaches every field you left alone.
+When a signal is set in both places, the value saved in the dashboard is used. The form opens with the values from
+`pocketone.yaml` (or the defaults). Change a field and save, and that field uses your value from then on; a field you
+didn't change keeps following `pocketone.yaml`.
 
-Two switches win over both: while the app is kept out of search, `search` is always `no`, and while AI training
-crawlers are blocked, `ai-train` is always `no`.
+Two switches override both: while the app is kept out of search, `search` is `no`, and while AI training crawlers
+are blocked, `ai-train` is `no`, whatever the dashboard or the file says.
 
 ## Add rules from your code
 

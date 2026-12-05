@@ -76,9 +76,9 @@ what the sitemap and llms.txt leave out.
 
 ### Content signals in pocketone.yaml
 
-The Content-Signal fields can also be set in `pocketone.yaml`. Settings wins over the file, and the file over the
-built-in defaults. The form shows what applies now and saves only the fields you change from the file's values, so
-a later edit to the file still reaches every field you left alone:
+The Content-Signal fields can also be set in `pocketone.yaml`. For each field, the value saved in Settings is used
+if there is one, else the file's, else the built-in default. The form opens with the values in use and saves only the
+fields you change, so a field you didn't change keeps following the file:
 
 ```yaml
 robots-txt:
@@ -90,8 +90,8 @@ robots-txt:
 ```
 
 Each key is optional; an unset one keeps its default (the values shown). On a multisite host the same keys go in
-pocker's `isolate_config` or an instance's `extensions.robots-txt`, which win over the host's file; an instance's
-Settings still win over all of them.
+pocker's `isolate_config` or an instance's `extensions.robots-txt`, which replace the host file's values for that
+instance. Values saved in the instance's own Settings are used over all of these.
 
 ### Turn it off
 
