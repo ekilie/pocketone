@@ -8,6 +8,7 @@ Sections named after a PocketOne release are from before extensions had versions
 ## Unreleased
 
 - `Reaches` asks a scope's `Match` guard about the method and route instead of counting it as reaching everything, so ext/mcp no longer lists every tool on a connection limited to a guarded scope.
+- The consent page leaves out requested scopes the signed-in account can't hold (a scope's `Collections`) instead of sending the client back with `invalid_scope`. A superuser connecting a client that asks for users-only scopes got bounced on every try while signed in; when nothing is left, the consent page offers full access.
 
 ## 0.3.0 (2026-11-24)
 

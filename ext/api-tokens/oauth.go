@@ -258,8 +258,8 @@ type ScopeInfo struct {
 	Checked bool
 }
 
-// resolveScopes checks a space-separated scope request against the registered scopes the owner collection may
-// hold. Empty: full rights.
+// resolveScopes checks a space-separated scope request against the registered scopes. With an owner collection,
+// scopes it may not hold are left out. Empty: full rights.
 func (s *OAuthServer) resolveScopes(raw string, owner *core.Collection) ([]ScopeInfo, error) {
 	registered := map[string]Scope{}
 	for _, sc := range s.tokens().Scopes() {
@@ -280,7 +280,9 @@ func (s *OAuthServer) resolveScopes(raw string, owner *core.Collection) ([]Scope
 			return nil, fmt.Errorf("unknown scope %q", name)
 		}
 		if owner != nil && len(sc.Collections) > 0 && !slices.Contains(sc.Collections, owner.Name) {
-			return nil, fmt.Errorf("%s accounts can't grant the %q scope", owner.Name, name)
+			// the client can't know which account type signs in: leave out what this one can't hold (RFC 6749
+			// 3.3 lets the server grant less), rather than bounce the client with invalid_scope on every try
+			continue
 		}
 		desc := sc.Description
 		if strings.Contains(field, apitokensv1.ScopeValueSep) {

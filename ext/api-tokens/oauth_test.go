@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"html"
 	"io"
 	"net/http"
@@ -523,5 +524,50 @@ func TestConsentScopeChoices(t *testing.T) {
 	}
 	if tok := exchange(b.submit("allow", map[string]string{"access": "limited", "grant": "notes:read"})); tok["scope"] != "notes:read" {
 		t.Fatalf("picked a scope: %v", tok)
+	}
+}
+
+// A client asks for scopes only another account type may hold (a PocketHost MCP client asks for users-only scopes,
+// and a superuser signs in): the consent page drops them instead of bouncing the client with invalid_scope, which
+// would repeat on every try while the sign-in cookie lasts.
+func TestConsentDropsScopesTheAccountCantHold(t *testing.T) {
+	e := newEnv(t, OAuthConfig{})
+	e.tk.MustRegisterScope(Scope{Name: "notes:read", Description: "Read notes", Collections: []string{"users"},
+		Paths: []string{"/api/collections/notes/records"}, Methods: []string{"GET"}})
+	verifier, challenge := pkce()
+	redirect := "http://127.0.0.1:43123/callback"
+	q := url.Values{"response_type": {"code"}, "client_id": {CLIClientId}, "redirect_uri": {redirect}, "state": {"s"},
+		"code_challenge": {challenge}, "code_challenge_method": {"S256"}, "scope": {"notes:read deploy"}}
+	b := newBrowser(t)
+	b.get(e.url + "/api/_c/oauth/v1/authorize?" + q.Encode())
+	if r := b.submit("password", map[string]string{"collection": "_superusers", "email": "test@example.com", "password": "1234567890"}); b.status != 200 {
+		t.Fatalf("superuser sign-in: %d %s", b.status, r.Header.Get("Location"))
+	}
+	if !b.has(`name="grant" value="deploy" checked`) || b.has(`value="notes:read"`) {
+		t.Fatalf("consent: %s", b.page)
+	}
+	// signed in already: straight to consent again, not a redirect
+	if b.get(e.url + "/api/_c/oauth/v1/authorize?" + q.Encode()); b.status != 200 || !b.has(`value="deploy" checked`) {
+		t.Fatalf("second try: %d", b.status)
+	}
+	res := b.submit("allow", map[string]string{"access": "limited", "grant": "deploy"})
+	loc, _ := url.Parse(res.Header.Get("Location"))
+	st, tok := postToken(t, e.url, url.Values{"grant_type": {"authorization_code"}, "code": {loc.Query().Get("code")},
+		"redirect_uri": {redirect}, "client_id": {CLIClientId}, "code_verifier": {verifier}})
+	if st != 200 || tok["scope"] != "deploy" {
+		t.Fatalf("token: %d %v (%s)", st, tok, loc)
+	}
+
+	// every scope asked for is one the account can't hold: full access, as when none was asked for
+	q.Set("scope", "notes:read offline_access")
+	b.get(e.url + "/api/_c/oauth/v1/authorize?" + q.Encode())
+	if b.status != 200 || !b.has("<b>Full access</b>") {
+		t.Fatalf("only foreign scopes: %d %s", b.status, b.page)
+	}
+	loc, _ = url.Parse(b.submit("allow", nil).Header.Get("Location"))
+	st, tok = postToken(t, e.url, url.Values{"grant_type": {"authorization_code"}, "code": {loc.Query().Get("code")},
+		"redirect_uri": {redirect}, "client_id": {CLIClientId}, "code_verifier": {verifier}})
+	if info, err := e.tk.Verify(fmt.Sprint(tok["access_token"])); st != 200 || err != nil || tok["scope"] != "" || len(info.Scopes) != 0 {
+		t.Fatalf("full access: %d %v %v (%s)", st, tok, err, loc)
 	}
 }
