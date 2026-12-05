@@ -7,7 +7,7 @@ source: "ext/billing/docs/checkout.md"
 
 # Selling: checkout
 
-A checkout sells one product to one buyer. Your app asks Billing for a checkout, sends the browser to the URL it
+A checkout sells one SKU to one buyer. Your app asks Billing for a checkout, sends the browser to the URL it
 returns, and the buyer pays on the processor's page. The processor's webhook tells Billing, Billing reads the purchase
 back, and the buyer's item and entitlements are there by the time they land on your success page, or moments after.
 
@@ -17,12 +17,12 @@ back, and the buyer's item and entitlements are there by the time they land on y
 that's `ctx.auth`:
 
 ```ts
-// pb_pages/checkout/[product].ts: POST /checkout/pro starts a checkout for "pro"
+// pb_pages/checkout/[sku].ts: POST /checkout/pro starts a checkout for "pro"
 module.exports = {
   async post(ctx) {
     if (!ctx.auth) return ctx.res.redirect('/login')
     const { url } = await $billing.checkout.async(ctx.auth, {
-      product: ctx.params.product,
+      sku: ctx.params.sku,
       quantity: 1,
       successUrl: 'https://example.com/welcome',
     })
@@ -46,7 +46,7 @@ JS SDK, signed in:
 ```js
 const { url } = await pb.send('/api/_c/billing/v1/checkout', {
   method: 'POST',
-  body: { product: 'pro', quantity: 2 },
+  body: { sku: 'pro', quantity: 2 },
 })
 location.href = url
 ```
@@ -54,7 +54,7 @@ location.href = url
 ## From Go
 
 ```go
-res, err := billingv1.Contract.Must(app).Checkout(ctx, auth, billingv1.CheckoutInput{Product: "pro", Quantity: 2})
+res, err := billingv1.Contract.Must(app).Checkout(ctx, auth, billingv1.CheckoutInput{SKU: "pro", Quantity: 2})
 // res.URL is where to send the browser
 ```
 
@@ -64,10 +64,10 @@ Go code can also set `Server`, which a checkout over the wire or from `$billing`
 it. Use it to move a customer from another processor without charging them twice:
 
 ```go
-in := billingv1.CheckoutInput{Product: "pro", Quantity: 2, Server: billingv1.CheckoutServer{
+in := billingv1.CheckoutInput{SKU: "pro", Quantity: 2, Server: billingv1.CheckoutServer{
 	TrialDays:            12,                                  // first charge in 12 days, when the old plan would renew
 	Metadata:             map[string]string{"replaces": "sub_old"}, // on the purchase at the processor (Stripe: the subscription)
-	AllowOffSalePurchase: true,                                // the product may be bought while off sale (a retired plan they keep)
+	AllowOffSalePurchase: true,                                // the SKU may be bought while off sale (a retired plan they keep)
 }}
 ```
 
@@ -78,7 +78,7 @@ the processor's object, metadata included, for the app's `OnItemChanged` handler
 
 | Field | What it does |
 |---|---|
-| `product` | The product's key. |
+| `sku` | The SKU's key. |
 | `quantity` | How many units; default 1. |
 | `email` | Signed out: fills in the processor's form. |
 | `discount` | A discount or promotion code the processor knows. |
@@ -95,7 +95,7 @@ the auth record:
 // pb_pages/buy.ts
 module.exports = {
   async post(ctx) {
-    const { url } = await $billing.checkout.async(ctx.auth, { product: 'lifetime', email: ctx.req.body().email })
+    const { url } = await $billing.checkout.async(ctx.auth, { sku: 'lifetime', email: ctx.req.body().email })
     return ctx.res.redirect(url)
   },
 }

@@ -41,9 +41,9 @@ In Creem, add a webhook (**Developers → Webhooks**) at the webhook URL shown o
 Creem sends webhooks only to a public HTTPS address. To try it on your own machine, put the app behind a tunnel
 (`ngrok`, `cloudflared`) and use the tunnel's address.
 
-Each product on **Billing → Products** names its Creem product: `prices: {"creem": "prod_..."}`. A Creem product
-carries its own price. A subscription product needs a recurring Creem product, a one-time product a one-time one;
-**Check prices** tells you if one doesn't match.
+Creem keeps its product id (`prod_...`) for each SKU in its own collection, `_creem_skus` (`sku`, `product_id`,
+`sells`), linked from **Billing → SKUs** as **Creem prices**. A Creem product carries its own price. A subscription
+SKU needs a recurring Creem product, a one-time SKU a one-time one; Billing → SKUs tells you if one doesn't match.
 
 ## Use
 
@@ -51,12 +51,12 @@ Billing is the API; this extension only answers it. What Billing's calls do at C
 
 | Billing | Creem |
 |---|---|
-| `checkout` | A checkout for the product and its units, `request_id` and the metadata's `reference` set to Billing's checkout. The buyer's email is filled in, or their Creem customer when they bought before. Discount codes and trial days pass through. |
+| `checkout` | A checkout for the SKU's Creem product and its units, `request_id` and the metadata's `reference` set to Billing's checkout. The buyer's email is filled in, or their Creem customer when they bought before. Discount codes and trial days pass through. |
 | `portal` | A customer portal link for the owner's Creem customer. |
 | `cancel` | Cancels now, or schedules the cancel for the end of the period. |
 | `resume` | Undoes a scheduled cancel. |
 | `quantity` | Updates the subscription item's units. |
-| `plan` | Upgrades the subscription to another product. |
+| `plan` | Upgrades the subscription to another SKU's Creem product. |
 | `refund` | Refunds a one-time purchase, or a subscription's last paid transaction, in full. |
 
 For `quantity` and `plan`, proration `now` charges the difference at once, `next_period` adds it to the next
@@ -87,10 +87,10 @@ links to single objects in its dashboard, so Billing shows none.
 //	go run ./example serve
 //
 // Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test-mode API key
-// (creem_test_...), and add a product on Billing → Products with prices {"creem": "prod_..."}. Creem sends webhooks only
+// (creem_test_...), and add a SKU on Billing → SKUs and its Creem product id in _creem_skus. Creem sends webhooks only
 // to a public HTTPS address, so put the app behind a tunnel (ngrok, cloudflared), add
 // <tunnel>/api/_c/billing/v1/webhook?provider=creem as a test-mode webhook and paste its secret. As user@example.com,
-// POST /api/_c/billing/v1/checkout {"product": "<key>"}, open the URL it returns and pay with one of Creem's test
+// POST /api/_c/billing/v1/checkout {"sku": "<key>"}, open the URL it returns and pay with one of Creem's test
 // cards.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.

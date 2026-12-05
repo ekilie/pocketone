@@ -3000,7 +3000,7 @@ Source: https://pocketone.dev/docs/extensions/billing
 
 # Billing
 
-**Billing lets your app sell.** You list products, each with a price at your payment processor and what it grants
+**Billing lets your app sell.** You list SKUs, each with a price at your payment processor and what it grants
 (`instances: 1`, `seats: 5`). A user checks out, pays on the processor's page, and comes back. Billing keeps every
 subscription and order in step with the processor, and your code asks one question: what does this user have?
 
@@ -3009,7 +3009,7 @@ subscription and order in step with the processor, and your code asks one questi
 module.exports = {
   async post(ctx) {
     if (!ctx.auth) return ctx.res.redirect('/login')
-    const { url } = await $billing.checkout.async(ctx.auth, { product: 'pro' })
+    const { url } = await $billing.checkout.async(ctx.auth, { sku: 'pro' })
     return ctx.res.redirect(url)
   },
 }
@@ -3023,12 +3023,13 @@ ent, err := billing.For(app).Entitlements("users", userId)
 
 ## What you get
 
-- **Products** in your app's database, each mapped to a price at one or more processors.
+- **SKUs** in your app's database (each thing you sell, in each configuration), each mapped to a price at one or more
+  processors.
 - **Checkout** for signed-in users, or for visitors before they have an account (pay first).
 - **Webhooks** that are checked against the processor: Billing reads each subscription or order back from the processor
   and writes what it finds, so a webhook that arrives twice or out of order changes nothing.
 - **Entitlements**: the sum of what each user's active purchases grant, for gating features.
-- **A Billing page in the dashboard**: products, customers, every item with its actions (cancel, resume, change
+- **A Billing page in the dashboard**: SKUs, customers, every item with its actions (cancel, resume, change
   quantity, refund, sync), manual grants, and webhook errors.
 - **Customer self-service** through the processor's portal (cards, invoices) and Billing's own cancel, resume, quantity
   and plan calls.
@@ -3056,7 +3057,7 @@ app](install.md) walks through it.
 ## Next
 
 1. [Add Billing to your app](https://pocketone.dev/docs/extensions/billing/install)
-2. [Products and prices](https://pocketone.dev/docs/extensions/billing/products)
+2. [SKUs and prices](https://pocketone.dev/docs/extensions/billing/skus)
 3. [Selling: checkout](https://pocketone.dev/docs/extensions/billing/checkout)
 4. [Gating features with entitlements](https://pocketone.dev/docs/extensions/billing/entitlements)
 
@@ -3121,16 +3122,18 @@ stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=st
 It prints a `whsec_` signing secret to paste into the settings (`stripe listen --print-secret` shows it again). Use a
 test key, start a checkout, and pay with card `4242 4242 4242 4242`, any future date and any CVC.
 
-## Products
+## Prices
 
-In Stripe, make a product with a price: recurring for a subscription product, one-time for an order. On **Billing →
-Products**, set the product's `prices` to the price id: `{"stripe": "price_..."}`. **Check prices** confirms it.
+In Stripe, make a product with a price: recurring for a subscription SKU, one-time for an order. On **Billing →
+SKUs**, open **Stripe prices** (the `_stripe_skus` collection) and add a row: the SKU and the price id (`price_...`),
+with `sells` on. Billing → SKUs checks it. To change a SKU's price, add the new price id with `sells` on: existing
+subscriptions keep renewing at the old one.
 
 ## What Billing's calls do at Stripe
 
 | Billing | Stripe |
 |---|---|
-| `checkout` | A Checkout Session for the product's price and quantity. A returning buyer's Stripe customer is reused. |
+| `checkout` | A Checkout Session for the SKU's price and quantity. A returning buyer's Stripe customer is reused. |
 | `portal` | A Customer Portal session. Set up the portal once under **Settings → Billing → Customer portal** in Stripe. |
 | `cancel`, `resume` | Cancels at the period end or now; clears a scheduled cancel. |
 | `quantity`, `plan` | Updates the subscription's item, prorated as asked. |
@@ -3211,16 +3214,17 @@ Paddle's checkout runs on a page Billing serves at `/api/_c/billing/v1/pay`: it 
 and closing it sends the buyer to the cancel URL. Live checkouts need your app's domain approved under
 **Checkout → Website approval** in Paddle. Set a default payment link there too (any page on your domain).
 
-## Products
+## Prices
 
-In Paddle, make a product with a price: with a billing cycle for a subscription product, without one for an order. On
-**Billing → Products**, set `prices` to the price id: `{"paddle": "pri_..."}`. **Check prices** confirms it.
+In Paddle, make a product with a price: with a billing cycle for a subscription SKU, without one for an order. On
+**Billing → SKUs**, open **Paddle prices** (the `_paddle_skus` collection) and add a row: the SKU and the price id
+(`pri_...`), with `sells` on. Billing → SKUs checks it.
 
 ## What Billing's calls do at Paddle
 
 | Billing | Paddle |
 |---|---|
-| `checkout` | A transaction for the product's price and quantity, opened with Paddle.js. |
+| `checkout` | A transaction for the SKU's price and quantity, opened with Paddle.js. |
 | `portal` | A customer portal session. |
 | `cancel`, `resume` | Cancels at the next billing period or now; removes a scheduled cancel. |
 | `quantity`, `plan` | Updates the subscription's items, prorated as asked. |
@@ -3289,20 +3293,20 @@ cloudflared tunnel --url http://localhost:8090
 Turn on Test Mode in Creem, use the test key and the test webhook's secret, start a checkout, and pay with one of
 Creem's test cards.
 
-## Products
+## Prices
 
-A Creem product carries its own price. Make one in Creem, recurring for a subscription product or one-time for an
-order. On **Billing → Products**, set `prices` to the Creem product id: `{"creem": "prod_..."}`. **Check prices**
-confirms it.
+A Creem product carries its own price. Make one in Creem, recurring for a subscription SKU or one-time for an
+order. On **Billing → SKUs**, open **Creem prices** (the `_creem_skus` collection) and add a row: the SKU and the
+Creem product id (`prod_...`), with `sells` on. Billing → SKUs checks it.
 
 ## What Billing's calls do at Creem
 
 | Billing | Creem |
 |---|---|
-| `checkout` | A checkout for the product and its units. Discount codes pass through. |
+| `checkout` | A checkout for the SKU's Creem product and its units. Discount codes pass through. |
 | `portal` | A customer portal link. |
 | `cancel`, `resume` | Cancels now or at the period end; undoes a scheduled cancel. |
-| `quantity`, `plan` | Changes the units, or upgrades to another product, prorated as asked. |
+| `quantity`, `plan` | Changes the units, or upgrades to another SKU's Creem product, prorated as asked. |
 | `refund` | Refunds a one-time purchase, or a subscription's last payment, in full. Partial refunds aren't supported. |
 
 A one-time purchase is the checkout that made it (`ch_...`).
@@ -9853,7 +9857,7 @@ the way the stock binary does, build the app with `standard.AppFromConfig` as
 go run . serve
 ```
 
-The first start adds Billing's collections: `_billing_products`, `_billing_items` (one per subscription, order or
+The first start adds Billing's collections: `_billing_skus`, `_billing_items` (one per subscription, order or
 manual grant), `_billing_events` (every webhook) and `_billing_checkouts`. `$billing` is now in your pages and
 `pb_hooks`.
 
@@ -9878,42 +9882,56 @@ Each processor's section is on the same page: its keys, a **Test** button, and t
 processor's dashboard. Follow your processor's page: [Stripe](https://pocketone.dev/docs/extensions/stripe),
 [Paddle](https://pocketone.dev/docs/extensions/paddle) or [Creem](https://pocketone.dev/docs/extensions/creem).
 
-Then add what you sell: [Products and prices](https://pocketone.dev/docs/extensions/billing/products).
+Then add what you sell: [SKUs and prices](https://pocketone.dev/docs/extensions/billing/skus).
 
 
 ---
 
-Source: https://pocketone.dev/docs/extensions/billing/products
+Source: https://pocketone.dev/docs/extensions/billing/skus
 
-# Products and prices
+# SKUs and prices
 
-A product is one thing a buyer can check out: a plan, an add-on, a one-time pack. Add them in the dashboard under
-**Billing → Products**. They live in the `_billing_products` collection.
+A SKU is one thing a buyer can check out, in one configuration: a monthly plan, the same plan yearly, an add-on, a
+one-time pack. `pro.month` and `pro.year` are two SKUs. Add them in the dashboard under **Billing → SKUs**. They live
+in the `_billing_skus` collection.
 
 | Field | What it holds |
 |---|---|
-| `key` | The name your code uses: `pro`, `team`, `extra-seats`. |
+| `key` | The SKU: the name your code uses, `pro`, `team.year`, `extra-seats`. |
 | `name`, `description` | What the dashboard shows. |
 | `kind` | `subscription` (renews) or `order` (paid once). |
-| `prices` | The price at each processor: `{"stripe": "price_123", "paddle": "pri_01h..."}`. |
 | `grants` | What one unit grants: `{"instances": 1}`, `{"seats": 5, "storage_gb": 100}`. |
-| `active` | Only active products can be checked out. Turning one off leaves existing buyers alone. |
+| `active` | Only active SKUs can be checked out. Turning one off leaves existing buyers alone. |
 
-The price itself (amount, currency, billing period, trial) is set at the processor. Billing stores only its id, so
-change a price at the processor and nothing changes in your app.
+## Prices
 
-**Check prices** asks each processor whether every price exists and matches the product's kind: a subscription needs a
-recurring price, an order a one-time one.
+The price itself (amount, currency, billing period) is set at the processor. Each processor keeps the ids of its own
+prices for your SKUs, in a collection of its own, in its own words:
+
+| Processor | Collection | Fields |
+|---|---|---|
+| Stripe | `_stripe_skus` | `sku`, `price_id` (`price_...`), `sells` |
+| Paddle | `_paddle_skus` | `sku`, `price_id` (`pri_...`), `sells` |
+| Creem | `_creem_skus` | `sku`, `product_id` (`prod_...`), `sells` |
+
+**Billing → SKUs** links to each one (**Stripe prices**, ...). Add a row per price: the SKU it sells and its id.
+
+`sells` marks the price new checkouts of the SKU use, one per SKU. A price with `sells` off still sells its SKU for
+the subscriptions already on it: their renewals and changes map back to the SKU. So to change what a SKU costs,
+add the new price with `sells` on (the old one turns off by itself) and existing subscribers keep their price.
+
+Billing → SKUs checks every price at its processor when it opens (**Check prices** again on a row): that it exists, is
+active, and matches the SKU's kind (a subscription needs a recurring price, an order a one-time one).
 
 ## Grants and quantity
 
-A product's `grants` count per unit. Buy `team` (`{"seats": 5}`) with quantity 3 and the user's `seats` entitlement
-goes up by 15. Entitlements from different products add up: `pro` plus an `extra-seats` add-on gives one total.
+A SKU's `grants` count per unit. Buy `team` (`{"seats": 5}`) with quantity 3 and the user's `seats` entitlement
+goes up by 15. Entitlements from different SKUs add up: `pro` plus an `extra-seats` add-on gives one total.
 [Gating features with entitlements](https://pocketone.dev/docs/extensions/billing/entitlements) shows how to read them.
 
-## One product, several processors
+## One SKU, several processors
 
-`prices` can name a price at each processor you install. The checkout processor (Billing → Settings) is the one new
+Each processor you install can have a price for a SKU. The checkout processor (Billing → Settings) is the one new
 checkouts use; the others' prices matter only when you switch. See [Payment processors](https://pocketone.dev/docs/extensions/billing/processors).
 
 
@@ -9923,7 +9941,7 @@ Source: https://pocketone.dev/docs/extensions/billing/checkout
 
 # Selling: checkout
 
-A checkout sells one product to one buyer. Your app asks Billing for a checkout, sends the browser to the URL it
+A checkout sells one SKU to one buyer. Your app asks Billing for a checkout, sends the browser to the URL it
 returns, and the buyer pays on the processor's page. The processor's webhook tells Billing, Billing reads the purchase
 back, and the buyer's item and entitlements are there by the time they land on your success page, or moments after.
 
@@ -9933,12 +9951,12 @@ back, and the buyer's item and entitlements are there by the time they land on y
 that's `ctx.auth`:
 
 ```ts
-// pb_pages/checkout/[product].ts: POST /checkout/pro starts a checkout for "pro"
+// pb_pages/checkout/[sku].ts: POST /checkout/pro starts a checkout for "pro"
 module.exports = {
   async post(ctx) {
     if (!ctx.auth) return ctx.res.redirect('/login')
     const { url } = await $billing.checkout.async(ctx.auth, {
-      product: ctx.params.product,
+      sku: ctx.params.sku,
       quantity: 1,
       successUrl: 'https://example.com/welcome',
     })
@@ -9962,7 +9980,7 @@ JS SDK, signed in:
 ```js
 const { url } = await pb.send('/api/_c/billing/v1/checkout', {
   method: 'POST',
-  body: { product: 'pro', quantity: 2 },
+  body: { sku: 'pro', quantity: 2 },
 })
 location.href = url
 ```
@@ -9970,7 +9988,7 @@ location.href = url
 ## From Go
 
 ```go
-res, err := billingv1.Contract.Must(app).Checkout(ctx, auth, billingv1.CheckoutInput{Product: "pro", Quantity: 2})
+res, err := billingv1.Contract.Must(app).Checkout(ctx, auth, billingv1.CheckoutInput{SKU: "pro", Quantity: 2})
 // res.URL is where to send the browser
 ```
 
@@ -9980,10 +9998,10 @@ Go code can also set `Server`, which a checkout over the wire or from `$billing`
 it. Use it to move a customer from another processor without charging them twice:
 
 ```go
-in := billingv1.CheckoutInput{Product: "pro", Quantity: 2, Server: billingv1.CheckoutServer{
+in := billingv1.CheckoutInput{SKU: "pro", Quantity: 2, Server: billingv1.CheckoutServer{
 	TrialDays:            12,                                  // first charge in 12 days, when the old plan would renew
 	Metadata:             map[string]string{"replaces": "sub_old"}, // on the purchase at the processor (Stripe: the subscription)
-	AllowOffSalePurchase: true,                                // the product may be bought while off sale (a retired plan they keep)
+	AllowOffSalePurchase: true,                                // the SKU may be bought while off sale (a retired plan they keep)
 }}
 ```
 
@@ -9994,7 +10012,7 @@ the processor's object, metadata included, for the app's `OnItemChanged` handler
 
 | Field | What it does |
 |---|---|
-| `product` | The product's key. |
+| `sku` | The SKU's key. |
 | `quantity` | How many units; default 1. |
 | `email` | Signed out: fills in the processor's form. |
 | `discount` | A discount or promotion code the processor knows. |
@@ -10011,7 +10029,7 @@ the auth record:
 // pb_pages/buy.ts
 module.exports = {
   async post(ctx) {
-    const { url } = await $billing.checkout.async(ctx.auth, { product: 'lifetime', email: ctx.req.body().email })
+    const { url } = await $billing.checkout.async(ctx.auth, { sku: 'lifetime', email: ctx.req.body().email })
     return ctx.res.redirect(url)
   },
 }
@@ -10069,7 +10087,7 @@ Source: https://pocketone.dev/docs/extensions/billing/entitlements
 
 # Gating features with entitlements
 
-An entitlement is a named number: `instances`, `seats`, `storage_gb`. Each product grants some per unit, and a user's
+An entitlement is a named number: `instances`, `seats`, `storage_gb`. Each SKU grants some per unit, and a user's
 entitlements are the sums over their **active** items: subscriptions that are paid, trialing, or past due while the
 processor retries the card; paid one-time orders (partly refunded ones too); and manual grants that haven't ended. A cancelled subscription keeps counting until its paid period ends; a refunded order
 stops counting at once.
@@ -10110,12 +10128,12 @@ const { totals } = await pb.send('/api/_c/billing/v1/entitlements')
 
 ## List purchases
 
-`items` lists a user's subscriptions, orders and grants, newest first, with `product`, `quantity`, `status`, `active`,
+`items` lists a user's subscriptions, orders and grants, newest first, with `sku`, `quantity`, `status`, `active`,
 `renewsAt` and `endsAt`. Use it for an account page:
 
 ```ts
 const items = $billing.items(ctx.auth)
-// [{ product: "pro", status: "active", renewsAt: "2027-01-03T...", ... }]
+// [{ sku: "pro", status: "active", renewsAt: "2027-01-03T...", ... }]
 ```
 
 ## React when something changes
@@ -10166,7 +10184,7 @@ A signed-in user can manage their own items through Billing's API. Each call act
 | `cancel` | Cancels a subscription now, or at the end of the paid period with `atPeriodEnd: true`. |
 | `resume` | Undoes a cancel scheduled for the end of the period. |
 | `quantity` | Changes how many units a subscription bills for. |
-| `plan` | Moves a subscription to another product. |
+| `plan` | Moves a subscription to another SKU. |
 
 ```ts
 // pb_pages/account/billing.ts: "Manage cards and invoices"
@@ -10182,7 +10200,7 @@ module.exports = {
 // from the browser, signed in
 await pb.send('/api/_c/billing/v1/cancel', { method: 'POST', body: { item: itemId, atPeriodEnd: true } })
 await pb.send('/api/_c/billing/v1/quantity', { method: 'POST', body: { item: itemId, quantity: 5 } })
-await pb.send('/api/_c/billing/v1/plan', { method: 'POST', body: { item: itemId, product: 'team', proration: 'now' } })
+await pb.send('/api/_c/billing/v1/plan', { method: 'POST', body: { item: itemId, sku: 'team', proration: 'now' } })
 ```
 
 `proration` is `now` (charge or credit the difference at once), `next_period` (add it to the next bill) or `none`
@@ -10197,8 +10215,8 @@ The dashboard's **Billing** page is for you and your support team:
 
 - **Overview**: the latest changes to items, webhook errors, and **Reconcile** (with a dry run).
 - **Customers**: every owner who bought something. A customer's page shows their entitlements and every item with its
-  actions, and a form to grant a product.
-- **Products**: your products and **Check prices**.
+  actions, and a form to grant a SKU.
+- **SKUs**: your SKUs, their prices at each processor, checked.
 - **Events**: every webhook Billing received and what it did with it.
 - **Settings**: Billing's settings and each processor's.
 
@@ -10209,15 +10227,15 @@ A partial refund is a call from code: `refund` with an `amount` in minor units (
 
 ## Manual grants
 
-A grant gives a user a product without a payment: a comp, a partner, a support credit. On a customer's page, press
-**Grant**, pick the product and quantity, and add a note saying why. A grant counts toward entitlements like a
+A grant gives a user a SKU without a payment: a comp, a partner, a support credit. On a customer's page, press
+**Grant**, pick the SKU and quantity, and add a note saying why. A grant counts toward entitlements like a
 purchase until you **Revoke** it, or until its end date when you set one from code (`endsAt`).
 
 From Go:
 
 ```go
 billingv1.Contract.Must(app).Grant(ctx, extkit.Internal, billingv1.GrantInput{
-	Owner: userId, Product: "team", Quantity: 1, Note: "conference speaker",
+	Owner: userId, SKU: "team", Quantity: 1, Note: "conference speaker",
 })
 ```
 
@@ -10234,7 +10252,7 @@ Source: https://pocketone.dev/docs/extensions/billing/processors
 
 # Payment processors
 
-Billing works the same with every processor: the same products, checkout call, entitlements and dashboard. What
+Billing works the same with every processor: the same SKUs, checkout call, entitlements and dashboard. What
 differs is who sells to the buyer and what each processor can do.
 
 | | [Stripe](https://pocketone.dev/docs/extensions/stripe) | [Paddle](https://pocketone.dev/docs/extensions/paddle) | [Creem](https://pocketone.dev/docs/extensions/creem) |
@@ -10258,7 +10276,8 @@ customer portal all go to the processor that made the sale.
 ## Moving to another processor
 
 1. Install the new processor alongside the old one and set its keys and webhook.
-2. Add its price to each product's `prices`: `{"stripe": "price_123", "paddle": "pri_01h..."}`. **Check prices**.
+2. Add its price for each SKU in its collection (`_paddle_skus`, linked from **Billing → SKUs**), with `sells` on.
+   Billing → SKUs checks them.
 3. Switch **Checkout processor** to the new one.
 
 New buyers pay through the new processor. Existing subscriptions keep renewing through the old one until they end;
@@ -10438,14 +10457,14 @@ subscription, an order or a manual grant, each owned by an auth record), turns p
 sums what each owner's active items grant (**entitlements**, such as `instances = 5`), and raises an event after every
 change so the app can react. Processors are [payments/v1](https://pocketone.dev/docs/contracts/payments/v1) providers.
 
-A wire contract ([billing.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/billing/v1/billing.go)) at `/api/_c/billing/v1/`. Products and items are records in the provider's
+A wire contract ([billing.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/billing/v1/billing.go)) at `/api/_c/billing/v1/`. SKUs and items are records in the provider's
 collections, edited with PocketBase's records API or the dashboard's Billing page.
 
 ## Use
 
 | Operation | HTTP | Who |
 |---|---|---|
-| Checkout | `POST /api/_c/billing/v1/checkout` `{"product": "pro", "quantity": 1}` | anyone; signed out only when the app allows pay-first |
+| Checkout | `POST /api/_c/billing/v1/checkout` `{"sku": "pro", "quantity": 1}` | anyone; signed out only when the app allows pay-first |
 | Pay | `GET /api/_c/billing/v1/pay?checkout=<id>` | anyone (the page some processors need) |
 | Portal | `POST /api/_c/billing/v1/portal` `{"item": ""}` | the owner, or a superuser |
 | Items | `GET /api/_c/billing/v1/items` | the owner (their own), or a superuser (`?owner=`) |
@@ -13874,7 +13893,9 @@ Source: https://pocketone.dev/docs/contracts/payments/v1
 
 A payment processor behind one interface: start a hosted checkout, link to the customer portal, read, cancel, resume
 and change a subscription, read an order, ask for a refund, and turn the processor's webhooks into normalized events.
-A provider talks to its processor's API and translates; it keeps no state and knows no users.
+A provider talks to its processor's API and translates. The one thing it keeps is which of its processor's prices
+sells which SKU (a key in billing's `_billing_skus`), in a collection of its own, since those ids are its processor's;
+it knows no users.
 [billing/v1](https://pocketone.dev/docs/contracts/billing/v1) keeps the state and is what apps build against.
 
 A service ([payments.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/payments/v1/payments.go)), keyed by processor name (`stripe`, `paddle`, `creem`). Every installed
@@ -13904,6 +13925,8 @@ What every provider promises:
 - **Refunds are requests.** `pending` until the processor approves; the item changes when its event arrives.
 - What a processor can't do is `ErrUnsupported` (Creem refunds only in full); a processor without keys is
   `ErrNotConfigured`.
+- **Each SKU has at most one price that sells it** (`sells`) for new checkouts; older prices keep mapping their
+  renewals back to the SKU (`SKUFor`). `PriceFor` and `SKUFor` say `ErrNotSold` when there's none.
 - Money is minor units plus an ISO currency, as the processor reports it. Tax, invoices and receipts stay with the
   processor.
 
@@ -13913,6 +13936,20 @@ Implement `paymentsv1.Processor` (its `Name()` is the key) and provide it in `Re
 
 ```go
 paymentsv1.Contract.Provide(app, &stripe{app: app})
+```
+
+Keep its SKU prices with `paymentsv1.SKUTable` (embed it for `PriceFor`, `SKUFor`, `SKUs`, `SetSKU`) and create
+its collection in the extension's migration, named for the processor and in its words:
+
+```go
+var skuSpec = paymentsv1.SKUTableSpec{Processor: "stripe", Collection: "_stripe_skus", ID: "pbc_stripe_skus",
+	PriceField: "price_id", PriceHelp: "The Stripe price id (price_...)."}
+
+func (*Extension) Migrations() []extkit.Migration {
+	return []extkit.Migration{{Name: "0001_skus",
+		Up:   func(tx core.App) error { return paymentsv1.CreateSKUTable(tx, skuSpec) },
+		Down: func(tx core.App) error { return paymentsv1.DropSKUTable(tx, skuSpec) }}}
+}
 ```
 
 Declare `Implements: extkit.IDs("payments/v1")`. Keep the processor's keys and mode in a
@@ -14901,7 +14938,7 @@ Accounts, quotas and billing, for running PocketBase as a service.
 
 | Extension | What it does |
 |---|---|
-| [Billing](https://pocketone.dev/docs/extensions/billing/extension) | Sell subscriptions and one-time purchases through any payment processor: products, checkout, webhooks, entitlements and a Billing page in the dashboard. |
+| [Billing](https://pocketone.dev/docs/extensions/billing/extension) | Sell subscriptions and one-time purchases through any payment processor: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard. |
 | [Creem](https://pocketone.dev/docs/extensions/creem/extension) | Sell through Creem with Billing, with Creem as merchant of record. |
 | [Lemon Squeezy Adapter](https://pocketone.dev/docs/extensions/tenant-billing-ls) | Planned. Lemon Squeezy as the billing provider. |
 | [Multitenant](https://pocketone.dev/docs/extensions/tenants) | Planned. Accounts that own instances: quotas, owner logins, tokens and an API. |
@@ -24451,7 +24488,7 @@ Source: https://pocketone.dev/docs/extensions/billing/extension
 
 Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
 
-Billing lets an app sell. You list products, each with a price at your payment processor and what it grants (`instances: 1`,
+Billing lets an app sell. You list SKUs (each thing you sell, in each configuration), each with a price at your payment processor and what it grants (`instances: 1`,
 `seats: 5`). Signed-in users, or visitors when pay-first is on, check out. Billing keeps every subscription and order
 in step with the processor, and your code asks one question: what does this owner have?
 
@@ -24467,7 +24504,7 @@ bought through them.
 extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), stripe.New(stripe.Config{})}, nil, nil)
 ```
 
-The module is `pocketone.dev/ext/billing`. It adds four collections: `_billing_products`, `_billing_items` (one per
+The module is `pocketone.dev/ext/billing`. It adds four collections: `_billing_skus`, `_billing_items` (one per
 subscription, order or manual grant), `_billing_events` (every webhook) and `_billing_checkouts`.
 
 ## Configure
@@ -24486,9 +24523,10 @@ Open **Billing → Settings** in the dashboard. Each processor's own settings se
 
 Copy each processor's webhook URL from the settings page into the processor's dashboard.
 
-Products live in `_billing_products`. Add them under **Billing → Products**. `prices` maps a processor to its price
-id (`{"stripe": "price_123"}`), and `grants` lists what one unit grants (`{"instances": 1}`). **Check prices** asks
-each processor whether the price exists and matches the product's kind.
+SKUs live in `_billing_skus`. Add them under **Billing → SKUs**: `key` is the SKU, and `grants` lists what one unit
+grants (`{"instances": 1}`). Each processor keeps its own prices for them, in its own collection (`_stripe_skus`:
+`sku` → `price_id`), linked from that page; a SKU can have several prices at a processor, and the one marked `sells`
+takes new checkouts. Billing → SKUs checks each price at its processor: that it exists and matches the SKU's kind.
 
 ## Use
 
@@ -24497,7 +24535,7 @@ rights:
 
 ```ts
 const { totals } = $billing.entitlements(ctx.auth)                     // totals.instances === 2
-const { url } = await $billing.checkout.async(ctx.auth, { product: "pro" })
+const { url } = await $billing.checkout.async(ctx.auth, { sku: "pro" })
 return ctx.res.redirect(url)
 ```
 
@@ -24508,7 +24546,7 @@ The [billing/v1](https://pocketone.dev/docs/contracts/billing/v1) contract is th
 
 ```js
 // signed in: start a checkout and send the browser to its URL
-const { url } = await pb.send("/api/_c/billing/v1/checkout", { method: "POST", body: { product: "pro", quantity: 2 } });
+const { url } = await pb.send("/api/_c/billing/v1/checkout", { method: "POST", body: { sku: "pro", quantity: 2 } });
 location.href = url;
 
 // what the signed-in user has
@@ -24538,12 +24576,12 @@ and items, with actions (cancel, resume, change quantity, sync, refund) and manu
 ## Example
 
 ```go
-// Command example runs one PocketOne app with billing: a Billing page in the dashboard, two products, and a demo
+// Command example runs one PocketOne app with billing: a Billing page in the dashboard, two SKUs, and a demo
 // payment processor (demo.go) whose checkout page has a Pay button, so the whole flow runs with no account anywhere.
 //
 //	go run ./example serve
 //
-// Then, as user@example.com (an app user), POST /api/_c/billing/v1/checkout {"product": "pro", "quantity": 2},
+// Then, as user@example.com (an app user), POST /api/_c/billing/v1/checkout {"sku": "pro", "quantity": 2},
 // open the URL it returns, press Pay, and see the item and its entitlements on Billing → Customers.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
@@ -24565,7 +24603,7 @@ func main() {
 	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), billing.New(billing.Config{}), demoProcessor{}}, nil, nil); err != nil {
 		log.Fatal(err)
 	}
-	seedProducts(app)
+	seedSKUs(app)
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
 	}
@@ -24623,9 +24661,9 @@ In Creem, add a webhook (**Developers → Webhooks**) at the webhook URL shown o
 Creem sends webhooks only to a public HTTPS address. To try it on your own machine, put the app behind a tunnel
 (`ngrok`, `cloudflared`) and use the tunnel's address.
 
-Each product on **Billing → Products** names its Creem product: `prices: {"creem": "prod_..."}`. A Creem product
-carries its own price. A subscription product needs a recurring Creem product, a one-time product a one-time one;
-**Check prices** tells you if one doesn't match.
+Creem keeps its product id (`prod_...`) for each SKU in its own collection, `_creem_skus` (`sku`, `product_id`,
+`sells`), linked from **Billing → SKUs** as **Creem prices**. A Creem product carries its own price. A subscription
+SKU needs a recurring Creem product, a one-time SKU a one-time one; Billing → SKUs tells you if one doesn't match.
 
 ## Use
 
@@ -24633,12 +24671,12 @@ Billing is the API; this extension only answers it. What Billing's calls do at C
 
 | Billing | Creem |
 |---|---|
-| `checkout` | A checkout for the product and its units, `request_id` and the metadata's `reference` set to Billing's checkout. The buyer's email is filled in, or their Creem customer when they bought before. Discount codes and trial days pass through. |
+| `checkout` | A checkout for the SKU's Creem product and its units, `request_id` and the metadata's `reference` set to Billing's checkout. The buyer's email is filled in, or their Creem customer when they bought before. Discount codes and trial days pass through. |
 | `portal` | A customer portal link for the owner's Creem customer. |
 | `cancel` | Cancels now, or schedules the cancel for the end of the period. |
 | `resume` | Undoes a scheduled cancel. |
 | `quantity` | Updates the subscription item's units. |
-| `plan` | Upgrades the subscription to another product. |
+| `plan` | Upgrades the subscription to another SKU's Creem product. |
 | `refund` | Refunds a one-time purchase, or a subscription's last paid transaction, in full. |
 
 For `quantity` and `plan`, proration `now` charges the difference at once, `next_period` adds it to the next
@@ -24669,10 +24707,10 @@ links to single objects in its dashboard, so Billing shows none.
 //	go run ./example serve
 //
 // Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test-mode API key
-// (creem_test_...), and add a product on Billing → Products with prices {"creem": "prod_..."}. Creem sends webhooks only
+// (creem_test_...), and add a SKU on Billing → SKUs and its Creem product id in _creem_skus. Creem sends webhooks only
 // to a public HTTPS address, so put the app behind a tunnel (ngrok, cloudflared), add
 // <tunnel>/api/_c/billing/v1/webhook?provider=creem as a test-mode webhook and paste its secret. As user@example.com,
-// POST /api/_c/billing/v1/checkout {"product": "<key>"}, open the URL it returns and pay with one of Creem's test
+// POST /api/_c/billing/v1/checkout {"sku": "<key>"}, open the URL it returns and pay with one of Creem's test
 // cards.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
@@ -24896,8 +24934,9 @@ Paddle sends webhooks only to a public HTTPS address. To try it on your own mach
 
 Live checkouts open on your app's own domain, so add that domain under **Checkout → Website approval** in Paddle.
 
-Each product on **Billing → Products** names its Paddle price: `prices: {"paddle": "pri_..."}`. A subscription
-product needs a price with a billing cycle, a one-time product one without; **Check prices** tells you if one doesn't
+Paddle keeps its price id (`pri_...`) for each SKU in its own collection, `_paddle_skus` (`sku`, `price_id`,
+`sells`), linked from **Billing → SKUs** as **Paddle prices**. A subscription SKU needs a price with a billing cycle,
+a one-time SKU one without; Billing → SKUs tells you if one doesn't
 match.
 
 ## Use
@@ -24906,7 +24945,7 @@ Billing is the API; this extension only answers it. What Billing's calls do at P
 
 | Billing | Paddle |
 |---|---|
-| `checkout` | A transaction for the product's price and quantity, with Billing's checkout in `custom_data`. Billing serves a page at `/api/_c/billing/v1/pay` that opens Paddle's checkout over it with Paddle.js; closing the checkout goes back to the Cancel URL. |
+| `checkout` | A transaction for the SKU's price and quantity, with Billing's checkout in `custom_data`. Billing serves a page at `/api/_c/billing/v1/pay` that opens Paddle's checkout over it with Paddle.js; closing the checkout goes back to the Cancel URL. |
 | `portal` | A customer portal session for the owner's Paddle customer. |
 | `cancel` | Cancels at the next billing period, or now. |
 | `resume` | Removes a scheduled cancel. |
@@ -24933,10 +24972,10 @@ so reading one makes a second call for the customer.
 //	go run ./example serve
 //
 // Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a sandbox API key
-// (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a product on Billing →
-// Products with prices {"paddle": "pri_..."}. Paddle sends webhooks only to a public HTTPS address, so put the app
+// (pdl_sdbx_apikey_...) and client-side token (test_...) from Paddle's sandbox, and add a SKU on Billing →
+// SKUs and its price id in _paddle_skus. Paddle sends webhooks only to a public HTTPS address, so put the app
 // behind a tunnel (ngrok, cloudflared) and add <tunnel>/api/_c/billing/v1/webhook?provider=paddle as a notification
-// destination. As user@example.com, POST /api/_c/billing/v1/checkout {"product": "<key>"}, open the URL it returns
+// destination. As user@example.com, POST /api/_c/billing/v1/checkout {"sku": "<key>"}, open the URL it returns
 // and pay with card 4242 4242 4242 4242.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
@@ -25026,8 +25065,10 @@ stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=st
 
 and prints the signing secret to paste.
 
-Each product on **Billing → Products** names its Stripe price: `prices: {"stripe": "price_..."}`. A subscription
-product needs a recurring price, a one-time product a one-time price; **Check prices** tells you if one doesn't match.
+Stripe keeps its price id (`price_...`) for each SKU in its own collection, `_stripe_skus` (`sku`, `price_id`,
+`sells`), linked from **Billing → SKUs** as **Stripe prices**. A subscription SKU needs a recurring price, a one-time
+SKU a one-time price; Billing → SKUs tells you if one doesn't match. Its migration creates the collection, copying
+the ids from Billing's old `_billing_products.prices`.
 
 ## Use
 
@@ -25035,7 +25076,7 @@ Billing is the API; this extension only answers it. What Billing's calls do at S
 
 | Billing | Stripe |
 |---|---|
-| `checkout` | A Checkout Session for the product's price and quantity, `client_reference_id` set to Billing's checkout. The buyer's email is filled in, or their Stripe customer when they bought before. |
+| `checkout` | A Checkout Session for the SKU's price and quantity, `client_reference_id` set to Billing's checkout. The buyer's email is filled in, or their Stripe customer when they bought before. |
 | `portal` | A Customer Portal session for the owner's Stripe customer. |
 | `cancel` | `cancel_at_period_end`, or cancels now. |
 | `resume` | Clears a scheduled cancel. |
@@ -25062,9 +25103,9 @@ in Stripe's `incomplete` or `unpaid` state grants nothing until it's paid.
 //	go run ./example serve
 //
 // Then, in the dashboard (admin@example.com / password): Billing → Settings, paste a test secret key (sk_test_...),
-// and add a product on Billing → Products with prices {"stripe": "price_..."}. For webhooks on your machine, run
+// and add a SKU on Billing → SKUs and its price id in _stripe_skus. For webhooks on your machine, run
 // `stripe listen --forward-to 'localhost:8090/api/_c/billing/v1/webhook?provider=stripe' --events <the README's list>`
-// and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"product": "<key>"},
+// and paste the signing secret it prints. As user@example.com, POST /api/_c/billing/v1/checkout {"sku": "<key>"},
 // open the URL it returns and pay with card 4242 4242 4242 4242.
 //
 // Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
@@ -26001,7 +26042,7 @@ import billingv1 "pocketone.dev/ext/contracts/billing/v1"
 
 Package billingv1 is the billing/v1 contract: selling subscriptions and one-time purchases from an app, whatever processor takes the money. The provider (ext/billing) keeps who bought what (items), turns processors' webhooks into item changes, sums what each owner's items grant (entitlements), and raises [OnItemChanged](#onitemchanged) so the app reacts. Processors are payments/v1 providers (ext/stripe, ext/paddle, ext/creem).
 
-Products and items are records in the provider's collections (edited with PocketBase's records API, or the Billing page in the dashboard); this contract runs the actions around them.
+SKUs and items are records in the provider's collections (edited with PocketBase's records API, or the Billing page in the dashboard); this contract runs the actions around them.
 
 A wire contract at /api/\_c/billing/v1. Operations a customer calls (checkout, portal, their own items) are public: the provider lets a signed-in owner act on their own items and a superuser act on anyone's. The webhook is public and checked by its processor's signature.
 
@@ -26047,13 +26088,13 @@ var ErrSignIn = &extkit.Error{Code: "sign_in", Message: "sign in to buy", Status
 
 ErrSignIn: signed-out checkout is off on this app.
 
-<a id="errunknownproduct"></a>
+<a id="errunknownsku"></a>
 
 ```go
-var ErrUnknownProduct = &extkit.Error{Code: "unknown_product", Message: "no such product for sale", Status: 404}
+var ErrUnknownSKU = &extkit.Error{Code: "unknown_sku", Message: "no such SKU for sale", Status: 404}
 ```
 
-ErrUnknownProduct: no product with that key, or not sold through the checkout processor.
+ErrUnknownSKU: no SKU with that key, or not sold through the checkout processor.
 
 <a id="w"></a>
 
@@ -26063,7 +26104,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 },
 	extkit.Op[Billing]{
 		Name:   "checkout",
-		Desc:   "Starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim lets the browser claim it.",
+		Desc:   "Starts a purchase of a SKU. Signed in, it's for the caller; signed out, it's pay-first when the app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim lets the browser claim it.",
 		Method: "POST",
 		Path:   "checkout",
 		Scope:  "public",
@@ -26191,7 +26232,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 	},
 	extkit.Op[Billing]{
 		Name:   "plan",
-		Desc:   "Moves a subscription to another product.",
+		Desc:   "Moves a subscription to another SKU.",
 		Method: "POST",
 		Path:   "plan",
 		Scope:  "public",
@@ -26235,7 +26276,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 	},
 	extkit.Op[Billing]{
 		Name:   "grant",
-		Desc:   "Gives an owner a manual item: units of a product with no processor (comps, migrations, support).",
+		Desc:   "Gives an owner a manual item: units of a SKU with no processor (comps, migrations, support).",
 		Method: "POST",
 		Path:   "grant",
 		In:     reflect.TypeOf(GrantInput{}),
@@ -26295,14 +26336,14 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 	},
 	extkit.Op[Billing]{
 		Name:   "check",
-		Desc:   "Looks up a product's price at each processor it names, so an admin can check the ids.",
+		Desc:   "Looks up the prices that sell a SKU at each installed processor, so an admin can check the ids.",
 		Method: "POST",
 		Path:   "check",
 		Scope:  "billing:read",
-		In:     reflect.TypeOf(ProductRef{}),
+		In:     reflect.TypeOf(SKURef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
-			var in ProductRef
+			var in SKURef
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
 			}
@@ -26338,7 +26379,7 @@ OnCancel binds fn to cancel calls on owner (an app, or a host's scope for calls 
 ### OnCheck
 
 ```go
-func OnCheck(owner any, fn func(e *extkit.CallEvent, in *ProductRef) error)
+func OnCheck(owner any, fn func(e *extkit.CallEvent, in *SKURef) error)
 ```
 
 OnCheck binds fn to check calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
@@ -26503,7 +26544,7 @@ Ack is a webhook receipt.
 
 ```go
 type Billing interface {
-	// Checkout starts a purchase of a product. Signed in, it's for the caller; signed out, it's pay-first when the
+	// Checkout starts a purchase of a SKU. Signed in, it's for the caller; signed out, it's pay-first when the
 	// app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim
 	// lets the browser claim it.
 	//
@@ -26545,7 +26586,7 @@ type Billing interface {
 	//op: POST quantity scope=public
 	Quantity(ctx context.Context, a extkit.Auth, in QuantityInput) (Item, error)
 
-	// Plan moves a subscription to another product.
+	// Plan moves a subscription to another SKU.
 	//
 	//op: POST plan scope=public
 	Plan(ctx context.Context, a extkit.Auth, in PlanInput) (Item, error)
@@ -26560,7 +26601,7 @@ type Billing interface {
 	//op: POST refund
 	Refund(ctx context.Context, a extkit.Auth, in RefundInput) (RefundResult, error)
 
-	// Grant gives an owner a manual item: units of a product with no processor (comps, migrations, support).
+	// Grant gives an owner a manual item: units of a SKU with no processor (comps, migrations, support).
 	//
 	//op: POST grant
 	Grant(ctx context.Context, a extkit.Auth, in GrantInput) (Item, error)
@@ -26580,10 +26621,10 @@ type Billing interface {
 	//op: POST reconcile
 	Reconcile(ctx context.Context, a extkit.Auth, in ReconcileInput) (ReconcileResult, error)
 
-	// Check looks up a product's price at each processor it names, so an admin can check the ids.
+	// Check looks up the prices that sell a SKU at each installed processor, so an admin can check the ids.
 	//
 	//op: POST check scope=billing:read
-	Check(ctx context.Context, a extkit.Auth, in ProductRef) (CheckResult, error)
+	Check(ctx context.Context, a extkit.Auth, in SKURef) (CheckResult, error)
 
 	// Processors lists the installed payment processors: which takes checkouts, whether each is set up, and the
 	// webhook URL to give it.
@@ -26593,7 +26634,7 @@ type Billing interface {
 }
 ```
 
-Billing sells an app's products and keeps track of who bought what.
+Billing sells an app's SKUs and keeps track of who bought what. A SKU is one thing sold in one configuration ("hosting.slot.recurring.month"): a key in \`\_billing\_skus\`, with what one unit grants. Each processor maps it to its own price (payments/v1 SetSKU).
 
 ### CancelInput
 
@@ -26614,20 +26655,20 @@ type CheckResult struct {
 }
 ```
 
-CheckResult is a product's price at each processor it names.
+CheckResult is every price that sells a SKU, at each installed processor.
 
 ### CheckoutInput
 
 ```go
 type CheckoutInput struct {
-	Product    string `json:"product"`              // a product key (`_billing_products`)
+	SKU        string `json:"sku"`                  // a SKU key (`_billing_skus`)
 	Quantity   int    `json:"quantity,omitempty"`   // 0 means 1
 	Email      string `json:"email,omitempty"`      // signed out: prefill
 	Discount   string `json:"discount,omitempty"`   // a discount or promotion code
 	SuccessURL string `json:"successUrl,omitempty"` // default: billing's setting
 	CancelURL  string `json:"cancelUrl,omitempty"`  // default: billing's setting
 
-	// Server is what only the app's own Go code may set (it's trusted to decide trials and off-sale products); a
+	// Server is what only the app's own Go code may set (it's trusted to decide trials and off-sale SKUs); a
 	// checkout over the wire or from $billing never carries it.
 	Server CheckoutServer `json:"-"`
 }
@@ -26653,7 +26694,7 @@ CheckoutResult is where to send the buyer.
 type CheckoutServer struct {
 	TrialDays            int               // the first charge comes this many days after checkout; 0: charged at checkout
 	Metadata             map[string]string // copied onto the purchase at the processor (Stripe: the subscription's metadata); billing's own keys win
-	AllowOffSalePurchase bool              // the product may be bought while off sale (active false), such as a retired plan a customer keeps
+	AllowOffSalePurchase bool              // the SKU may be bought while off sale (active false), such as a retired plan a customer keeps
 }
 ```
 
@@ -26686,7 +26727,7 @@ func (c *Client) Cancel(ctx context.Context, _ extkit.Auth, in CancelInput) (Ite
 ### Client.Check
 
 ```go
-func (c *Client) Check(ctx context.Context, _ extkit.Auth, in ProductRef) (CheckResult, error)
+func (c *Client) Check(ctx context.Context, _ extkit.Auth, in SKURef) (CheckResult, error)
 ```
 
 ### Client.Checkout
@@ -26808,7 +26849,7 @@ Entitlements is what an owner's active items grant.
 type GrantInput struct {
 	OwnerCollection string     `json:"ownerCollection,omitempty"`
 	Owner           string     `json:"owner"`
-	Product         string     `json:"product"`
+	SKU             string     `json:"sku"`
 	Quantity        int        `json:"quantity"`
 	EndsAt          *time.Time `json:"endsAt,omitempty"`
 	Note            string     `json:"note,omitempty"`
@@ -26843,7 +26884,7 @@ type Item struct {
 	Kind            string     `json:"kind"`      // KindSubscription, KindOrder, KindManual
 	ExternalID      string     `json:"externalId"`
 	Customer        string     `json:"customer,omitempty"` // the processor's customer id
-	Product         string     `json:"product"`
+	SKU             string     `json:"sku"`
 	Quantity        int        `json:"quantity"`
 	Status          string     `json:"status"` // payments/v1's statuses; manual: active or ended
 	Active          bool       `json:"active"` // counts toward entitlements now
@@ -26957,12 +26998,12 @@ PayInput names a checkout whose page to serve.
 ```go
 type PlanInput struct {
 	Item      string `json:"item"`
-	Product   string `json:"product"`
+	SKU       string `json:"sku"`
 	Proration string `json:"proration,omitempty"`
 }
 ```
 
-PlanInput moves a subscription to another product.
+PlanInput moves a subscription to another SKU.
 
 ### PortalInput
 
@@ -26981,6 +27022,7 @@ PortalInput picks the item whose customer portal to open ("" = the owner's lates
 type PriceCheck struct {
 	Processor string `json:"processor"`
 	Price     string `json:"price"`
+	Sells     bool   `json:"sells"` // new checkouts through this processor use it
 	OK        bool   `json:"ok"`
 	Name      string `json:"name,omitempty"`
 	Recurring bool   `json:"recurring"`
@@ -27002,6 +27044,7 @@ type ProcessorInfo struct {
 	Sandbox          bool   `json:"sandbox"`
 	Configured       bool   `json:"configured"`
 	WebhookURL       string `json:"webhookUrl"`
+	SKUCollection    string `json:"skuCollection,omitempty"` // where its prices for each SKU are edited ("_stripe_skus")
 }
 ```
 
@@ -27017,16 +27060,6 @@ type ProcessorList struct {
 ```
 
 ProcessorList is the installed payment processors.
-
-### ProductRef
-
-```go
-type ProductRef struct {
-	Product string `json:"product"`
-}
-```
-
-ProductRef names a product key.
 
 ### QuantityInput
 
@@ -27096,6 +27129,16 @@ type RefundResult struct {
 ```
 
 RefundResult is the refund's state at the processor.
+
+### SKURef
+
+```go
+type SKURef struct {
+	SKU string `json:"sku"`
+}
+```
+
+SKURef names a SKU key.
 
 
 ---
@@ -35220,7 +35263,7 @@ Source: https://pocketone.dev/docs/reference/go/payments/v1
 import paymentsv1 "pocketone.dev/ext/contracts/payments/v1"
 ```
 
-Package paymentsv1 is the payments/v1 contract: what a payment processor (Stripe, Paddle, Creem, ...) does for an app, behind one interface. A provider talks to its processor's API and translates; it keeps no state and knows no users. billing/v1 (ext/billing) keeps the state: who bought what, entitlements, events.
+Package paymentsv1 is the payments/v1 contract: what a payment processor (Stripe, Paddle, Creem, ...) does for an app, behind one interface. A provider talks to its processor's API and translates. The one thing it keeps is which of its processor's prices sells which SKU (billing's \`\_billing\_skus\` key), in a table of its own, since those ids are its processor's; it knows no users. billing/v1 (ext/billing) keeps the rest: who bought what, entitlements, events.
 
 Keyed by processor name ("stripe", "paddle", "creem"): every installed processor provides it, so items bought through one keep working while new checkouts go to another. billing/v1's settings pick the one that takes checkouts.
 
@@ -35334,6 +35377,14 @@ var ErrNotConfigured = &extkit.Error{Code: "not_configured", Message: "this paym
 
 ErrNotConfigured: the processor's keys aren't set.
 
+<a id="errnotsold"></a>
+
+```go
+var ErrNotSold = &extkit.Error{Code: "not_sold", Message: "this payment processor doesn't sell that", Status: 404}
+```
+
+ErrNotSold: the processor has no price for that SKU, or the price sells no SKU.
+
 <a id="errunsupported"></a>
 
 ```go
@@ -35341,6 +35392,24 @@ var ErrUnsupported = &extkit.Error{Code: "unsupported", Message: "this payment p
 ```
 
 ErrUnsupported: the processor can't do this (Creem refunds only in full; LS has no proration choice).
+
+## Functions
+
+### CreateSKUTable
+
+```go
+func CreateSKUTable(tx core.App, spec SKUTableSpec) error
+```
+
+CreateSKUTable is a processor's migration: it creates the SKU collection (superusers only). On an app that still has billing's old \`\_billing\_products.prices\` field (before billing's 0002 migration), it copies this processor's entries in, each one selling its SKU; billing then drops the field.
+
+### DropSKUTable
+
+```go
+func DropSKUTable(tx core.App, spec SKUTableSpec) error
+```
+
+DropSKUTable undoes [CreateSKUTable](#createskutable).
 
 ## Types
 
@@ -35528,6 +35597,20 @@ type Processor interface {
 	// Info describes the processor as configured: its title, whether it is the merchant of record, sandbox or live.
 	Info(ctx context.Context) (Info, error)
 
+	// PriceFor is the price new checkouts of a SKU use: the one marked Sells. ErrNotSold when there's none.
+	PriceFor(ctx context.Context, in SKURef) (PriceRef, error)
+
+	// SKUFor is the SKU a price sells, whether new checkouts use it or not, so renewals of an older price still map
+	// back. ErrNotSold when the price sells none.
+	SKUFor(ctx context.Context, in PriceRef) (SKURef, error)
+
+	// SKUs lists every price the processor has mapped to a SKU, and where an admin edits them.
+	SKUs(ctx context.Context) (SKUList, error)
+
+	// SetSKU maps a price to a SKU, adding it or changing the one with that price. With Sells, new checkouts of the
+	// SKU use this price and no other.
+	SetSKU(ctx context.Context, in SKUPrice) (SKUPrice, error)
+
 	// Checkout starts a hosted checkout for one price and a quantity. It returns a URL, or a Page (HTML) for
 	// processors whose checkout must run on a page of the app's (Paddle); billing serves that page.
 	Checkout(ctx context.Context, in CheckoutInput) (Checkout, error)
@@ -35617,6 +35700,141 @@ type RefundInput struct {
 ```
 
 RefundInput refunds an order, or a subscription's latest payment.
+
+### SKUList
+
+```go
+type SKUList struct {
+	Items      []SKUPrice `json:"items"`
+	Collection string     `json:"collection,omitempty"` // the collection an admin edits them in ("" when none)
+}
+```
+
+SKUList is every price a processor maps to a SKU.
+
+### SKUMap
+
+```go
+type SKUMap struct {
+	// contains filtered or unexported fields
+}
+```
+
+SKUMap keeps SKU prices in memory, for tests and demo processors that have no collection. The zero value is ready to use.
+
+### SKUMap.PriceFor
+
+```go
+func (m *SKUMap) PriceFor(_ context.Context, in SKURef) (PriceRef, error)
+```
+
+PriceFor implements Processor.PriceFor.
+
+### SKUMap.SKUFor
+
+```go
+func (m *SKUMap) SKUFor(_ context.Context, in PriceRef) (SKURef, error)
+```
+
+SKUFor implements Processor.SKUFor.
+
+### SKUMap.SKUs
+
+```go
+func (m *SKUMap) SKUs(context.Context) (SKUList, error)
+```
+
+SKUs implements Processor.SKUs.
+
+### SKUMap.SetSKU
+
+```go
+func (m *SKUMap) SetSKU(_ context.Context, in SKUPrice) (SKUPrice, error)
+```
+
+SetSKU implements Processor.SetSKU.
+
+### SKUPrice
+
+```go
+type SKUPrice struct {
+	SKU   string `json:"sku"`
+	Price string `json:"price"` // the processor's id a checkout takes (Stripe price_, Paddle pri_, Creem prod_)
+	Sells bool   `json:"sells"` // new checkouts of the SKU use this price (at most one per SKU)
+}
+```
+
+SKUPrice is one price at the processor that sells a SKU.
+
+### SKURef
+
+```go
+type SKURef struct {
+	SKU string `json:"sku"`
+}
+```
+
+SKURef names a SKU: a key in billing's \`\_billing\_skus\` ("hosting.slot.recurring.month").
+
+### SKUTable
+
+```go
+type SKUTable struct {
+	App  core.App
+	Spec SKUTableSpec
+}
+```
+
+SKUTable keeps a processor's SKU prices in a collection of its own: one row per price, with the SKU it sells and whether new checkouts use it. A provider embeds it for PriceFor, SKUFor, SKUs and SetSKU, and creates the collection with [CreateSKUTable](#createskutable) in its migration.
+
+	type Stripe struct{ paymentsv1.SKUTable; ... }
+	s := &Stripe{SKUTable: paymentsv1.SKUTable{App: app, Spec: skuSpec}}
+
+### SKUTable.PriceFor
+
+```go
+func (t SKUTable) PriceFor(_ context.Context, in SKURef) (PriceRef, error)
+```
+
+PriceFor implements Processor.PriceFor.
+
+### SKUTable.SKUFor
+
+```go
+func (t SKUTable) SKUFor(_ context.Context, in PriceRef) (SKURef, error)
+```
+
+SKUFor implements Processor.SKUFor.
+
+### SKUTable.SKUs
+
+```go
+func (t SKUTable) SKUs(context.Context) (SKUList, error)
+```
+
+SKUs implements Processor.SKUs.
+
+### SKUTable.SetSKU
+
+```go
+func (t SKUTable) SetSKU(_ context.Context, in SKUPrice) (SKUPrice, error)
+```
+
+SetSKU implements Processor.SetSKU.
+
+### SKUTableSpec
+
+```go
+type SKUTableSpec struct {
+	Processor  string // the payments/v1 key ("stripe")
+	Collection string // "_stripe_skus"
+	ID         string // the collection's id, which never changes ("pbc_stripe_skus")
+	PriceField string // the processor's own word for its id: "price_id" (Stripe, Paddle), "product_id" (Creem)
+	PriceHelp  string // shown under the field: "The Stripe price id (price_...)."
+}
+```
+
+SKUTableSpec describes a processor's SKU collection.
 
 ### Subscription
 
@@ -48346,6 +48564,42 @@ git fetch upstream master
 | Script | [`run.sh`](https://github.com/pocketonehq/pocketone/blob/main/.github/upstream-tests/run.sh) |
 | Exceptions | [`known-deviations.txt`](https://github.com/pocketonehq/pocketone/blob/main/.github/upstream-tests/known-deviations.txt) |
 | Every core change | [Changes we made to PocketBase](https://github.com/pocketonehq/pocketone#changes-we-made-to-pocketbase) |
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/billing/products
+
+# Products and prices
+
+A product is one thing a buyer can check out: a plan, an add-on, a one-time pack. Add them in the dashboard under
+**Billing → Products**. They live in the `_billing_products` collection.
+
+| Field | What it holds |
+|---|---|
+| `key` | The name your code uses: `pro`, `team`, `extra-seats`. |
+| `name`, `description` | What the dashboard shows. |
+| `kind` | `subscription` (renews) or `order` (paid once). |
+| `prices` | The price at each processor: `{"stripe": "price_123", "paddle": "pri_01h..."}`. |
+| `grants` | What one unit grants: `{"instances": 1}`, `{"seats": 5, "storage_gb": 100}`. |
+| `active` | Only active products can be checked out. Turning one off leaves existing buyers alone. |
+
+The price itself (amount, currency, billing period, trial) is set at the processor. Billing stores only its id, so
+change a price at the processor and nothing changes in your app.
+
+**Check prices** asks each processor whether every price exists and matches the product's kind: a subscription needs a
+recurring price, an order a one-time one.
+
+## Grants and quantity
+
+A product's `grants` count per unit. Buy `team` (`{"seats": 5}`) with quantity 3 and the user's `seats` entitlement
+goes up by 15. Entitlements from different products add up: `pro` plus an `extra-seats` add-on gives one total.
+[Gating features with entitlements](https://pocketone.dev/docs/extensions/billing/entitlements) shows how to read them.
+
+## One product, several processors
+
+`prices` can name a price at each processor you install. The checkout processor (Billing → Settings) is the one new
+checkouts use; the others' prices matter only when you switch. See [Payment processors](https://pocketone.dev/docs/extensions/billing/processors).
 
 
 ---

@@ -44,7 +44,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## Billing
 
-- [Billing](https://pocketone.dev/docs/extensions/billing): Sell subscriptions and one-time purchases from your PocketOne app through Stripe, Paddle or Creem: products, checkout, webhooks, entitlements and a Billing page in the dashboard.
+- [Billing](https://pocketone.dev/docs/extensions/billing): Sell subscriptions and one-time purchases from your PocketOne app through Stripe, Paddle or Creem: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard.
 - [Stripe](https://pocketone.dev/docs/extensions/stripe): Sell through Stripe with Billing: Stripe Checkout, the Customer Portal, subscription changes, refunds and signed webhooks, with Managed Payments as merchant of record.
 - [Paddle](https://pocketone.dev/docs/extensions/paddle): Sell through Paddle Billing with Billing: Paddle.js checkout, the customer portal, subscription changes, refunds and signed webhooks, with Paddle as merchant of record.
 - [Creem](https://pocketone.dev/docs/extensions/creem): Sell through Creem with Billing: Creem's hosted checkout, the customer portal, subscription changes, refunds and signed webhooks, with Creem as merchant of record.
@@ -92,7 +92,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## Billing: Get started
 
 - [Add Billing to your app](https://pocketone.dev/docs/extensions/billing/install): Build a pocketone binary with Billing and a payment processor: one main.go, then the dashboard's Billing settings.
-- [Products and prices](https://pocketone.dev/docs/extensions/billing/products): List what you sell in Billing: a product key, its kind, its price at each processor, and what one unit grants.
+- [SKUs and prices](https://pocketone.dev/docs/extensions/billing/skus): List what you sell in Billing: a SKU for each thing in each configuration, what one unit grants, and the price each processor sells it at.
 
 ## Billing: Guides
 
@@ -210,7 +210,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## Extensions: Sell it as a service
 
-- [Billing](https://pocketone.dev/docs/extensions/billing/extension): Sell subscriptions and one-time purchases through any payment processor: products, checkout, webhooks, entitlements and a Billing page in the dashboard.
+- [Billing](https://pocketone.dev/docs/extensions/billing/extension): Sell subscriptions and one-time purchases through any payment processor: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard.
 - [Creem](https://pocketone.dev/docs/extensions/creem/extension): Sell through Creem with Billing, with Creem as merchant of record.
 - [Lemon Squeezy Adapter](https://pocketone.dev/docs/extensions/tenant-billing-ls): Planned. Lemon Squeezy as the billing provider.
 - [Multitenant](https://pocketone.dev/docs/extensions/tenants): Planned. Accounts that own instances: quotas, owner logins, tokens and an API.
@@ -515,6 +515,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 ## Optional
 
 - [PocketBase compatibility](https://pocketone.dev/docs/compatibility): Live results of PocketBase's own test suite, unmodified, run against PocketOne's core on every core change and daily.
+- [Products and prices](https://pocketone.dev/docs/extensions/billing/products): List what you sell in Billing: a product key, its kind, its price at each processor, and what one unit grants.
 - [New in PocketOne](https://pocketone.dev/docs/features): Everything PocketOne adds to PocketBase, side by side with what PocketBase gives you. All built into the pocketone binary.
 - [Pages: sites in TSX, TypeScript or EJS](https://pocketone.dev/docs/features/sites): Server-rendered pages in TSX, JSX, TypeScript, EJS or Markdown, straight from a pb_pages folder next to your data. esbuild is built in, so there's no Node, no npm install and no build step.
 - [Advanced installation](https://pocketone.dev/docs/guides/advanced-installation): Install PocketOne off the usual path - the install script's settings, Windows without Scoop, a release zip, or building it from source.

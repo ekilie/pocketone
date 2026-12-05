@@ -9,7 +9,9 @@ source: "ext/contracts/payments/v1/README.md"
 
 A payment processor behind one interface: start a hosted checkout, link to the customer portal, read, cancel, resume
 and change a subscription, read an order, ask for a refund, and turn the processor's webhooks into normalized events.
-A provider talks to its processor's API and translates; it keeps no state and knows no users.
+A provider talks to its processor's API and translates. The one thing it keeps is which of its processor's prices
+sells which SKU (a key in billing's `_billing_skus`), in a collection of its own, since those ids are its processor's;
+it knows no users.
 [billing/v1](/docs/contracts/billing/v1) keeps the state and is what apps build against.
 
 A service ([payments.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/payments/v1/payments.go)), keyed by processor name (`stripe`, `paddle`, `creem`). Every installed
@@ -39,6 +41,8 @@ What every provider promises:
 - **Refunds are requests.** `pending` until the processor approves; the item changes when its event arrives.
 - What a processor can't do is `ErrUnsupported` (Creem refunds only in full); a processor without keys is
   `ErrNotConfigured`.
+- **Each SKU has at most one price that sells it** (`sells`) for new checkouts; older prices keep mapping their
+  renewals back to the SKU (`SKUFor`). `PriceFor` and `SKUFor` say `ErrNotSold` when there's none.
 - Money is minor units plus an ISO currency, as the processor reports it. Tax, invoices and receipts stay with the
   processor.
 
@@ -48,6 +52,20 @@ Implement `paymentsv1.Processor` (its `Name()` is the key) and provide it in `Re
 
 ```go
 paymentsv1.Contract.Provide(app, &stripe{app: app})
+```
+
+Keep its SKU prices with `paymentsv1.SKUTable` (embed it for `PriceFor`, `SKUFor`, `SKUs`, `SetSKU`) and create
+its collection in the extension's migration, named for the processor and in its words:
+
+```go
+var skuSpec = paymentsv1.SKUTableSpec{Processor: "stripe", Collection: "_stripe_skus", ID: "pbc_stripe_skus",
+	PriceField: "price_id", PriceHelp: "The Stripe price id (price_...)."}
+
+func (*Extension) Migrations() []extkit.Migration {
+	return []extkit.Migration{{Name: "0001_skus",
+		Up:   func(tx core.App) error { return paymentsv1.CreateSKUTable(tx, skuSpec) },
+		Down: func(tx core.App) error { return paymentsv1.DropSKUTable(tx, skuSpec) }}}
+}
 ```
 
 Declare `Implements: extkit.IDs("payments/v1")`. Keep the processor's keys and mode in a

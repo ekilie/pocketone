@@ -1,6 +1,6 @@
 ---
 title: Billing
-description: "Sell subscriptions and one-time purchases from your PocketOne app through Stripe, Paddle or Creem: products, checkout, webhooks, entitlements and a Billing page in the dashboard."
+description: "Sell subscriptions and one-time purchases from your PocketOne app through Stripe, Paddle or Creem: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard."
 section: Billing
 source: "ext/billing/docs/index.md"
 ---
@@ -8,7 +8,7 @@ source: "ext/billing/docs/index.md"
 
 # Billing
 
-**Billing lets your app sell.** You list products, each with a price at your payment processor and what it grants
+**Billing lets your app sell.** You list SKUs, each with a price at your payment processor and what it grants
 (`instances: 1`, `seats: 5`). A user checks out, pays on the processor's page, and comes back. Billing keeps every
 subscription and order in step with the processor, and your code asks one question: what does this user have?
 
@@ -17,7 +17,7 @@ subscription and order in step with the processor, and your code asks one questi
 module.exports = {
   async post(ctx) {
     if (!ctx.auth) return ctx.res.redirect('/login')
-    const { url } = await $billing.checkout.async(ctx.auth, { product: 'pro' })
+    const { url } = await $billing.checkout.async(ctx.auth, { sku: 'pro' })
     return ctx.res.redirect(url)
   },
 }
@@ -31,12 +31,13 @@ ent, err := billing.For(app).Entitlements("users", userId)
 
 ## What you get
 
-- **Products** in your app's database, each mapped to a price at one or more processors.
+- **SKUs** in your app's database (each thing you sell, in each configuration), each mapped to a price at one or more
+  processors.
 - **Checkout** for signed-in users, or for visitors before they have an account (pay first).
 - **Webhooks** that are checked against the processor: Billing reads each subscription or order back from the processor
   and writes what it finds, so a webhook that arrives twice or out of order changes nothing.
 - **Entitlements**: the sum of what each user's active purchases grant, for gating features.
-- **A Billing page in the dashboard**: products, customers, every item with its actions (cancel, resume, change
+- **A Billing page in the dashboard**: SKUs, customers, every item with its actions (cancel, resume, change
   quantity, refund, sync), manual grants, and webhook errors.
 - **Customer self-service** through the processor's portal (cards, invoices) and Billing's own cancel, resume, quantity
   and plan calls.
@@ -64,6 +65,6 @@ app](install.md) walks through it.
 ## Next
 
 1. [Add Billing to your app](/docs/extensions/billing/install)
-2. [Products and prices](/docs/extensions/billing/products)
+2. [SKUs and prices](/docs/extensions/billing/skus)
 3. [Selling: checkout](/docs/extensions/billing/checkout)
 4. [Gating features with entitlements](/docs/extensions/billing/entitlements)

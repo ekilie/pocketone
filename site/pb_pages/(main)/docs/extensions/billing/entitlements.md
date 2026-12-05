@@ -7,7 +7,7 @@ source: "ext/billing/docs/entitlements.md"
 
 # Gating features with entitlements
 
-An entitlement is a named number: `instances`, `seats`, `storage_gb`. Each product grants some per unit, and a user's
+An entitlement is a named number: `instances`, `seats`, `storage_gb`. Each SKU grants some per unit, and a user's
 entitlements are the sums over their **active** items: subscriptions that are paid, trialing, or past due while the
 processor retries the card; paid one-time orders (partly refunded ones too); and manual grants that haven't ended. A cancelled subscription keeps counting until its paid period ends; a refunded order
 stops counting at once.
@@ -48,12 +48,12 @@ const { totals } = await pb.send('/api/_c/billing/v1/entitlements')
 
 ## List purchases
 
-`items` lists a user's subscriptions, orders and grants, newest first, with `product`, `quantity`, `status`, `active`,
+`items` lists a user's subscriptions, orders and grants, newest first, with `sku`, `quantity`, `status`, `active`,
 `renewsAt` and `endsAt`. Use it for an account page:
 
 ```ts
 const items = $billing.items(ctx.auth)
-// [{ product: "pro", status: "active", renewsAt: "2027-01-03T...", ... }]
+// [{ sku: "pro", status: "active", renewsAt: "2027-01-03T...", ... }]
 ```
 
 ## React when something changes

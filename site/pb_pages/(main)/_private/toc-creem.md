@@ -8,6 +8,6 @@
 # Billing
 
 - [Add Billing to your app](/docs/extensions/billing/install)
-- [Products and prices](/docs/extensions/billing/products)
+- [SKUs and prices](/docs/extensions/billing/skus)
 - [Selling: checkout](/docs/extensions/billing/checkout)
 - [Payment processors](/docs/extensions/billing/processors)

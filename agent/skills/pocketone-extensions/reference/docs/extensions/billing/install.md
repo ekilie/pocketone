@@ -52,7 +52,7 @@ the way the stock binary does, build the app with `standard.AppFromConfig` as
 go run . serve
 ```
 
-The first start adds Billing's collections: `_billing_products`, `_billing_items` (one per subscription, order or
+The first start adds Billing's collections: `_billing_skus`, `_billing_items` (one per subscription, order or
 manual grant), `_billing_events` (every webhook) and `_billing_checkouts`. `$billing` is now in your pages and
 `pb_hooks`.
 
@@ -77,4 +77,4 @@ Each processor's section is on the same page: its keys, a **Test** button, and t
 processor's dashboard. Follow your processor's page: [Stripe](https://pocketone.dev/docs/extensions/stripe),
 [Paddle](https://pocketone.dev/docs/extensions/paddle) or [Creem](https://pocketone.dev/docs/extensions/creem).
 
-Then add what you sell: [Products and prices](https://pocketone.dev/docs/extensions/billing/products).
+Then add what you sell: [SKUs and prices](https://pocketone.dev/docs/extensions/billing/skus).

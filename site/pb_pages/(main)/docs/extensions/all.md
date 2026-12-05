@@ -71,7 +71,7 @@ Accounts, quotas and billing, for running PocketBase as a service.
 
 | Extension | What it does |
 |---|---|
-| [Billing](/docs/extensions/billing/extension) | Sell subscriptions and one-time purchases through any payment processor: products, checkout, webhooks, entitlements and a Billing page in the dashboard. |
+| [Billing](/docs/extensions/billing/extension) | Sell subscriptions and one-time purchases through any payment processor: SKUs, checkout, webhooks, entitlements and a Billing page in the dashboard. |
 | [Creem](/docs/extensions/creem/extension) | Sell through Creem with Billing, with Creem as merchant of record. |
 | [Lemon Squeezy Adapter](/docs/extensions/tenant-billing-ls) | Planned. Lemon Squeezy as the billing provider. |
 | [Multitenant](/docs/extensions/tenants) | Planned. Accounts that own instances: quotas, owner logins, tokens and an API. |

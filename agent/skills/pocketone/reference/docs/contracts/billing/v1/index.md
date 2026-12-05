@@ -6,14 +6,14 @@ subscription, an order or a manual grant, each owned by an auth record), turns p
 sums what each owner's active items grant (**entitlements**, such as `instances = 5`), and raises an event after every
 change so the app can react. Processors are [payments/v1](https://pocketone.dev/docs/contracts/payments/v1) providers.
 
-A wire contract ([billing.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/billing/v1/billing.go)) at `/api/_c/billing/v1/`. Products and items are records in the provider's
+A wire contract ([billing.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/billing/v1/billing.go)) at `/api/_c/billing/v1/`. SKUs and items are records in the provider's
 collections, edited with PocketBase's records API or the dashboard's Billing page.
 
 ## Use
 
 | Operation | HTTP | Who |
 |---|---|---|
-| Checkout | `POST /api/_c/billing/v1/checkout` `{"product": "pro", "quantity": 1}` | anyone; signed out only when the app allows pay-first |
+| Checkout | `POST /api/_c/billing/v1/checkout` `{"sku": "pro", "quantity": 1}` | anyone; signed out only when the app allows pay-first |
 | Pay | `GET /api/_c/billing/v1/pay?checkout=<id>` | anyone (the page some processors need) |
 | Portal | `POST /api/_c/billing/v1/portal` `{"item": ""}` | the owner, or a superuser |
 | Items | `GET /api/_c/billing/v1/items` | the owner (their own), or a superuser (`?owner=`) |

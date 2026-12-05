@@ -60,20 +60,20 @@ cloudflared tunnel --url http://localhost:8090
 Turn on Test Mode in Creem, use the test key and the test webhook's secret, start a checkout, and pay with one of
 Creem's test cards.
 
-## Products
+## Prices
 
-A Creem product carries its own price. Make one in Creem, recurring for a subscription product or one-time for an
-order. On **Billing → Products**, set `prices` to the Creem product id: `{"creem": "prod_..."}`. **Check prices**
-confirms it.
+A Creem product carries its own price. Make one in Creem, recurring for a subscription SKU or one-time for an
+order. On **Billing → SKUs**, open **Creem prices** (the `_creem_skus` collection) and add a row: the SKU and the
+Creem product id (`prod_...`), with `sells` on. Billing → SKUs checks it.
 
 ## What Billing's calls do at Creem
 
 | Billing | Creem |
 |---|---|
-| `checkout` | A checkout for the product and its units. Discount codes pass through. |
+| `checkout` | A checkout for the SKU's Creem product and its units. Discount codes pass through. |
 | `portal` | A customer portal link. |
 | `cancel`, `resume` | Cancels now or at the period end; undoes a scheduled cancel. |
-| `quantity`, `plan` | Changes the units, or upgrades to another product, prorated as asked. |
+| `quantity`, `plan` | Changes the units, or upgrades to another SKU's Creem product, prorated as asked. |
 | `refund` | Refunds a one-time purchase, or a subscription's last payment, in full. Partial refunds aren't supported. |
 
 A one-time purchase is the checkout that made it (`ch_...`).
