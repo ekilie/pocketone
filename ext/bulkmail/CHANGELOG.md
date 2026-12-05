@@ -16,6 +16,13 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   the next is scheduled as a new campaign with the same content and audience, so a reminder can go out every week
   until a date. Each run looks up its audience again. Existing campaigns collections get the new fields on start.
 
+### Fixed
+
+- A bounce or complaint that doesn't name its campaign (Amazon SES sends the original headers only when the identity
+  has "Include original headers" on) is credited to the campaign that last mailed the address in the past week, so the
+  suppression shows its campaign and the complaint brake can pause it. SES bounces that don't suppress (transient,
+  undetermined) are logged.
+
 ## 0.0.2 (2026-12-03)
 
 ### Added

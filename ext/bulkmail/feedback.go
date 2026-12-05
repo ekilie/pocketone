@@ -172,6 +172,7 @@ type sesNotification struct {
 	EventType        string `json:"eventType"`
 	Bounce           *struct {
 		BounceType        string `json:"bounceType"`
+		BounceSubType     string `json:"bounceSubType"`
 		BouncedRecipients []struct {
 			EmailAddress string `json:"emailAddress"`
 		} `json:"bouncedRecipients"`
@@ -213,7 +214,14 @@ func (bm *BulkMail) processSES(raw []byte, source string) (int, error) {
 	switch kind {
 	case "Bounce":
 		if n.Bounce == nil || n.Bounce.BounceType != "Permanent" {
-			return 0, nil // transient bounces don't suppress
+			// transient and undetermined bounces don't suppress; log them so they can be reviewed
+			if n.Bounce != nil {
+				for _, r := range n.Bounce.BouncedRecipients {
+					bm.app.Logger().Info("bulkmail: bounce not suppressed", "type", n.Bounce.BounceType,
+						"subType", n.Bounce.BounceSubType, "email", r.EmailAddress, "campaign", campaignId)
+				}
+			}
+			return 0, nil
 		}
 		for _, r := range n.Bounce.BouncedRecipients {
 			raise(feedbackv1.Bounce, r.EmailAddress)

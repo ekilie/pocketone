@@ -937,3 +937,61 @@ func TestLinksURL(t *testing.T) {
 		t.Fatalf("feedback URL ignores linksUrl: %s", raw)
 	}
 }
+
+// Feedback without a campaign (SES without original headers) is credited to the campaign that last mailed the
+// address, so the complaint brake still pauses it.
+func TestFeedbackCreditsLastCampaign(t *testing.T) {
+	app, bm := newApp(t, Config{})
+	c := newCampaign(t, app, nil)
+	c.Set("sent", 100)
+	c.Set("status", StatusSending)
+	if err := app.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	old := newCampaign(t, app, nil)
+	sendsCol, _ := app.FindCollectionByNameOrId(SendsId)
+	ledger := func(campaign, email string, at time.Time) {
+		r := core.NewRecord(sendsCol)
+		r.Set("campaign", campaign)
+		r.Set("email", email)
+		r.Set("status", SendSent)
+		r.Set("sent_at", at)
+		if err := app.Save(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	emails := []string{"a@y.test", "b@y.test", "c@y.test"}
+	for _, e := range emails {
+		ledger(old.Id, e, time.Now().Add(-48*time.Hour))
+		ledger(c.Id, e, time.Now().Add(-time.Minute))
+	}
+	ledger(old.Id, "stale@y.test", time.Now().Add(-30*24*time.Hour))
+
+	for _, e := range emails {
+		if err := bm.Feedback(strings.ToUpper(e), ReasonComplained, "ses", ""); err != nil {
+			t.Fatal(err)
+		}
+		rec, err := app.FindFirstRecordByData(SuppressionsId, "email", e)
+		if err != nil || rec.GetString("campaign") != c.Id {
+			t.Fatalf("%s credited to %q, want %s (%v)", e, rec.GetString("campaign"), c.Id, err)
+		}
+	}
+	c, _ = bm.campaign(c.Id)
+	if c.GetString("status") != StatusPaused {
+		t.Fatalf("complaint brake: status %s", c.GetString("status"))
+	}
+
+	if err := bm.Feedback("stale@y.test", ReasonBounced, "ses", ""); err != nil {
+		t.Fatal(err)
+	}
+	if rec, _ := app.FindFirstRecordByData(SuppressionsId, "email", "stale@y.test"); rec.GetString("campaign") != "" {
+		t.Fatalf("mail older than a week credited to %q", rec.GetString("campaign"))
+	}
+	// a named campaign wins over the ledger
+	if err := bm.Feedback("a@y.test", ReasonBounced, "ses", old.Id); err != nil {
+		t.Fatal(err)
+	}
+	if rec, _ := app.FindFirstRecordByData(SuppressionsId, "email", "a@y.test"); rec.GetString("campaign") != old.Id {
+		t.Fatalf("named campaign overridden: %q", rec.GetString("campaign"))
+	}
+}
