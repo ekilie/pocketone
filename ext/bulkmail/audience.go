@@ -257,10 +257,10 @@ func (bm *BulkMail) eachSQLRecipient(sql string, fn func(Recipient) error) error
 }
 
 // CountAudience returns how many distinct, valid, non-suppressed addresses the audience matches today, plus up to
-// sampleSize of them.
-func (bm *BulkMail) CountAudience(a Audience, sampleSize int) (count int, suppressed int, sample []string, err error) {
+// sampleSize of them. A transactional campaign still mails unsubscribed addresses (see [BulkMail.suppressedCheck]).
+func (bm *BulkMail) CountAudience(a Audience, sampleSize int, transactional bool) (count int, suppressed int, sample []string, err error) {
 	seen := map[string]bool{}
-	isSuppressed, err := bm.suppressedCheck()
+	isSuppressed, err := bm.suppressedCheck(transactional)
 	if err != nil {
 		return 0, 0, nil, err
 	}
@@ -286,32 +286,44 @@ func (bm *BulkMail) CountAudience(a Audience, sampleSize int) (count int, suppre
 // suppressedCheck returns how to tell a suppressed address: whoever provides mail.suppression/v1 decides. When bulk
 // mail provides it, its own list is read once (fast for large audiences); when another extension does, that
 // provider is asked per address (an error counts as suppressed: better to skip than to mail someone who left).
-func (bm *BulkMail) suppressedCheck() (func(email string) bool, error) {
+// For a transactional campaign an unsubscribe doesn't count: it's an opt-out from marketing, not from notices about
+// the account. Bounces, complaints and manual suppressions always do.
+func (bm *BulkMail) suppressedCheck(transactional bool) (func(email string) bool, error) {
 	if p, ok := suppressionv1.Contract.Provider(bm.app); ok && p != Name {
 		list := suppressionv1.Contract.Must(bm.app)
 		return func(email string) bool {
 			st, err := list.Check(context.Background(), extkit.Internal, suppressionv1.Address{Email: email})
-			return err != nil || st.Suppressed
+			return err != nil || suppresses(st.Suppressed, st.Reason, transactional)
 		}, nil
 	}
 	set, err := bm.suppressedSet()
 	if err != nil {
 		return nil, err
 	}
-	return func(email string) bool { return set[email] }, nil
+	return func(email string) bool {
+		reason, ok := set[email]
+		return suppresses(ok, reason, transactional)
+	}, nil
+}
+
+// suppresses says whether a suppression keeps a campaign from mailing the address.
+func suppresses(suppressed bool, reason string, transactional bool) bool {
+	return suppressed && !(transactional && reason == ReasonUnsubscribed)
 }
 
 // suppressedNow checks one address, as [BulkMail.suppressedCheck] does. An address whose check fails counts as
 // suppressed (and the failure is logged): never mail someone who may have unsubscribed.
-func (bm *BulkMail) suppressedNow(email string) bool {
+func (bm *BulkMail) suppressedNow(email string, transactional bool) bool {
 	var sup bool
 	var err error
 	if p, ok := suppressionv1.Contract.Provider(bm.app); ok && p != Name {
 		var st suppressionv1.Status
 		st, err = suppressionv1.Contract.Must(bm.app).Check(context.Background(), extkit.Internal, suppressionv1.Address{Email: email})
-		sup = st.Suppressed
+		sup = suppresses(st.Suppressed, st.Reason, transactional)
 	} else {
-		sup, err = bm.IsSuppressed(email)
+		var reason string
+		reason, err = bm.suppressionReason(email)
+		sup = suppresses(reason != "", reason, transactional)
 	}
 	if err != nil {
 		bm.app.Logger().Warn("bulkmail: suppression check failed; skipping the address", "email", email, "error", err)
@@ -320,14 +332,35 @@ func (bm *BulkMail) suppressedNow(email string) bool {
 	return sup
 }
 
-func (bm *BulkMail) suppressedSet() (map[string]bool, error) {
-	var emails []string
-	err := bm.app.DB().Select("email").From(SuppressionsCollection).Column(&emails)
-	set := make(map[string]bool, len(emails))
-	for _, e := range emails {
-		set[e] = true
+// suppressedSet is every suppressed address with its reason.
+func (bm *BulkMail) suppressedSet() (map[string]string, error) {
+	var rows []struct {
+		Email  string `db:"email"`
+		Reason string `db:"reason"`
+	}
+	err := bm.app.DB().Select("email", "reason").From(SuppressionsCollection).All(&rows)
+	set := make(map[string]string, len(rows))
+	for _, r := range rows {
+		set[r.Email] = r.Reason
 	}
 	return set, err
+}
+
+// suppressionReason is why email is suppressed, or "" when it isn't. A row with no reason counts as manual.
+func (bm *BulkMail) suppressionReason(email string) (string, error) {
+	e := NormalizeEmail(email)
+	if e == "" {
+		return "", nil
+	}
+	var reasons []string
+	if err := bm.app.DB().Select("reason").From(SuppressionsCollection).Where(dbx.HashExp{"email": e}).
+		Limit(1).Column(&reasons); err != nil || len(reasons) == 0 {
+		return "", err
+	}
+	if reasons[0] == "" {
+		return ReasonManual, nil
+	}
+	return reasons[0], nil
 }
 
 // resolveVars computes a campaign's vars once: plain values as is, {"sql": "..."} as the first row's value column.

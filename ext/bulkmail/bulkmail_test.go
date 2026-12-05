@@ -244,6 +244,80 @@ func TestCampaignSendsOncePerAddressAndHonorsSuppressions(t *testing.T) {
 	}
 }
 
+// A transactional campaign (an account notice) has no unsubscribe footer or List-Unsubscribe headers, and still
+// mails an address that unsubscribed; bounced, complained and manually suppressed addresses are still skipped. The
+// next run of a repeating one stays transactional.
+func TestTransactionalCampaign(t *testing.T) {
+	for _, c := range []struct {
+		reason        string
+		transactional bool
+		want          bool
+	}{
+		{ReasonUnsubscribed, false, true}, {ReasonUnsubscribed, true, false},
+		{ReasonBounced, true, true}, {ReasonComplained, true, true}, {ReasonManual, true, true}, {"", true, true},
+	} {
+		if got := suppresses(true, c.reason, c.transactional); got != c.want {
+			t.Errorf("suppresses(%q, transactional %v) = %v", c.reason, c.transactional, got)
+		}
+	}
+
+	app, bm := newApp(t, Config{Rate: 1000})
+	users := verifiedUsers(t, app)
+	unsubscribed, bounced := NormalizeEmail(users[0].Email()), NormalizeEmail(users[1].Email())
+	if _, err := bm.Suppress(unsubscribed, ReasonUnsubscribed, "test", ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bm.Suppress(bounced, ReasonBounced, "test", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	a := Audience{Collection: "users", Filter: "verified = true", EmailField: "email"}
+	if n, sup, _, err := bm.CountAudience(a, 0, true); err != nil || n != len(users)-1 || sup != 1 {
+		t.Fatalf("transactional count %d suppressed %d (%v), want %d and 1", n, sup, err, len(users)-1)
+	}
+	if n, sup, _, err := bm.CountAudience(a, 0, false); err != nil || n != len(users)-2 || sup != 2 {
+		t.Fatalf("marketing count %d suppressed %d (%v)", n, sup, err)
+	}
+	if !bm.suppressedNow(unsubscribed, false) || bm.suppressedNow(unsubscribed, true) || !bm.suppressedNow(bounced, true) {
+		t.Fatal("suppressedNow doesn't follow the campaign kind")
+	}
+
+	c := newCampaign(t, app, map[string]any{"transactional": true, "repeat_days": 7})
+	if _, err := bm.Start(c.Id); err != nil {
+		t.Fatal(err)
+	}
+	drain(t, bm)
+	c, _ = bm.campaign(c.Id)
+	if want := len(users) - 1; c.GetInt("sent") != want || c.GetInt("skipped") != 1 {
+		t.Fatalf("sent=%d skipped=%d, want sent=%d skipped=1", c.GetInt("sent"), c.GetInt("skipped"), want)
+	}
+	got := false
+	for _, m := range app.TestMailer.Messages() {
+		if _, ok := m.Headers["List-Unsubscribe"]; ok || m.Headers["List-Unsubscribe-Post"] != "" {
+			t.Fatalf("transactional message has List-Unsubscribe headers: %v", m.Headers)
+		}
+		if strings.Contains(m.HTML, "Unsubscribe") || strings.Contains(m.Text, "Unsubscribe") {
+			t.Fatalf("transactional message has an unsubscribe footer: %s", m.HTML)
+		}
+		if m.Headers["Message-ID"] == "" || m.Headers["X-Bulkmail-Campaign"] != c.Id {
+			t.Fatalf("headers: %v", m.Headers)
+		}
+		if m.To[0].Address == bounced {
+			t.Fatal("mailed a bounced address")
+		}
+		if m.To[0].Address == unsubscribed {
+			got = true
+		}
+	}
+	if !got {
+		t.Fatal("the unsubscribed address didn't get the transactional message")
+	}
+	next, err := bm.campaign(c.GetString("repeat_next"))
+	if err != nil || !next.GetBool("transactional") {
+		t.Fatalf("next run not transactional: %v", err)
+	}
+}
+
 func TestStartLimitQueuesInSteps(t *testing.T) {
 	app, bm := newApp(t, Config{Rate: 1000})
 	users := verifiedUsers(t, app)
@@ -376,7 +450,7 @@ func TestSQLAudienceIsReadOnly(t *testing.T) {
 	app, bm := newApp(t, Config{})
 	users := verifiedUsers(t, app)
 
-	n, _, _, err := bm.CountAudience(Audience{SQL: "SELECT email, id FROM users WHERE verified = 1"}, 5)
+	n, _, _, err := bm.CountAudience(Audience{SQL: "SELECT email, id FROM users WHERE verified = 1"}, 5, false)
 	if err != nil || n != len(users) {
 		t.Fatalf("count %d, %v", n, err)
 	}
@@ -653,7 +727,7 @@ func TestViewAudience(t *testing.T) {
 	want := len(verifiedUsers(t, app))
 
 	for _, field := range []string{"email", "email_lc"} {
-		n, _, _, err := bm.CountAudience(Audience{Collection: "mail_audience", EmailField: field}, 5)
+		n, _, _, err := bm.CountAudience(Audience{Collection: "mail_audience", EmailField: field}, 5, false)
 		if err != nil {
 			t.Fatalf("%s: %v", field, err)
 		}
@@ -661,7 +735,7 @@ func TestViewAudience(t *testing.T) {
 			t.Fatalf("%s: count = %d, want %d", field, n, want)
 		}
 	}
-	if _, _, _, err := bm.CountAudience(Audience{Collection: "mail_audience", EmailField: "id"}, 5); err == nil {
+	if _, _, _, err := bm.CountAudience(Audience{Collection: "mail_audience", EmailField: "id"}, 5, false); err == nil {
 		t.Fatal("id accepted as the email field")
 	}
 

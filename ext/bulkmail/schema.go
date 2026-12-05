@@ -96,6 +96,8 @@ func campaignsCollection() *core.Collection {
 			Help: "Send again every this many days (0: once). Each run is a new campaign, scheduled when this one starts."},
 		&core.DateField{Id: "bmc_repeat_until", Name: "repeat_until", Help: "No run is scheduled after this time."},
 		&core.TextField{Id: "bmc_repeat_next", Name: "repeat_next", Max: 100, Help: "The id of the next run, once scheduled."},
+		&core.BoolField{Id: "bmc_transactional", Name: "transactional",
+			Help: "An account notice (a change to someone's account or subscription), not marketing: no unsubscribe footer or List-Unsubscribe headers, and unsubscribed addresses still get it. Bounced, complained and manually suppressed addresses are still skipped."},
 	)
 	c.Fields.Add(timestamps("bmc")...)
 	c.AddIndex("idx_bulkmail_campaigns_status", false, "status", "")

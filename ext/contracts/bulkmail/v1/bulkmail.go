@@ -60,7 +60,8 @@ type Campaigns interface {
 
 // CountInput is an audience, in the provider's audience shape (see its README).
 type CountInput struct {
-	Audience json.RawMessage `json:"audience"`
+	Audience      json.RawMessage `json:"audience"`
+	Transactional bool            `json:"transactional,omitempty"` // count as a transactional campaign would: unsubscribed addresses still count
 }
 
 // CountResult is an audience's size.

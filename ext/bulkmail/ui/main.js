@@ -342,6 +342,7 @@
                     test_to: data.c.test_to, rate_per_sec: data.c.rate_per_sec || 0,
                     scheduled_at: data.c.scheduled_at || "",
                     repeat_days: data.c.repeat_days || 0, repeat_until: data.c.repeat_days ? data.c.repeat_until || "" : "",
+                    transactional: !!data.c.transactional,
                     audience: a, vars,
                 }));
                 return true;
@@ -364,7 +365,7 @@
 
         const doSave = () => run("save", async () => { if (await save()) app.toasts.success("Saved."); });
         const doCount = () => run("count", async () => {
-            data.count = await api("count", { audience: audience() });
+            data.count = await api("count", { audience: audience(), transactional: !!data.c.transactional });
         });
         const doPreview = () => run("preview", async () => {
             if (await save()) data.preview = await api("preview", { campaign: id });
@@ -564,6 +565,11 @@
                                 onchange: (e) => (data.c.repeat_until = e.target.value ? e.target.value.replace("T", " ") + ":00.000Z" : ""),
                             }), "Empty repeats until you cancel the next run."))
                             : t.div({ className: "col-lg-4" }),
+                        t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
+                            t.input({ type: "checkbox", disabled: () => !editable(), checked: () => !!data.c.transactional,
+                                onchange: (e) => { data.c.transactional = e.target.checked; data.count = null; } }),
+                            t.span({}, "Transactional (account notice)")),
+                            t.div({ className: "field-help" }, "Only for notices about someone's account or subscription, such as a billing change. No offers or announcements: those are marketing and need an unsubscribe link. Sends with no unsubscribe footer or List-Unsubscribe headers, and to unsubscribed addresses too; bounced, complained and manually suppressed addresses are still skipped.")),
                         t.div({ className: "col-lg-4" }, field("Test address", text("test_to", { placeholder: "you@example.com" }))),
                         t.div({ className: "col-lg-4" }, field("Max per second", t.input({
                             type: "number", min: 0, step: "any", disabled: () => !editable(),

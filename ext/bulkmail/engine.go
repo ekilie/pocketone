@@ -257,7 +257,7 @@ func (bm *BulkMail) queue(c *core.Record, limit int) error {
 	if err != nil {
 		return err
 	}
-	suppressed, err := bm.suppressedCheck()
+	suppressed, err := bm.suppressedCheck(c.GetBool("transactional"))
 	if err != nil {
 		return err
 	}
@@ -381,7 +381,8 @@ func (bm *BulkMail) from(c *core.Record) (mail.Address, error) {
 	return addr, nil
 }
 
-// buildMessage renders one recipient's message with the footer and List-Unsubscribe headers.
+// buildMessage renders one recipient's message with the footer and List-Unsubscribe headers. A transactional
+// campaign gets neither, and its unsubscribe_url is empty: an account notice isn't something to opt out of.
 func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, error) {
 	s, err := bm.Settings()
 	if err != nil {
@@ -396,7 +397,11 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 		return nil, err
 	}
 
-	unsub := bm.UnsubscribeURL(r.Email, c.Id)
+	transactional := c.GetBool("transactional")
+	unsub := ""
+	if !transactional {
+		unsub = bm.UnsubscribeURL(r.Email, c.Id)
+	}
 	data := map[string]any{}
 	for k, v := range vars {
 		data[k] = v
@@ -425,19 +430,24 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 	if strings.TrimSpace(text) == "" {
 		text = htmlToText(htmlBody)
 	}
-	if strings.TrimSpace(htmlBody) != "" {
-		htmlBody += footerHTML(unsub, s.PostalAddress)
-	}
-	text += footerText(unsub, s.PostalAddress)
-
-	listUnsub := "<" + unsub + ">"
-	if s.UnsubscribeMailto != "" {
-		listUnsub += ", <mailto:" + s.UnsubscribeMailto + "?subject=unsubscribe>"
+	headers := map[string]string{"X-Bulkmail-Campaign": c.Id}
+	if !transactional {
+		if strings.TrimSpace(htmlBody) != "" {
+			htmlBody += footerHTML(unsub, s.PostalAddress)
+		}
+		text += footerText(unsub, s.PostalAddress)
+		listUnsub := "<" + unsub + ">"
+		if s.UnsubscribeMailto != "" {
+			listUnsub += ", <mailto:" + s.UnsubscribeMailto + "?subject=unsubscribe>"
+		}
+		headers["List-Unsubscribe"] = listUnsub
+		headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 	}
 	domain := "localhost"
 	if i := strings.LastIndex(from.Address, "@"); i >= 0 {
 		domain = from.Address[i+1:]
 	}
+	headers["Message-ID"] = "<bm." + security.PseudorandomString(20) + "@" + domain + ">"
 
 	return &mailer.Message{
 		From:    from,
@@ -445,12 +455,7 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 		Subject: strings.TrimSpace(strings.ReplaceAll(subject, "\n", " ")),
 		HTML:    htmlBody,
 		Text:    text,
-		Headers: map[string]string{
-			"List-Unsubscribe":      listUnsub,
-			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-			"Message-ID":            "<bm." + security.PseudorandomString(20) + "@" + domain + ">",
-			"X-Bulkmail-Campaign":   c.Id,
-		},
+		Headers: headers,
 	}, nil
 }
 
@@ -642,7 +647,7 @@ func (bm *BulkMail) sendOne(c *core.Record, send *core.Record) {
 	}
 
 	// a suppression added after queueing still wins
-	if bm.suppressedNow(email) {
+	if bm.suppressedNow(email, c.GetBool("transactional")) {
 		send.Set("status", SendSkipped)
 		send.Set("reason", "suppressed")
 		bm.saveSend(c, send)

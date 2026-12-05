@@ -89,7 +89,7 @@ func BindJS(app core.App, rt js.Runtime) {
 			if err != nil {
 				return nil, err
 			}
-			n, sup, sample, err := bm.CountAudience(a, 5)
+			n, sup, sample, err := bm.CountAudience(a, 5, false) // as a marketing campaign counts
 			if err != nil {
 				return nil, err
 			}

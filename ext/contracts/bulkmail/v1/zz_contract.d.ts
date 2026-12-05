@@ -7,6 +7,10 @@ declare namespace contracts.bulkmail.v1 {
    */
   interface CountInput {
     audience: any;
+    /**
+     * count as a transactional campaign would: unsubscribed addresses still count
+     */
+    transactional: boolean;
   }
 
   /**

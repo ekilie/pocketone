@@ -40,11 +40,11 @@ func TestAnotherSuppressionListDecides(t *testing.T) {
 	if p, ok := suppressionv1.Contract.Provider(app); !ok || p == Name {
 		t.Fatalf("provider: %q %v", p, ok)
 	}
-	n, sup, _, err := bm.CountAudience(Audience{Collection: "users", Filter: "verified = true", EmailField: "email"}, 0)
+	n, sup, _, err := bm.CountAudience(Audience{Collection: "users", Filter: "verified = true", EmailField: "email"}, 0, false)
 	if err != nil || sup != 1 || n != len(users)-1 {
 		t.Fatalf("count %d, suppressed %d (%v); want %d and 1", n, sup, err, len(users)-1)
 	}
-	if !bm.suppressedNow(blocked) || bm.suppressedNow(NormalizeEmail(users[1].Email())) {
+	if !bm.suppressedNow(blocked, false) || bm.suppressedNow(NormalizeEmail(users[1].Email()), false) {
 		t.Fatal("suppressedNow should follow the other list")
 	}
 }

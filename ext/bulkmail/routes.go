@@ -77,7 +77,7 @@ func (c campaigns) Count(_ context.Context, _ extkit.Auth, in bulkmailv1.CountIn
 	if err != nil {
 		return bulkmailv1.CountResult{}, bad(err)
 	}
-	n, sup, sample, err := c.bm.CountAudience(a, 5)
+	n, sup, sample, err := c.bm.CountAudience(a, 5, in.Transactional)
 	if err != nil {
 		return bulkmailv1.CountResult{}, bad(err)
 	}
