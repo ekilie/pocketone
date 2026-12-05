@@ -8,6 +8,8 @@ summary: "Compact your app's SQLite databases on a schedule, so space freed by d
 
 # Vacuum
 
+> Walkthrough for app owners: [Vacuum](docs/index.md). This page is the technical reference.
+
 SQLite doesn't give space back to the disk when records are deleted; the file stays as big as it ever was. Vacuum
 compacts your app's databases on a schedule (SQLite's `VACUUM`), so the space comes back. It only compacts a database
 when enough of it is free space (10%, or 64 MB), so a busy, tidy app is left alone.

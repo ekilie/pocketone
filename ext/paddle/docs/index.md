@@ -23,8 +23,9 @@ The module is `pocketone.dev/ext/paddle`.
 
 ## Keys
 
-In the dashboard, open **Billing → Settings**. Paddle's section is below Billing's own. All three come from Paddle's
-**Developer tools**.
+Open your app's dashboard at `https://<your app>/_/`, click **Billing** in the main menu (beside **Collections**,
+**Logs** and **Settings**), then **Settings** in the Billing sidebar. Paddle's section is below Billing's own. All three
+come from Paddle's **Developer tools**.
 
 | Setting | Where to find it |
 |---|---|
