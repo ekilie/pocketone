@@ -64,7 +64,7 @@ func TestSectionsMerge(t *testing.T) {
 		app.Settings().Meta.AppName = "Acme Notes"
 		llmstxtv1.Add(app, llmstxtv1.Section{Heading: "Docs", Content: "- [API](https://acme.example/api)"})
 		llmstxtv1.Add(app, llmstxtv1.Section{Heading: "MCP", Render: func(e *core.RequestEvent) (string, error) {
-			return "Connect to " + Origin(e) + "/mcp", nil
+			return "Connect to " + extkit.Origin(e) + "/mcp", nil
 		}})
 		llmstxtv1.Add(app, llmstxtv1.Section{Heading: " Docs ", Content: "- [Guide](https://acme.example/guide)\n"})
 		llmstxtv1.Add(app, llmstxtv1.Section{Heading: "Empty", Content: "  "})

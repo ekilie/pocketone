@@ -15,14 +15,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"strings"
 	"sync"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	llmstxtv1 "pocketone.dev/ext/contracts/llmstxt/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
@@ -34,12 +30,8 @@ const (
 	// Name is the extension's key: its pocketone.yaml switch and an instance's `extensions.<name>`.
 	Name = "llms-txt"
 
-	// MiddlewareID is the router middleware that answers /llms.txt when nothing else does.
+	// MiddlewareID is the router middleware that answers /llms.txt when nothing else does ([extkit.Fallback]).
 	MiddlewareID = "llmsTxt"
-
-	// MiddlewarePriority runs the middleware just inside ext/pages' (apis.DefaultBodyLimitMiddlewarePriority + 10),
-	// so a pb_pages route for /llms.txt answers before it ever runs.
-	MiddlewarePriority = apis.DefaultBodyLimitMiddlewarePriority + 11
 
 	settingsKey = "_llms-txt/settings" // kv/v1, private to Go
 	storeKey    = "llms-txt"
@@ -70,8 +62,17 @@ func (x *Extension) Register(app core.App, _ extkit.Config) error {
 	b := builderFor(app)
 	llmstxtv1.Contract.ProvideDefault(app, b)
 	settingsv1.Add(app, settingsSection{app})
+	file := &extkit.Fallback{Path: llmstxtv1.Path, ContentType: "text/plain; charset=utf-8",
+		CacheControl: "public, max-age=300", // settings and dynamic sections change
+		Build: func(e *core.RequestEvent) (string, bool, error) {
+			if p, ok := llmstxtv1.Contract.Of(app); !ok || p != llmstxtv1.Builder(b) {
+				return "", false, nil // another provider serves it its own way
+			}
+			text, err := b.Build(e)
+			return text, err == nil, err
+		}}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		se.Router.Bind(&hook.Handler[*core.RequestEvent]{Id: MiddlewareID, Priority: MiddlewarePriority, Func: b.serve})
+		file.Bind(se, MiddlewareID)
 		return se.Next()
 	})
 	return nil
@@ -161,37 +162,6 @@ func (b *builder) Build(e *core.RequestEvent) (string, error) {
 	return strings.TrimRight(out.String(), "\n") + "\n", nil
 }
 
-// serve answers GET and HEAD /llms.txt after everything else (pb_public, routes) left a 404, while this extension
-// provides llmstxt/v1.
-func (b *builder) serve(e *core.RequestEvent) error {
-	if e.Request.URL.Path != llmstxtv1.Path || (e.Request.Method != http.MethodGet && e.Request.Method != http.MethodHead) {
-		return e.Next()
-	}
-	err := e.Next()
-	var apiErr *router.ApiError
-	if err == nil || !errors.As(err, &apiErr) || apiErr.Status != http.StatusNotFound || e.Written() {
-		return err
-	}
-	if p, ok := llmstxtv1.Contract.Of(b.app); !ok || p != llmstxtv1.Builder(b) {
-		return err
-	}
-	text, buildErr := b.Build(e)
-	if buildErr != nil {
-		return buildErr
-	}
-	e.Response.Header().Set("Cache-Control", "public, max-age=300") // settings and dynamic sections change
-	return e.String(http.StatusOK, text)
-}
-
-// Origin is the scheme://host the request reached the app at, for absolute links in a section.
-func Origin(e *core.RequestEvent) string {
-	scheme := "http"
-	if e.Request.TLS != nil || strings.EqualFold(e.Request.Header.Get("X-Forwarded-Proto"), "https") {
-		scheme = "https"
-	}
-	return scheme + "://" + e.Request.Host
-}
-
 //go:embed jsbind.d.ts
 var jsTypes string
 
@@ -218,7 +188,7 @@ func BindJS(app core.App, rt js.Runtime) {
 			content := c.Arg(1)
 			if fn := content.Func(); fn != nil {
 				sec.Render = func(e *core.RequestEvent) (string, error) {
-					v, err := js.CallContext(e.Request.Context(), fn, map[string]any{"origin": Origin(e), "path": e.Request.URL.Path})
+					v, err := js.CallContext(e.Request.Context(), fn, map[string]any{"origin": extkit.Origin(e), "path": e.Request.URL.Path})
 					if err != nil {
 						return "", errors.New(js.Message(err))
 					}
