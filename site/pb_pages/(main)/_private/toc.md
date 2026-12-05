@@ -19,12 +19,12 @@
 - [Authentication](/docs/authentication)
 - [API tokens and OAuth](/docs/tokens)
 
-# Hooks and routes
+# Server code
 
 - [Hooks](/docs/hooks)
 - [Custom routes](/docs/routes)
 - [QuickJS: the JS engine](/docs/quickjs)
-- [WASM](/docs/wasm)
+- [WASM modules](/docs/wasm)
 
 # Websites
 
@@ -73,7 +73,13 @@
 
 # Extensions
 
-- [Overview](/docs/extensions)
-- [Contracts](/docs/contracts)
-- [How PocketOne fits together](/docs/how-pocketone-fits-together)
+- [What extensions are](/docs/extensions)
+- [All extensions](/docs/extensions/all)
+- [Contract catalogue](/docs/contracts)
+- [Extension APIs](/docs/extensions/apis)
+
+# Build an extension
+
+- [How contracts work](/docs/how-pocketone-fits-together)
 - [Writing an extension](/docs/writing-an-extension)
+- [Adding a contract](/docs/contracts/adding)

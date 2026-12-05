@@ -548,7 +548,7 @@ func mainNav(root string, m *manifest) (string, error) {
 			owned[l.URL] = true
 		}
 	}
-	exists := map[string]bool{} // every extension's page
+	exists := map[string]bool{"/docs/extensions/all": true, "/docs/extensions/apis": true} // every extension's page, and the two pages beside them
 	for _, p := range m.Extensions {
 		exists["/docs/extensions/"+p.Name] = true
 	}

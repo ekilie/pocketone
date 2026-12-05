@@ -141,30 +141,19 @@ shared, err := extkit.HostCacheDir(app, p.Name()) // one folder for every app of
 
 ## Working together: contracts
 
-> Start with [How PocketOne fits together](contracts.md) for the idea: every API an extension offers is a named,
-> versioned contract, any extension can provide one, and everything else (the dashboard, the CLI, agents, `pb_hooks`,
-> other extensions) calls the contract, never the extension. This section is how to do it in code.
+> [How contracts work](contracts.md) is the idea: every API an extension offers is a named, versioned contract, any
+> extension can provide one, and everything else calls the contract, never the extension. This section is how to do
+> it in code.
 
-In short, when you design an extension:
+When you design an extension:
 
 1. **Find the contracts you need** in the [catalogue](../ext/contracts/README.md). Use them; don't reach into another
    extension.
 2. **Decide what you offer.** Anything a client calls is a contract. If one already promises it, provide that one
-   (your extension then stands in for the current provider). If not, write the contract first, named for what it
-   does, not for your extension.
+   (your extension then stands in for the current provider). If not, design the contract first:
+   [Adding a contract](../ext/contracts/ADDING.md).
 3. **Declare it** in `Contracts()` and **provide it** in `Register`. The startup lines, whoami and the catalogue show
    it from then on.
-
-Extensions never depend on each other by name. They depend on **contracts**: versioned Go interfaces in
-[`ext/contracts`](../ext/contracts/README.md), such as `deploy/v1` or `mail.fallback/v1`. Every API an extension
-offers is a contract too, served at `/api/_c/<id>/`: extensions have no routes of their own.
-
-Every contract, standard or community, lives in `ext/contracts/<id path>/vN/` with a README like an extension's
-(owners and a one-line summary in its front matter; `## Use`, `## Provide`, `## Extensions`, `## License`). Its
-Extensions section is generated from every extension's `Contracts()`: who provides it, requires it and works with
-it (`go run ./.github/extensions contracts`; CI fails when it's stale or when an extension names a contract that
-doesn't exist). Whoever first creates a contract owns it, so an extension author who adds one owns both. Design the
-contract first, then the extension that provides it.
 
 An extension declares what it implements, requires and works with:
 
@@ -197,23 +186,8 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 - **Wrappers** decorate whatever provides a contract (`Contract.Wrap`), in registration order.
 - **Wire contracts** have an HTTP API at `/api/_c/<id>/<op>`, action hooks in Go (`deployv1.OnUpload`) and JS
   (`onDeployUpload`), an MCP tool per operation and a client. Every caller passes the same scope check and hooks.
-- **From pb_hooks:** an app's JS declares and provides its contracts in `onContracts`, which runs once after
-  `pb_hooks` load and before the seal (so before bootstrap):
-
-  ```js
-  onContracts((e) => {
-    e.provide("mail.fallback/v1", { send(m) { /* ... */ } }) // a contract open to JS
-    e.require("restore/v1")   // the start fails (dev mode: warns) when nothing provides it
-    e.worksWith("api-tokens/v1")  // shown in the startup lines
-    e.next()
-  })
-  ```
-
-  The startup lines show it (`pb_hooks: provides mail.fallback/v1; requires restore/v1`). Methods run on pooled
-  runtimes like any hook handler, so they can't use the file's local variables. A Go extension that *requires* a
-  contract only JS provides is resolved before the JS runs: name `pb_hooks` under `providers:` for it in
-  `pocketone.yaml`. `types.d.ts` types both sides from the contract's Go interface: `e.provide` checks the object
-  against the contract (`contracts.Providers`), and each action hook's `e.input` has its operation's input type.
+- **From pb_hooks:** an app's own JS can provide and require contracts too (`onContracts`), so your extension may
+  find its contract provided by JS: [From JavaScript](extensions-overview.md#from-javascript).
 - **CLI:** every operation of a wire contract is a `pocketone remote ...` command with no code (`remote restore to
   --at -2h`), flags from its input. Provide [cli.commands/v1](../ext/contracts/cli/commands/v1/README.md) to replace
   one with your own, or to add one (`remote rehash`).
@@ -496,7 +470,7 @@ ext/<name>/
       `/docs/features`, `/docs/guides`). It may sit inside another extension's path when it belongs there
       (`/docs/billing/stripe`). Changing it moves every page; old URLs aren't redirected.
     - `section:` is the nav heading that links it. At the top, one of the `# Section` headings of the main docs nav:
-      the subject your extension is about (`Database`, `Users and sign-in`, `Hooks and routes`, `Websites`, `Email`,
+      the subject your extension is about (`Database`, `Users and sign-in`, `Server code`, `Websites`, `Email`,
       `Billing`, `AI`, `Deploy and run`). Inside another extension's path, a heading of that extension's nav (Stripe's
       `section: Processors` is in Billing's nav, which needs a `# Processors` heading). A heading that isn't there fails
       the build.

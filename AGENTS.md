@@ -132,7 +132,7 @@ order of preference:
    ability next to an existing contract is a small companion contract (`mail.suppression/v1` beside `bulkmail/v1`),
    not a second copy of the contract with changes. Add it with its README (front matter `owners`, `summary`; sections
    `Use`, `Provide`, `Extensions`, `License`), per
-   [Add a contract](ext/contracts/README.md#add-a-contract). Contracts are reviewed like core: every provider and
+   [Adding a contract](ext/contracts/ADDING.md). Contracts are reviewed like core: every provider and
    caller relies on the promise.
 
 Rules every extension follows:

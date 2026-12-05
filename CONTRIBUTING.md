@@ -33,7 +33,7 @@ The `/ext/*` folder is where your extension(s) live, and generally you own the c
 Extensions never talk to each other directly. They meet through **contracts**: named, versioned promises such as
 `restore/v1` or `mail.fallback/v1`, each a Go interface that PocketOne turns into an HTTP API, CLI commands, MCP tools
 and hooks. Every API an extension offers is a contract; extensions have no routes of their own and never import each
-other. [How PocketOne fits together](docs/contracts.md) explains why.
+other. [How contracts work](docs/contracts.md) explains why.
 
 What that means for a contribution:
 

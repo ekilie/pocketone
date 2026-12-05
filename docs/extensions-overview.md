@@ -5,8 +5,8 @@ app: point-in-time restore, deploys, API tokens, MCP, bulk mail, AI models, serv
 the binary, registers itself on every app, and is configured in `pocketone.yaml`. PocketBase's own code ("core")
 changes only where an extension needs a place to hook in.
 
-This page is the reference for how extensions work. To build one, see [Writing an extension](extensions.md); for the
-idea behind contracts, [How PocketOne fits together](contracts.md).
+This page is how extensions work in an app you build. To write one, see [Writing an extension](extensions.md); for the
+idea behind contracts, [How contracts work](contracts.md).
 
 ## Kinds
 
@@ -49,19 +49,17 @@ An extension has no HTTP routes of its own. Everything a client can call is a co
 
 ## Contracts
 
-A contract is a named, versioned Go interface in [`ext/contracts`](../ext/contracts/README.md): `deploy/v1`,
-`kv/v1`, `llm.text/v1`. Extensions meet only through contracts, never by importing each other:
+Extensions meet only through contracts: named, versioned promises such as `deploy/v1`, `kv/v1` or `llm.text/v1`. Any
+extension that provides a contract can stand in for another, and everything else (the dashboard, the CLI, agents,
+your `pb_hooks`) calls the contract, never the extension. [How contracts work](contracts.md) explains the idea; the
+[contract catalogue](../ext/contracts/README.md) lists every one.
 
-- An extension **provides** a contract (`Contract.Provide`) or a default that steps aside for any other provider
-  (`ProvideDefault`).
-- An extension, a hook or a custom build **looks one up** by contract (`Contract.Must(app)`), not by extension.
-- A **wrapper** decorates whatever provides a contract (`Contract.Wrap`).
-- **`providers:`** in `pocketone.yaml` picks one when two extensions provide the same contract:
+When two extensions provide the same contract, `providers:` in `pocketone.yaml` picks one:
 
-  ```yaml
-  providers:
-    restore/v1: backups
-  ```
+```yaml
+providers:
+  restore/v1: backups
+```
 
 At startup, PocketOne resolves every contract and prints who provides it:
 
@@ -69,10 +67,6 @@ At startup, PocketOne resolves every contract and prints who provides it:
 standard: restore/v1 ← pitr
 standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 ```
-
-A contract's major version is part of its name. Its promise never changes within a version; a different promise is a
-new version beside the old one. Each contract has a README with its owners, how to use it and how to provide it, and
-a generated list of the extensions that provide, require and work with it: the [contract catalogue](/docs/contracts).
 
 ## Extension APIs
 
@@ -99,11 +93,18 @@ An app's own JS takes part in contracts too:
   ```ts
   // pb_hooks/contracts.pb.ts
   onContracts((e) => {
-    e.provide("mail.fallback/v1", { send(m) { /* deliver it some other way */ } })
-    e.require("restore/v1")
+    e.provide("mail.fallback/v1", { send(m) { /* deliver it some other way */ } }) // a contract open to JS
+    e.require("restore/v1")       // the start fails (dev mode: warns) when nothing provides it
+    e.worksWith("api-tokens/v1")  // shown in the startup lines
     e.next()
   })
   ```
+
+  It runs once after `pb_hooks` load, before bootstrap, and the startup lines show it (`pb_hooks: provides
+  mail.fallback/v1; requires restore/v1`). Methods run on pooled runtimes like any hook handler, so they can't use the
+  file's local variables. A Go extension that requires a contract only JS provides is resolved before the JS runs:
+  name `pb_hooks` under `providers:` for it in `pocketone.yaml`. `types.d.ts` checks the object `e.provide` gets
+  against the contract (`contracts.Providers`).
 
 The [Contracts JavaScript API](/docs/reference/javascript/contracts) lists every hook and type.
 
@@ -113,4 +114,4 @@ The [Contracts JavaScript API](/docs/reference/javascript/contracts) lists every
 - [Contracts](/docs/contracts): every contract, who provides it and who uses it.
 - [Extension APIs](/docs/extensions/apis): every endpoint under `/api/_c/`.
 - [Writing an extension](extensions.md): build one, step by step.
-- [How PocketOne fits together](contracts.md): why everything is a contract.
+- [How contracts work](contracts.md): why everything is a contract.

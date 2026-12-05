@@ -1710,38 +1710,61 @@
   }
 }
 
-/* Bar charts in the docs (raw HTML in a page): one figure per measure, a row per item, the bar's length in --w */
-.prose .bar-charts {
-  display: grid;
-  gap: 1.5rem;
+/* Bar chart in the docs (raw HTML in a page): a group of bars per item, one bar per measure (.size, .first, .later),
+   each bar's length in --w and its value after it */
+.prose .bar-chart {
   margin-block: 1.25em;
-  & .bar-chart {
-    margin: 0;
-  }
+  font-size: 0.8125em;
+  --c-size: var(--color-primary);
+  --c-first: var(--color-secondary);
+  --c-later: var(--color-accent);
   & figcaption {
-    font-weight: 600;
-    font-size: 0.875em;
-    margin-bottom: 0.5em;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    margin-bottom: 0.75em;
   }
-  & .bar-row {
+  & .bar-key::before {
+    content: "";
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-right: 0.4rem;
+    border-radius: 2px;
+    vertical-align: -0.1rem;
+    background: var(--c);
+  }
+  & .bar-group {
     display: grid;
-    grid-template-columns: 8rem 1fr 4rem;
+    grid-template-columns: 8rem 1fr;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 0.8125em;
-    line-height: 1.9;
+    gap: 0.75rem;
+    padding-block: 0.4rem;
+    border-bottom: 1px solid var(--line);
   }
-  & .bar-row > span:last-child {
-    text-align: right;
+  & .bar-group > span {
+    font-weight: 600;
+  }
+  & .bar-line {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    line-height: 1.5;
+  }
+  & .bar-line > span:last-child {
     font-variant-numeric: tabular-nums;
     color: var(--muted);
+    white-space: nowrap;
   }
   & .bar {
-    height: 0.7rem;
-    width: var(--w);
-    background: var(--color-primary);
+    flex: 0 0 var(--w);
+    height: 0.65rem;
+    background: var(--c);
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   }
+  & .size { --c: var(--c-size); }
+  & .first { --c: var(--c-first); }
+  & .later { --c: var(--c-later); }
 }
 
 @keyframes nav-slide-in {
