@@ -5,9 +5,11 @@ description: "Give agents tools made for your app, from a TypeScript hooks file:
 
 # Build your own tools
 
-The `pb_*` tools let an agent do anything your API allows, one record at a time. Your own tools do one job each, in
-your app's words: "list my open tasks", "complete this task". The agent needs fewer calls and makes fewer mistakes, and
-your checks run on every call. When your app has tools of its own, agents are told to use them first.
+Every app comes with built-in tools, one for each of PocketBase's standard API endpoints, with names that start with
+`pb_`: `pb_list_records`, `pb_create_record`, `pb_list_collections` and so on. They let an agent do anything your API
+allows, one record at a time. Your own tools do one job each, in your app's words: "list my open tasks", "complete
+this task". The agent needs fewer calls and makes fewer mistakes, and your checks run on every call. When your app has
+tools of its own, agents are told to use them first.
 
 A tool is a REST endpoint plus a short declaration. Every call is a request to your app's API, made as whoever signed
 in, so the endpoint's auth and your API rules decide what happens. There's no permission logic in the tool.
@@ -177,8 +179,8 @@ $mcp.addEndpoint({
 
 | Signed in as | Sees |
 |---|---|
-| a `users` record | `tasks_list_mine`, `tasks_add_task`, `tasks_complete_task`, and the `pb_*` tools for records, files and auth |
-| a superuser | `tasks_admin_stats` and every `pb_*` tool |
+| a `users` record | `tasks_list_mine`, `tasks_add_task`, `tasks_complete_task`, and the built-in tools for records, files and auth |
+| a superuser | `tasks_admin_stats` and every built-in tool |
 
 `["users", "_superusers"]` is a tool for both. Leave `roles` out and everyone sees it. `superuserOnly: true` is the same
 as `roles: ["_superusers"]`.

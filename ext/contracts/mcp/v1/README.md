@@ -16,8 +16,8 @@ What every provider serves the same way, the contract owns:
   ...), with an input schema from the operation's types and called through the contract, so the same superuser
   check, scopes and hooks apply as over HTTP; and tools extensions add with `AddTool`.
 
-A provider brings the protocol, sign-in and any tools of its own ([MCP](../../../mcp/README.md) adds `pb_*` tools over
-the REST API). Replace it and the contract tools stay.
+A provider brings the protocol, sign-in and any tools of its own ([MCP](../../../mcp/README.md) adds built-in tools,
+named `pb_…`, over the REST API). Replace it and the contract tools stay.
 
 A service ([mcp.go](mcp.go)).
 

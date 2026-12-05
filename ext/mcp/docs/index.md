@@ -38,8 +38,9 @@ first.
 Every tool call is one request to your app's own API, made as whoever signed in. Your API rules, hooks and rate limits
 apply as they would to any request.
 
-- **PocketBase's whole API**, as `pb_*` tools: records (`pb_list_records`, `pb_create_record`, …), files and auth for
-  everyone; collections, settings, logs, crons, SQL and backups for superusers. SQL (`pb_run_sql`) goes straight to
+- **PocketBase's whole API**, as built-in tools with names that start with `pb_`: records (`pb_list_records`,
+  `pb_create_record`, …), files and auth for everyone; collections, settings, logs, crons, SQL and backups for
+  superusers. SQL (`pb_run_sql`) goes straight to
   the database, past API rules and hooks.
 - **Admin tasks** each feature adds, such as `restore_points` and `restore_restore_to` to
   [undo a mistake](../../pitr/docs/index.md), or `remote_status` and `remote_logs` to check on the app. The
@@ -69,7 +70,7 @@ $mcp.instructions('blog_publish_post also emails subscribers.')
 ```
 
 The tool runs the request as the caller, so the route's own auth check is what protects it. When your app has its own
-tools, agents are told to prefer them over `pb_*`.
+tools, agents are told to prefer them over the built-in ones.
 
 [Build your own tools](custom-tools.md) walks through a whole set in TypeScript: arguments, reshaping requests and
 results, and a tool for each kind of account.

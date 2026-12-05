@@ -16,8 +16,8 @@ connector, any Streamable HTTP client) can work with your app. No sidecar proces
 - **Every tool is one REST call, run as the caller.** A tool call becomes a request to your app's own API, made
   in-process as whoever signed in. API rules, request hooks, middleware and rate limits apply because it *is* the REST
   request. MCP makes no permission decisions of its own.
-- **The whole stock API is built in** as `pb_*` tools (records, files, auth, collections, settings, logs, crons, SQL,
-  backups). An app that only uses the stock API needs nothing else.
+- **The whole stock API is built in** as tools whose names start with `pb_` (records, files, auth, collections,
+  settings, logs, crons, SQL, backups). An app that only uses the stock API needs nothing else.
 - **Your own endpoints get tools the same way:** write the REST endpoint, then the tool wrapper (`$mcp.addEndpoint`
   in `pb_hooks`, or `AddEndpoint` from Go).
 - **Every contract the app provides is there too.** Its operations are tools (`restore_points`,
@@ -176,8 +176,8 @@ $mcp.instructions('blog_publish_post also emails subscribers.')
 - `$mcp.tools()` lists the registered tool names.
 
 Agents are told to prefer the app's own tools: when an app has any, the instructions sent on connect say to use them
-when one fits and fall back to `pb_*`, and the tool list shows them first. Put work that spans collections in a
-custom endpoint (one transaction, the app's checks), not in a chain of `pb_*` calls. A wrapper can sit over a stock
+when one fits and fall back to the built-in tools, and the tool list shows them first. Put work that spans
+collections in a custom endpoint (one transaction, the app's checks), not in a chain of built-in tool calls. A wrapper can sit over a stock
 endpoint too, to give it the app's meaning (for example `notes_add_note` over `POST /api/collections/notes/records`).
 
 ### In the logs
@@ -311,7 +311,7 @@ overrides the authorization server listed in the metadata.
 
 ## Example
 
-[`example/main.go`](example/main.go) runs one app with an MCP endpoint at `/mcp`: the built-in `pb_*` tools, a tool over a Go route and one over a JS route.
+[`example/main.go`](example/main.go) runs one app with an MCP endpoint at `/mcp`: the built-in tools, a tool over a Go route and one over a JS route.
 
 ```bash
 cd example
@@ -404,9 +404,9 @@ func main() {
 | `Instructions` | generated | first paragraph of the instructions sent on connect |
 | `PublicURL` | the request's host | origin used for the OAuth resource URL; set it when a proxy rewrites the host |
 | `Auth` | `OAuth{}` with Tokens' OAuth server on, else `PocketBaseTokenAuth{}` | the `Authenticator` |
-| `BuiltinGroups` | all | which `pb_*` groups (`mcp.BuiltinGroups`) |
-| `ReadOnlyBuiltins` | `false` | keep only the read-only `pb_*` tools |
-| `NoBuiltins` | `false` | drop every `pb_*` tool |
+| `BuiltinGroups` | all | which groups of built-in tools (`mcp.BuiltinGroups`) |
+| `ReadOnlyBuiltins` | `false` | keep only the read-only built-in tools |
+| `NoBuiltins` | `false` | drop every built-in tool |
 | `MaxResponse` | 1 MB | cap on a JSON result |
 | `MaxFile` | 10 MB | cap on one file uploaded or downloaded through a tool |
 | `AllowedOrigins` | none | extra browser origins allowed besides the app's own |
