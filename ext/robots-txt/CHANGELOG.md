@@ -14,5 +14,6 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   and **Keep this app out of search results** send `noindex` everywhere. Your own `robots.txt` in `pb_public` or
   `pb_pages` answers instead. Off with `robots-txt: {enabled: false}`.
 - A `Content-Signal` line (contentsignals.org): `search=yes, ai-input=yes, ai-train=no` for every crawler by default.
-  Set each signal and the user agents in Settings, or under `robots-txt: content_signal:` in `pocketone.yaml`;
-  a value saved in Settings is used over the file's. `search=no` while the app is kept out of search, `ai-train=no` while AI training crawlers are blocked.
+  Set each signal and the user agents in Settings, or under `robots-txt: content_signal:` in `pocketone.yaml`; a
+  value saved in Settings is used over the file's. `search=no` while the app is kept out of search, `ai-train=no`
+  while AI training crawlers are blocked.

@@ -7,8 +7,8 @@ import (
 )
 
 // Config is the extension's `robots-txt` section in pocketone.yaml, and the shape of a host's per-instance layers
-// (pocker's isolate_config, an instance's `extensions.robots-txt`). A value an admin saves in Settings is used over all of
-// it; unset keys keep the built-in defaults ([DefaultContentSignal]).
+// (pocker's isolate_config, an instance's `extensions.robots-txt`). A value an admin saves in Settings is used over
+// all of it; unset keys keep the built-in defaults ([DefaultContentSignal]).
 //
 //	robots-txt:
 //	  content_signal:
