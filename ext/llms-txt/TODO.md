@@ -5,7 +5,9 @@
 **Waits on:** Ben deciding whether a `## Pages` section is opt-in (a `+config.js` switch) or on by default.
 
 Pages adds `## Pages`: its static routes with each page's title (front matter, or the first heading), as llms.txt
-link lists. Dynamic routes (`[id]`) and `_private` files never appear.
+link lists. Dynamic routes (`[id]`) and `_private` files never appear. ext/sitemap needs the same list: Pages builds it once
+and feeds both, and paths registered as private with robots (`robotsv1.Private`: Pages' `+config` `private:`,
+Settings) are left out of both, so a private page never shows up in llms.txt (pocketbrain `plans/ext-robots.md`).
 
 ## Billing lists what's for sale
 

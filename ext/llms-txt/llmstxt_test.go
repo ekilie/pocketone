@@ -14,6 +14,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
+	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	llmstxtv1 "pocketone.dev/ext/contracts/llmstxt/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
@@ -110,6 +111,10 @@ func TestPreamble(t *testing.T) {
 	}
 
 	save("> Notes for teams.\n")
+	var stored Settings
+	if found, err := kvv1.Get(app, "_llms-txt/settings", &stored); err != nil || !found || stored.Preamble != "> Notes for teams.\n" {
+		t.Errorf("kv/v1 _llms-txt/settings: %v %v %+v", found, err, stored)
+	}
 	if _, body, _ := fetch(t, h, http.MethodGet); body != "# Acme\n\n> Notes for teams.\n\n## MCP\n\nx\n" {
 		t.Errorf("preamble:\n%s", body)
 	}

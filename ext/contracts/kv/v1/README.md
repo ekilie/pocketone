@@ -83,6 +83,7 @@ helpers read and write it directly.
 | [creem](../../../../ext/creem/README.md) | works with |
 | [llm](../../../../ext/llm/README.md) | works with |
 | [llm-search](../../../../ext/llm-search/README.md) | works with |
+| [llms-txt](../../../../ext/llms-txt/README.md) | works with |
 | [paddle](../../../../ext/paddle/README.md) | works with |
 | [ses](../../../../ext/ses/README.md) | works with |
 | [stripe](../../../../ext/stripe/README.md) | works with |

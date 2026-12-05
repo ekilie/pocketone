@@ -11,7 +11,6 @@ package llmstxt
 
 import (
 	"context"
-	"database/sql"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -20,12 +19,11 @@ import (
 	"strings"
 	"sync"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
+	kvv1 "pocketone.dev/ext/contracts/kv/v1"
 	llmstxtv1 "pocketone.dev/ext/contracts/llmstxt/v1"
 	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
 	"pocketone.dev/ext/extkit"
@@ -43,8 +41,8 @@ const (
 	// so a pb_pages route for /llms.txt answers before it ever runs.
 	MiddlewarePriority = apis.DefaultBodyLimitMiddlewarePriority + 11
 
-	settingsParam = "llms-txt.settings"
-	storeKey      = "llms-txt"
+	settingsKey = "_llms-txt/settings" // kv/v1, private to Go
+	storeKey    = "llms-txt"
 )
 
 // Extension provides llmstxt/v1 and serves /llms.txt.
@@ -63,7 +61,7 @@ func (x *Extension) Contracts() extkit.Contracts {
 	return extkit.Contracts{
 		Implements: extkit.IDs("llmstxt/v1"),
 		Defaults:   extkit.IDs("llmstxt/v1"),
-		WorksWith:  extkit.IDs("settings/v1"),
+		WorksWith:  extkit.IDs("settings/v1", "kv/v1"),
 	}
 }
 
@@ -86,35 +84,17 @@ type Settings struct {
 	Preamble string `json:"preamble"`
 }
 
-// LoadSettings reads the app's llms.txt settings.
+// LoadSettings reads the app's llms.txt settings (kv/v1, private name `_llms-txt/settings`).
 func LoadSettings(app core.App) (Settings, error) {
-	var raw string
-	err := app.DB().NewQuery("SELECT value FROM {{_params}} WHERE id = {:id}").Bind(dbx.Params{"id": settingsParam}).Row(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Settings{}, nil
-	}
-	if err != nil {
-		return Settings{}, err
-	}
 	var s Settings
-	if err := json.Unmarshal([]byte(raw), &s); err != nil {
+	if _, err := kvv1.Get(app, settingsKey, &s); err != nil {
 		return Settings{}, fmt.Errorf("llms-txt: settings: %w", err)
 	}
 	return s, nil
 }
 
 // SaveSettings stores the app's llms.txt settings.
-func SaveSettings(app core.App, s Settings) error {
-	b, err := json.Marshal(s)
-	if err != nil {
-		return err
-	}
-	now := types.NowDateTime().String()
-	_, err = app.DB().NewQuery(`INSERT INTO {{_params}} (id, value, created, updated) VALUES ({:id}, {:value}, {:now}, {:now})
-		ON CONFLICT(id) DO UPDATE SET value = excluded.value, updated = excluded.updated`).
-		Bind(dbx.Params{"id": settingsParam, "value": string(b), "now": now}).Execute()
-	return err
-}
+func SaveSettings(app core.App, s Settings) error { return kvv1.Set(app, settingsKey, s) }
 
 // builder is the app's llmstxt/v1 provider. Sections from pb_hooks live here, one set per JS VM: a hooks reload starts
 // a fresh VM that runs every file again, so its sections replace the old VM's.

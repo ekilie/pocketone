@@ -39,7 +39,8 @@ The module is `pocketone.dev/ext/llms-txt`.
 
 **Settings → Extensions → llms.txt** has one field, the **preamble**: Markdown placed after the `# <app name>`
 heading and before the sections. Start it with your own `# ` heading to replace the app name (the name comes from
-**Settings → Application → Application name**). The usual shape is a one-line summary as a quote, then a paragraph:
+**Settings → Application → Application name**). It's kept in the [key-value store](../kv/README.md) as `_llms-txt/settings`, so it rides
+along in backups. The usual shape is a one-line summary as a quote, then a paragraph:
 
 ```markdown
 > Acme Notes: shared notes for small teams.
@@ -109,6 +110,7 @@ The file is served as `text/plain` with a five-minute `Cache-Control`, for `GET`
 | [MCP](../mcp/README.md) | Adds `## MCP`: the `/mcp` URL, how to sign in, the protected resource metadata and a docs link. Never the tool list, which depends on who signs in. |
 | [Pages](../pages/README.md) | A `pb_pages/llms.txt` (or a route there) answers instead of the generated file: this extension's middleware runs just inside Pages' and only fills a 404. A Pages `+404` page never replaces the generated file. |
 | [Settings](../settings/README.md) | Shows the preamble form (settings/v1). |
+| [Key-Value Store](../kv/README.md) | Keeps the preamble (kv/v1, the private name `_llms-txt/settings`). |
 | [Multisite](../multisite/README.md) | Every instance answers its own `/llms.txt` with its own name, preamble, sections and URLs, and its own `pb_public` or `pb_pages` file wins. `extensions.llms-txt.enabled: false` turns it off for an instance. |
 
 ### Add a section from Go
