@@ -72,7 +72,7 @@ $apiTokens.registerScope({
 $apiTokens.registerScope({ name: 'notes:write', description: 'Change notes', paths: ['/api/collections/notes/records'] })
 ```
 
-- `collections: ['users']` limits which accounts may hold the scope.
+- `collections: ['users']` limits which accounts may hold the scope. When another account signs in through OAuth, the consent page leaves the scope out.
 - Registering a name again merges its paths, methods and collections, so reloading hooks is safe.
 - Two names whose headers would be the same (`notes:write` and `notes_write`) can't both be registered.
 
