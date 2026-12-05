@@ -110,23 +110,23 @@ func TestTopicFooterAndHeaders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"&ldquo;New sponsors&rdquo; emails from PocketCon", "Unsubscribe from New sponsors</a>",
-		"Manage email preferences</a>", "https://app.test/api/_c/mail.suppression/v1/manage?t=", "<p>Hi. New sponsors https://app.test/"} {
+	for _, want := range []string{`">Unsubscribe</a> &middot; <a href="https://app.test/api/_c/mail.suppression/v1/manage?t=`,
+		`">Settings</a>`, "<p>Hi. New sponsors https://app.test/"} {
 		if !strings.Contains(msg.HTML, want) {
 			t.Errorf("html lacks %q: %s", want, msg.HTML)
 		}
 	}
-	if !strings.Contains(msg.Text, `You get "New sponsors" emails from PocketCon.`) || !strings.Contains(msg.Text, "Manage email preferences: https://") {
-		t.Errorf("text: %s", msg.Text)
+	if strings.Contains(msg.HTML, "emails from") || !strings.Contains(msg.Text, "Settings: https://") {
+		t.Errorf("footer: %s %s", msg.HTML, msg.Text)
 	}
 	if got := msg.Headers["List-Id"]; got != `"New sponsors" <new-sponsors.app.test>` {
 		t.Errorf("List-Id %q", got)
 	}
 
-	// no topic: the footer as before, no List-Id
+	// no topic: the same two links, no List-Id
 	plain := newCampaign(t, app, nil)
 	msg, _ = bm.Preview(plain.Id, "")
-	if !strings.Contains(msg.HTML, "Don't want these emails?") || msg.Headers["List-Id"] != "" {
+	if !strings.Contains(msg.HTML, ">Settings</a>") || msg.Headers["List-Id"] != "" {
 		t.Errorf("topicless: %s %v", msg.HTML, msg.Headers)
 	}
 }
@@ -149,7 +149,7 @@ func TestTopicUnsubscribeAndManagePages(t *testing.T) {
 		{
 			Name: "GET asks about the topic", Method: http.MethodGet,
 			URL: "/api/_c/mail.suppression/v1/unsubscribe?t=" + token, ExpectedStatus: 200,
-			ExpectedContent: []string{"from &ldquo;New sponsors&rdquo;?", `method="post"`, "Manage email preferences"},
+			ExpectedContent: []string{"from &ldquo;New sponsors&rdquo;?", `method="post"`, "Email settings"},
 			TestAppFactory:  factory,
 			AfterTestFunc: func(t testing.TB, _ *tests.TestApp, _ *http.Response) {
 				if out, _ := bm.UnsubscribedTopics(ann); len(out) != 0 {
@@ -175,7 +175,7 @@ func TestTopicUnsubscribeAndManagePages(t *testing.T) {
 		{
 			Name: "preferences show every topic, ticked unless unsubscribed", Method: http.MethodGet,
 			URL: "/api/_c/mail.suppression/v1/manage?t=" + manage, ExpectedStatus: 200,
-			ExpectedContent: []string{"Email preferences for ann@example.test",
+			ExpectedContent: []string{"Email settings for ann@example.test",
 				`value="` + speakers.Id + `" checked`, `value="` + sponsors.Id + `">`, "Unsubscribe from everything"},
 			TestAppFactory: factory,
 		},

@@ -493,8 +493,7 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 	}
 	headers := map[string]string{campaignHeader: c.Id}
 	if !transactional {
-		f := footer{unsubscribe: unsub, manage: manage, postal: s.PostalAddress, topic: topicName,
-			app: bm.app.Settings().Meta.AppName}
+		f := footer{unsubscribe: unsub, manage: manage, postal: s.PostalAddress}
 		if strings.TrimSpace(htmlBody) != "" {
 			htmlBody += f.html()
 		}

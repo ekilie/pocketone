@@ -63,8 +63,8 @@ the reminder asked) don't. **Next run** on the campaign page opens it. To stop t
 ## Topics
 
 Every campaign has a topic, such as "New speakers" or "Announcements", so people can stop one kind of email and keep
-the rest. Its footer says which topic it is and has two links: **Unsubscribe from New speakers**, which stops that topic
-only, and **Manage email preferences**, a page where they tick the topics they want or unsubscribe from everything.
+the rest. Its footer has two links: **Unsubscribe**, which stops that topic only, and **Settings**, a page where they
+tick the topics they want or unsubscribe from everything.
 
 **Mail → Topics** lists your topics. Rename or describe one (the description shows on the preferences page), move it up
 or down to set the order people see, or delete one no campaign uses.
@@ -135,8 +135,8 @@ campaigns.
 
 ## Unsubscribes, bounces and complaints
 
-- **Unsubscribe:** every message ends with a footer holding your postal address, an unsubscribe link for its topic and
-  a link to the preferences page. It also carries the one-click unsubscribe headers that Gmail and Yahoo require from
+- **Unsubscribe:** every message ends with a footer holding an **Unsubscribe** link (for its topic), a **Settings**
+  link (every topic) and your postal address. It also carries the one-click unsubscribe headers that Gmail and Yahoo require from
   bulk senders. Opening the link shows a confirm button, so link scanners can't unsubscribe anyone.
 - **Suppressions:** **Mail → Suppressions** lists the addresses that never get campaign mail, whatever the audience
   says. Unsubscribes are added automatically. Click **Add address** to add one by hand, or **Export CSV** to download

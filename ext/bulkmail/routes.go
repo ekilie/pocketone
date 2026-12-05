@@ -197,9 +197,9 @@ func invalidLink() extkit.RawOut {
 	return htmlOut(http.StatusBadRequest, "Invalid link", "<p>This link isn't valid.</p>")
 }
 
-// manageLink is the "Manage email preferences" link under a page, for the address the token was signed for.
+// manageLink is the "Email settings" link under a page, for the address the token was signed for.
 func (s suppressions) manageLink(email string) string {
-	return `<p><a href="` + html.EscapeString(s.bm.ManageURL(email)) + `">Manage email preferences</a></p>`
+	return `<p><a href="` + html.EscapeString(s.bm.ManageURL(email)) + `">Email settings</a></p>`
 }
 
 func (s suppressions) appName() string {
@@ -338,7 +338,7 @@ func (s suppressions) managePage(email, token, notice string) (extkit.RawOut, er
 		b.WriteString(`<p>`)
 	}
 	b.WriteString(`<button type="submit" name="action" value="all" class="secondary">Unsubscribe from everything</button></p></form>`)
-	return htmlOut(http.StatusOK, "Email preferences for "+email, b.String()), nil
+	return htmlOut(http.StatusOK, "Email settings for "+email, b.String()), nil
 }
 
 // Manage saves the preferences form.

@@ -12,7 +12,7 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 - **Topics**: every campaign that isn't transactional has a topic (`topic`), picked from one dropdown that also holds
   **Transactional** and **+ New topic**. The unsubscribe link and one-click header remove the reader from that topic
-  only; the footer adds a **Manage email preferences** link to a page with every topic. **Mail → Topics** lists,
+  only. The footer is two links, **Unsubscribe** and **Settings** (a page with every topic), then the postal address. **Mail → Topics** lists,
   renames, describes, orders and deletes them. New collections `_bulkmail_topics` and `_bulkmail_unsubscribes`;
   messages carry `List-Id`; `{{topic}}` and `{{manage_url}}` placeholders. mail.suppression/v1 gains the preferences
   page and a `topic` on check, suppress and unsuppress; bulkmail/v1 count takes `topic`.

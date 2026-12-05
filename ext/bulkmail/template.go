@@ -202,24 +202,17 @@ func ConvertLegacyTemplate(src string) string {
 }
 
 // footer is appended to every campaign message that isn't transactional (CAN-SPAM and the Gmail/Yahoo bulk sender
-// rules). With a topic it names it and links both ways out: that topic only, or the full list.
+// rules): two links, Unsubscribe (from the campaign's topic, or everything when it has none) and Settings (every
+// topic), then the postal address when one is set.
 type footer struct {
-	unsubscribe, manage, postal, topic, app string
+	unsubscribe, manage, postal string
 }
 
 func (f footer) html() string {
 	var b strings.Builder
 	b.WriteString(`<hr style="border:0;border-top:1px solid #ddd;margin:24px 0 12px"><p style="font-size:12px;color:#777">`)
-	if f.topic != "" {
-		b.WriteString(`You get &ldquo;` + html.EscapeString(f.topic) + `&rdquo; emails`)
-		if f.app != "" {
-			b.WriteString(` from ` + html.EscapeString(f.app))
-		}
-		b.WriteString(`.<br><a href="` + html.EscapeString(f.unsubscribe) + `">Unsubscribe from ` + html.EscapeString(f.topic) + `</a>`)
-		b.WriteString(` &middot; <a href="` + html.EscapeString(f.manage) + `">Manage email preferences</a>`)
-	} else {
-		b.WriteString(`Don't want these emails? <a href="` + html.EscapeString(f.unsubscribe) + `">Unsubscribe</a>.`)
-	}
+	b.WriteString(`<a href="` + html.EscapeString(f.unsubscribe) + `">Unsubscribe</a> &middot; <a href="` +
+		html.EscapeString(f.manage) + `">Settings</a>`)
 	if postal := strings.TrimSpace(f.postal); postal != "" {
 		b.WriteString("<br>" + strings.ReplaceAll(html.EscapeString(postal), "\n", "<br>"))
 	}
@@ -228,16 +221,7 @@ func (f footer) html() string {
 }
 
 func (f footer) text() string {
-	s := "\n\n--\n"
-	if f.topic != "" {
-		s += `You get "` + f.topic + `" emails`
-		if f.app != "" {
-			s += " from " + f.app
-		}
-		s += ".\nUnsubscribe from " + f.topic + ": " + f.unsubscribe + "\nManage email preferences: " + f.manage
-	} else {
-		s += "Unsubscribe: " + f.unsubscribe
-	}
+	s := "\n\n--\nUnsubscribe: " + f.unsubscribe + "\nSettings: " + f.manage
 	if postal := strings.TrimSpace(f.postal); postal != "" {
 		s += "\n" + postal
 	}

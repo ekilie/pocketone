@@ -109,8 +109,8 @@ In the subject and body:
   substituted into it. Over the API, vars are `{"promo": "X", "count": {"sql": "SELECT ..."}}`.
 - `{{if record.field}}…{{else}}…{{end}}` blocks, and `{{if !record.field}}` for the opposite.
 
-Values are HTML-escaped in the body. An unsubscribe footer with your postal address is added, except to a
-[transactional](#transactional) campaign.
+Values are HTML-escaped in the body. A footer with **Unsubscribe** and **Settings** links and your postal address is
+added, except to a [transactional](#transactional) campaign.
 
 ### Send
 
@@ -148,9 +148,9 @@ over the API) sends again every that many days:
 Every campaign that isn't transactional has a topic (`topic`), such as "New speakers" or "Announcements". Readers
 unsubscribe per topic:
 
-- The footer names the topic and has two links: **Unsubscribe from <topic>** (also the `List-Unsubscribe` header),
-  which removes the reader from that topic only, and **Manage email preferences**, a page listing every topic with a
-  checkbox each, **Save**, and **Unsubscribe from everything**. Messages also carry `List-Id: "<topic>" <slug.host>`.
+- The footer has two links: **Unsubscribe** (also the `List-Unsubscribe` header), which removes the reader from that
+  topic only, and **Settings**, a page listing every topic with a checkbox each, **Save**, and **Unsubscribe from
+  everything**. Your postal address follows, when set. Messages also carry `List-Id: "<topic>" <slug.host>`.
 - Before queueing and before each send, an address unsubscribed from the campaign's topic is skipped (ledger reason
   `unsubscribed from this topic`). **Count recipients** counts it as suppressed.
 - Everyone gets every topic until they unsubscribe from it.
