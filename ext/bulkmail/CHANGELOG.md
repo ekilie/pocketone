@@ -32,6 +32,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Changed
 
+- **Bulk mail settings moved to Mail → Settings**, a page in the Mail sidebar, from under the form on Settings → Mail
+  settings. The mail server and sender stay on Settings → Mail settings.
 - **No bulk mail without a postal address**: a campaign that isn't transactional won't start, test-send, trigger or
   resume until **Postal address** is set, and one sending when it's cleared pauses.
 - Bulk Mail no longer receives mail providers' reports: it acts on mail.feedback/v1 events from whichever extension
@@ -55,9 +57,9 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Added
 
-- **Links URL** setting (Settings → Mail → Bulk mail, `linksUrl`): the base of unsubscribe links and the feedback URLs,
+- **Links URL** setting (Mail → Settings, `linksUrl`): the base of unsubscribe links and the feedback URLs,
   for an app whose Application URL doesn't reach its API.
-- **Unverify accounts on a bounce or complaint** (Settings → Mail → Bulk mail, `unverifyOnFeedback`, off by
+- **Unverify accounts on a bounce or complaint** (Mail → Settings, `unverifyOnFeedback`, off by
   default): a permanent bounce or a complaint also marks the accounts with that address unverified.
 
 ### Changed

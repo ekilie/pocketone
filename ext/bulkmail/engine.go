@@ -277,7 +277,7 @@ func (bm *BulkMail) validateCampaign(c *core.Record) error {
 
 // errNoPostal: bulk mail that isn't transactional must show a postal address (CAN-SPAM and the Gmail/Yahoo bulk
 // sender rules), so nothing sends without one.
-var errNoPostal = errors.New("set a postal address in Settings → Mail settings → Bulk mail first: every campaign that isn't transactional shows it")
+var errNoPostal = errors.New("set a postal address in Mail → Settings first: every campaign that isn't transactional shows it")
 
 // checkPostal refuses a campaign that isn't transactional while the postal address is empty.
 func (bm *BulkMail) checkPostal(c *core.Record) error {

@@ -18,8 +18,8 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
 
 1. Sign in to the dashboard as a superuser and open **Settings → Mail settings**. Set up your mail server and sender
    there, as you would for any PocketBase app. Campaigns send through them.
-2. Below that form, in the **Bulk mail** section, fill in **Postal address**. It's shown in every campaign footer, and
-   anti-spam laws require one: no campaign sends without it. Click **Save bulk mail settings**.
+2. Open **Mail** in the dashboard menu, then **Settings** in its sidebar, and fill in **Postal address**. It's shown
+   in every campaign footer, and anti-spam laws require one: no campaign sends without it. Click **Save changes**.
 3. Open **Settings → Application** and check that **Application URL** is the address people reach your app on.
    Unsubscribe links are built from it.
 
@@ -165,7 +165,7 @@ pocketone serve --dev
 ## Change it
 
 Every campaign ends with a footer of two links, **Unsubscribe** and **Settings**, then your postal address. To word it
-your way, fill in **Footer** in the **Bulk mail** section of **Settings → Mail settings**: HTML with
+your way, fill in **Footer** on **Mail → Settings**: HTML with
 `{{unsubscribe_url}}` and `{{postal_address}}` (both required) and `{{settings_url}}`. To set it for the app in code instead,
 put it in `pocketone.yaml`; the setting wins over it:
 

@@ -57,10 +57,10 @@ The limits are fixed in the binary; `pocketone` uses the defaults:
 In a custom build, set them with `bulkmail.Config{Rate, Daily}`. `Daily: bulkmail.NoBulkMail` forbids sending; the
 screens then say so.
 
-### Settings → Mail settings
+### Mail → Settings
 
-Campaigns send through the app's own mail settings and from its sender, both set on **Settings → Mail settings**. Below
-that form there's a **Bulk mail** section:
+Campaigns send through the app's own mail server and sender, both set on **Settings → Mail settings**. Bulk Mail's
+own settings are on **Mail → Settings**, the last link in the Mail sidebar:
 
 - **Postal address**: shown in every campaign footer. Anti-spam laws require one, so until it's set no campaign
   sends except [transactional](#transactional) ones: Start, test sends and triggers say so, and a campaign sending when
@@ -77,11 +77,11 @@ Bounces and complaints reach Bulk Mail as [mail.feedback/v1](../contracts/mail/f
 whichever extension receives your mail provider's reports: [Amazon SES](../ses/README.md) for SES, configured in its
 own section. Bulk Mail knows no provider.
 
-The section also shows this app's limits and how many messages it sent today. Click **Save bulk mail settings**.
+The page also shows this app's limits and how many messages it sent today. Click **Save changes**.
 
 Unsubscribe links are built from **Settings → Application → Application URL**, so set it to
 the address people reach your app on. When that address is a site that doesn't reach this app's API (a separate
-frontend, say), set **Links URL** in the Bulk mail section to the address that does.
+frontend, say), set **Links URL** on Mail → Settings to the address that does.
 
 The settings are stored in the app's [key-value store](../kv/README.md) under the private name `_bulkmail/settings`
 (only Go code reaches it), so they go along with its backups. Secrets are

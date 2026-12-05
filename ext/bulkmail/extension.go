@@ -33,11 +33,11 @@ func (p *Extension) Name() string { return Name }
 
 // YAMLConfig is the `bulkmail` section of pocketone.yaml.
 type YAMLConfig struct {
-	Footer string `yaml:"footer" json:"footer" doc:"The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Settings → Mail → Bulk mail is used instead."`
+	Footer string `yaml:"footer" json:"footer" doc:"The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Mail → Settings is used instead."`
 }
 
 // Section is the `bulkmail` section of pocketone.yaml.
-var Section = extkit.NewSection(Name, YAMLConfig{}, "Bulk mail: the campaign footer. Settings → Mail → Bulk mail overrides it.")
+var Section = extkit.NewSection(Name, YAMLConfig{}, "Bulk mail: the campaign footer. Mail → Settings overrides it.")
 
 // settings is the shape of the extension's settings layers.
 type settings struct {

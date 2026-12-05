@@ -46,6 +46,7 @@
             ["#/bulkmail", "ri-mail-send-line", "Campaigns"],
             ["#/bulkmail/topics", "ri-price-tag-3-line", "Topics"],
             ["#/bulkmail/suppressions", "ri-mail-forbid-line", "Suppressions"],
+            ["#/bulkmail/settings", "ri-settings-3-line", "Settings"],
         ];
         return app.components.pageSidebar(
             { className: "bulkmail-sidebar" },
@@ -919,17 +920,11 @@
     });
 
     // ---------------------------------------------------------------------------------------------------------
-    // settings: a "Bulk mail" section under the form on Settings > Mail (the sender itself is the app's, above it)
+    // settings: Bulk mail's own page in its sidebar (the sender and SMTP stay the app's, on Settings → Mail settings)
 
     app.routes.superuserOnly("#/bulkmail/settings", () => {
-        setTimeout(() => window.location.replace("#/settings/mail"));
-        return t.div();
-    });
-
-    document.addEventListener("mount:mailSettingsForm", (e) => {
-        const form = e.detail;
-        form.parentElement?.querySelector(":scope > .bulkmail-settings")?.remove();
-        form.after(bulkmailSettings());
+        app.store.title = "Bulk mail settings";
+        return layout({ crumbs: ["Mail", "Settings"] }, bulkmailSettings());
     });
 
     function bulkmailSettings() {
@@ -968,17 +963,17 @@
 
         load();
 
-        return t.div({ className: "bulkmail-settings m-t-base" }, () => {
+        return t.div({ className: "bulkmail-settings" }, () => {
             if (data.loading || !data.s) {
                 return t.div({ className: "block txt-center" }, t.span({ className: "loader" }));
             }
             const s = data.s;
             return t.form({ className: "grid", inert: () => data.saving, onsubmit: save },
-                t.div({ className: "col-lg-12" }, t.hr()),
                 t.div({ className: "col-lg-12" },
-                    t.h6({ className: "m-b-xs" }, "Bulk mail"),
                     s.allowed
-                        ? t.p({ className: "txt-hint" }, `Campaigns send from the sender above. This app may send ${s.rate} messages per second and ${s.daily} per day (${s.sentToday} sent today, UTC).`)
+                        ? t.p({ className: "txt-hint" }, "Campaigns send through the app's mail server and sender, set on ",
+                            t.a({ href: "#/settings/mail" }, "Settings → Mail settings"),
+                            `. This app may send ${s.rate} messages per second and ${s.daily} per day (${s.sentToday} sent today, UTC).`)
                         : t.p({ className: "txt-danger" }, "Bulk mail isn't available for this app."),
                 ),
                 t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Postal address"),
@@ -997,11 +992,11 @@
                 t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
                     t.input({ type: "checkbox", checked: () => !!s.unverifyOnFeedback, onchange: (e) => (s.unverifyOnFeedback = e.target.checked) }),
                     t.span({}, "Unverify accounts on a bounce or complaint")),
-                    t.div({ className: "field-help" }, "Bounces and complaints come from your mail provider's extension (Amazon SES: its own section in these settings) and suppress the address. This also marks the accounts with that address unverified, so mail that checks verified stops until the owner confirms it again.")),
+                    t.div({ className: "field-help" }, "Bounces and complaints come from your mail provider's extension (Amazon SES: its section on Settings → Mail settings) and suppress the address. This also marks the accounts with that address unverified, so mail that checks verified stops until the owner confirms it again.")),
                 t.div({ className: "col-lg-12 flex" },
                     t.div({ className: "m-r-auto" }),
                     t.button({ type: "submit", className: "btn expanded", disabled: () => data.initSerialized == snapshot() },
-                        t.span({ className: "txt" }, "Save bulk mail settings"))),
+                        t.span({ className: "txt" }, "Save changes"))),
             );
         });
     }
