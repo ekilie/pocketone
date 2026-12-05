@@ -70,17 +70,18 @@ already found leave search results.
 
 ## AI training crawlers
 
-They're let in by default, like any other crawler. To close your app to crawlers that collect pages to train AI
+They can fetch your pages by default, like any other crawler, and the `Content-Signal` line asks them not to train
+on them (`ai-train=no`). Not every crawler reads that line. To close your app to crawlers that collect pages to train AI
 models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), turn on
-**Block AI training crawlers**. robots.txt then also says `ai-train=no`. Assistants that fetch a page because
-someone asked about it are still let in.
+**Block AI training crawlers**. Assistants that fetch a page because someone asked about it are still let in.
 
 ## Content signals
 
-In **Settings → Extensions → robots.txt**, tick or untick **search**, **ai-input** and **ai-train**, and list the
-crawlers the line is for under **Content signals: user agents** (`*` is every crawler).
+In **Settings → Extensions → robots.txt**, tick or untick **search**, **ai-input** and **ai-train** (ticked is
+`yes`), and list the crawlers the line is for under **Content signals: user agents**, one per line (`*` is every
+crawler).
 
-To set them for the app in `pocketone.yaml` instead:
+You can also set them in `pocketone.yaml`; any key you leave out keeps its default:
 
 ```yaml
 robots-txt:
@@ -88,8 +89,11 @@ robots-txt:
     ai_train: true
 ```
 
-What you save in Settings wins over the file. While the app is kept out of search, `search` is always `no`; while AI
-training crawlers are blocked, `ai-train` is always `no`.
+Settings wins over `pocketone.yaml`. The form shows the values in effect and saves only the ones you change, so a
+later edit to the file still reaches every field you left alone.
+
+Two switches win over both: while the app is kept out of search, `search` is always `no`, and while AI training
+crawlers are blocked, `ai-train` is always `no`.
 
 ## Add rules from your code
 

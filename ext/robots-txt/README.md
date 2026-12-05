@@ -24,12 +24,14 @@ Sitemap: https://notes.example.com/sitemap.xml
 ```
 
 `/mcp` comes from [MCP](../mcp/README.md), the `Sitemap` line from [sitemap.xml](../sitemap-xml/README.md) when the
-app has pages to list. Everything else is open, AI training crawlers included, until you say otherwise.
+app has pages to list. Everything else is open to every crawler, AI training crawlers included, until you say
+otherwise.
 
 The `Content-Signal` line ([contentsignals.org](https://contentsignals.org/)) says what crawlers may do with what they
 fetch: `search` (a search index), `ai-input` (an AI answer built from the page) and `ai-train` (training a model).
-Out of the box every crawler may index pages and use them in AI answers, not train on them. `search` is always `no`
-while the app is kept out of search, and `ai-train` while AI training crawlers are blocked.
+Out of the box every crawler may index pages and use them in AI answers, and is asked not to train on them: a request,
+like the rest of the file, and it doesn't block anyone. `search` is always `no` while the app is kept out of search,
+and `ai-train` while AI training crawlers are blocked. Set them in Settings or `pocketone.yaml` ([Configure](#configure)).
 
 - **Your own file always wins.** Put `robots.txt` in `pb_public` or `pb_pages` (or serve the path from a route) and
   that answers instead, whole.
@@ -65,13 +67,18 @@ The module is `pocketone.dev/ext/robots-txt`.
 | **Block AI training crawlers** | Adds a group closing the app to crawlers that collect pages to train AI models: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent. Assistants fetching a page because someone asked are still let in. |
 | **Private paths** | One prefix per line (`/account`): `Disallow`, left out of the sitemap and llms.txt, `noindex`. |
 | **Extra disallow** | One prefix per line crawlers shouldn't fetch. Unlike private paths, a page there may still show up in search if it's linked from elsewhere. |
-| **Content signals: user agents** | The crawlers the `Content-Signal` line is for, one per line. Default `*`. Other agents get a group of their own, with every crawler's rules copied in. |
-| **search**, **ai-input**, **ai-train** | Each signal's `yes` or `no`. |
+| **Content signals: user agents** | The crawlers the `Content-Signal` line is for, one per line. Default `*`. Other agents get a group of their own, with every crawler's rules copied in. Overrides `pocketone.yaml`. |
+| **search**, **ai-input**, **ai-train** | Ticked is `yes`, unticked `no`. Defaults: `search` and `ai-input` ticked, `ai-train` not. Each overrides `pocketone.yaml`. |
 
 They're kept in the [key-value store](../kv/README.md) as `_robots-txt/settings`, so they ride along in backups.
+When the app serves its own `robots.txt`, the form says so: the fields then only change the `noindex` header and
+what the sitemap and llms.txt leave out.
 
-The Content-Signal fields have defaults in `pocketone.yaml` too. What an admin saves wins; the form stores only values
-that differ from the file, so a later change to the file still reaches the app:
+### Content signals in pocketone.yaml
+
+The Content-Signal fields can also be set in `pocketone.yaml`. Settings wins over the file, and the file over the
+built-in defaults. The form shows what applies now and saves only the fields you change from the file's values, so
+a later edit to the file still reaches every field you left alone:
 
 ```yaml
 robots-txt:
@@ -82,10 +89,11 @@ robots-txt:
     ai_train: false
 ```
 
-Each key is optional; unset ones keep the defaults above. On a multisite host the same keys go in pocker's
-`isolate_config` or an instance's `extensions.robots-txt`, which win over the host's file.
-When the app serves its own `robots.txt`, the form says so: the fields then only change the `noindex` header and
-what the sitemap and llms.txt leave out.
+Each key is optional; an unset one keeps its default (the values shown). On a multisite host the same keys go in
+pocker's `isolate_config` or an instance's `extensions.robots-txt`, which win over the host's file; an instance's
+Settings still win over all of them.
+
+### Turn it off
 
 To turn the extension off on a single app, in `pocketone.yaml`:
 
@@ -119,8 +127,9 @@ Pages adds its own: every prefix in `pb_pages/+config.js`'s `private: [...]` is 
 
 ### What the file looks like
 
-Rules are grouped by user agent, `*` first, then the others in the order first added, then the AI training group,
-then every `Sitemap` line. A group with nothing closed says `Disallow:` (empty), which RFC 9309 reads as "everything
+Rules are grouped by user agent, `*` first, then the others in the order first added, then the content signal
+user agents other than `*`, then the AI training group, then every `Sitemap` line. The `Content-Signal` line comes
+right after its group's `User-agent` lines. A group with nothing closed says `Disallow:` (empty), which RFC 9309 reads as "everything
 is open". Duplicate lines are dropped.
 
 It's served as `text/plain` with a five-minute `Cache-Control`, for `GET` and `HEAD` only.

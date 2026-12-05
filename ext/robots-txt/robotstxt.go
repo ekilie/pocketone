@@ -445,13 +445,13 @@ func (s settingsSection) Info() settingsv1.Info {
 			{Key: "disallow", Label: "Extra disallow", Type: settingsv1.FieldTextarea,
 				Help: "One path prefix per line that crawlers shouldn't fetch (they may still list it if it's linked from elsewhere).", Placeholder: "/search"},
 			{Key: "signalUserAgents", Label: "Content signals: user agents", Type: settingsv1.FieldTextarea,
-				Help: "The crawlers the Content-Signal line is for, one User-agent per line. * is every crawler.", Placeholder: "*"},
+				Help: "The crawlers the Content-Signal line is for, one User-agent per line. * is every crawler. Overrides pocketone.yaml.", Placeholder: "*"},
 			{Key: "search", Label: "search: crawlers may build a search index", Type: settingsv1.FieldBool,
-				Help: "Listing pages in search results with links and short excerpts. Always no while the app is kept out of search."},
+				Help: "Listing pages in search results with links and short excerpts. Overrides pocketone.yaml. Always no while the app is kept out of search."},
 			{Key: "aiInput", Label: "ai-input: AI may answer from your pages", Type: settingsv1.FieldBool,
-				Help: "An AI assistant or AI search using a page to answer someone's question."},
+				Help: "An AI assistant or AI search using a page to answer someone's question. Overrides pocketone.yaml."},
 			{Key: "aiTrain", Label: "ai-train: AI models may train on your pages", Type: settingsv1.FieldBool,
-				Help: "Training or fine-tuning AI models. Always no while AI training crawlers are blocked."},
+				Help: "Training or fine-tuning AI models. Overrides pocketone.yaml. Always no while AI training crawlers are blocked."},
 		}}
 }
 
