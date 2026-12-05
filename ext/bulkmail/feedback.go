@@ -1,238 +1,53 @@
 package bulkmail
 
 import (
-	"crypto"
-	"crypto/rsa"
-	"crypto/sha1"
-	"crypto/sha256"
-	"crypto/x509"
-	"encoding/base64"
-	"encoding/json"
-	"encoding/pem"
-	"errors"
-	"fmt"
-	"io"
-	"net/url"
+	"time"
+
+	"ganigeorgiev.com/pocketbase/dbx"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
-	"regexp"
-	"slices"
-	"strings"
 )
 
-// SNSMessage is an Amazon SNS HTTP(S) delivery.
-type SNSMessage struct {
-	Type             string `json:"Type"`
-	MessageId        string `json:"MessageId"`
-	Token            string `json:"Token"`
-	TopicArn         string `json:"TopicArn"`
-	Subject          string `json:"Subject"`
-	Message          string `json:"Message"`
-	Timestamp        string `json:"Timestamp"`
-	SignatureVersion string `json:"SignatureVersion"`
-	Signature        string `json:"Signature"`
-	SigningCertURL   string `json:"SigningCertURL"`
-	SubscribeURL     string `json:"SubscribeURL"`
-}
+// campaignHeader is put on every campaign message, so a provider's report can name the campaign it was about.
+const campaignHeader = "X-Bulkmail-Campaign"
 
-var snsHostRe = regexp.MustCompile(`^sns\.[a-z0-9-]+\.amazonaws\.com(\.cn)?$`)
-
-func validSNSURL(raw string, wantPEM bool) bool {
-	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || !snsHostRe.MatchString(u.Hostname()) || u.Port() != "" {
-		return false
-	}
-	return !wantPEM || strings.HasSuffix(u.Path, ".pem")
-}
-
-// stringToSign builds the canonical string SNS signs.
-func (m *SNSMessage) stringToSign() string {
-	var b strings.Builder
-	add := func(k, v string) { b.WriteString(k + "\n" + v + "\n") }
-	add("Message", m.Message)
-	add("MessageId", m.MessageId)
-	if m.Type == "Notification" {
-		if m.Subject != "" {
-			add("Subject", m.Subject)
+// handleFeedback acts on one mail.feedback/v1 event: a permanent bounce or a complaint suppresses the address, credited
+// to the campaign it was about; an unsubscribe suppresses it as unsubscribed. Soft bounces are only logged.
+func (bm *BulkMail) handleFeedback(e *feedbackv1.Event) error {
+	switch e.Kind {
+	case feedbackv1.Bounce:
+		if !e.Permanent {
+			bm.app.Logger().Info("bulkmail: soft bounce, not suppressed", "email", e.Email, "source", e.Source,
+				"campaign", bm.campaignFor(e))
+			return nil
 		}
-		add("Timestamp", m.Timestamp)
-		add("TopicArn", m.TopicArn)
-		add("Type", m.Type)
-		return b.String()
+		return bm.Feedback(e.Email, ReasonBounced, e.Source, bm.campaignFor(e))
+	case feedbackv1.Complaint:
+		return bm.Feedback(e.Email, ReasonComplained, e.Source, bm.campaignFor(e))
+	case feedbackv1.Unsubscribe:
+		return bm.Unsubscribe(e.Email, bm.campaignFor(e), e.Source)
 	}
-	add("SubscribeURL", m.SubscribeURL)
-	add("Timestamp", m.Timestamp)
-	add("Token", m.Token)
-	add("TopicArn", m.TopicArn)
-	add("Type", m.Type)
-	return b.String()
+	return nil
 }
 
-// VerifySNS checks an SNS message's signature against its signing certificate, which must come from an
-// sns.<region>.amazonaws.com host over HTTPS.
-func (bm *BulkMail) VerifySNS(m *SNSMessage) error {
-	if !validSNSURL(m.SigningCertURL, true) {
-		return errors.New("untrusted SigningCertURL")
+// campaignFor is the campaign a report is about, or "": the X-Bulkmail-Campaign header when the provider returned the
+// headers, else the send whose Message-ID it names, else the campaign that last mailed the address in the past week.
+func (bm *BulkMail) campaignFor(e *feedbackv1.Event) string {
+	if id := e.Header(campaignHeader); id != "" {
+		return id
 	}
-	cert, err := bm.snsCert(m.SigningCertURL)
-	if err != nil {
-		return err
-	}
-	pub, ok := cert.PublicKey.(*rsa.PublicKey)
-	if !ok {
-		return errors.New("unexpected SNS key type")
-	}
-	sig, err := base64.StdEncoding.DecodeString(m.Signature)
-	if err != nil {
-		return errors.New("bad signature encoding")
-	}
-	msg := []byte(m.stringToSign())
-	switch m.SignatureVersion {
-	case "1":
-		h := sha1.Sum(msg)
-		return rsa.VerifyPKCS1v15(pub, crypto.SHA1, h[:], sig)
-	case "2":
-		h := sha256.Sum256(msg)
-		return rsa.VerifyPKCS1v15(pub, crypto.SHA256, h[:], sig)
-	}
-	return fmt.Errorf("unsupported SignatureVersion %q", m.SignatureVersion)
-}
-
-func (bm *BulkMail) snsCert(certURL string) (*x509.Certificate, error) {
-	if c, ok := bm.certs.Load(certURL); ok {
-		return c.(*x509.Certificate), nil
-	}
-	raw, err := bm.fetchPEM(certURL)
-	if err != nil {
-		return nil, err
-	}
-	block, _ := pem.Decode(raw)
-	if block == nil {
-		return nil, errors.New("bad SNS certificate")
-	}
-	cert, err := x509.ParseCertificate(block.Bytes)
-	if err != nil {
-		return nil, err
-	}
-	bm.certs.Store(certURL, cert)
-	return cert, nil
-}
-
-func (bm *BulkMail) httpGetPEM(u string) ([]byte, error) {
-	resp, err := bm.cfg.HTTPClient.Get(u)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("fetch %s: %s", u, resp.Status)
-	}
-	return io.ReadAll(io.LimitReader(resp.Body, 64<<10))
-}
-
-// HandleSNS verifies and processes one SNS delivery: subscription confirmations are confirmed, SES bounce and
-// complaint notifications become mail.feedback/v1 events (which bulk mail turns into suppressions).
-func (bm *BulkMail) HandleSNS(m *SNSMessage) error {
-	_, err := bm.handleSNS(m)
-	return err
-}
-
-func (bm *BulkMail) handleSNS(m *SNSMessage) (int, error) {
-	if err := bm.VerifySNS(m); err != nil {
-		return 0, fmt.Errorf("SNS signature: %w", err)
-	}
-	s, err := bm.Settings()
-	if err != nil {
-		return 0, err
-	}
-	if len(s.SNSTopicARNs) > 0 && !slices.Contains(s.SNSTopicARNs, m.TopicArn) {
-		return 0, errors.New("SNS topic not allowed in Bulk mail settings")
-	}
-
-	switch m.Type {
-	case "SubscriptionConfirmation":
-		if !validSNSURL(m.SubscribeURL, false) {
-			return 0, errors.New("untrusted SubscribeURL")
-		}
-		resp, err := bm.cfg.HTTPClient.Get(m.SubscribeURL)
-		if err != nil {
-			return 0, err
-		}
-		resp.Body.Close()
-		return 0, nil
-	case "UnsubscribeConfirmation":
-		return 0, nil
-	case "Notification":
-		return bm.processSES([]byte(m.Message), "ses")
-	}
-	return 0, fmt.Errorf("unknown SNS type %q", m.Type)
-}
-
-type sesNotification struct {
-	NotificationType string `json:"notificationType"`
-	EventType        string `json:"eventType"`
-	Bounce           *struct {
-		BounceType        string `json:"bounceType"`
-		BounceSubType     string `json:"bounceSubType"`
-		BouncedRecipients []struct {
-			EmailAddress string `json:"emailAddress"`
-		} `json:"bouncedRecipients"`
-	} `json:"bounce"`
-	Complaint *struct {
-		ComplainedRecipients []struct {
-			EmailAddress string `json:"emailAddress"`
-		} `json:"complainedRecipients"`
-	} `json:"complaint"`
-	Mail struct {
-		Headers []struct {
-			Name  string `json:"name"`
-			Value string `json:"value"`
-		} `json:"headers"`
-	} `json:"mail"`
-}
-
-func (bm *BulkMail) processSES(raw []byte, source string) (int, error) {
-	var n sesNotification
-	if err := json.Unmarshal(raw, &n); err != nil {
-		return 0, fmt.Errorf("SES notification: %w", err)
-	}
-	campaignId := ""
-	for _, h := range n.Mail.Headers {
-		if strings.EqualFold(h.Name, "X-Bulkmail-Campaign") {
-			campaignId = h.Value
+	var id string
+	if e.MessageID != "" {
+		_ = bm.app.DB().Select("campaign").From(SendsCollection).
+			Where(dbx.HashExp{"message_id": e.MessageID}).Limit(1).Row(&id)
+		if id != "" {
+			return id
 		}
 	}
-	kind := n.NotificationType
-	if kind == "" {
-		kind = n.EventType
-	}
-	var errs []error
-	raised := 0
-	raise := func(kind, email string) {
-		raised++
-		errs = append(errs, feedbackv1.Raise(bm.app, &feedbackv1.Event{Kind: kind, Email: email, Campaign: campaignId, Source: source}))
-	}
-	switch kind {
-	case "Bounce":
-		if n.Bounce == nil || n.Bounce.BounceType != "Permanent" {
-			// transient and undetermined bounces don't suppress; log them so they can be reviewed
-			if n.Bounce != nil {
-				for _, r := range n.Bounce.BouncedRecipients {
-					bm.app.Logger().Info("bulkmail: bounce not suppressed", "type", n.Bounce.BounceType,
-						"subType", n.Bounce.BounceSubType, "email", r.EmailAddress, "campaign", campaignId)
-				}
-			}
-			return 0, nil
-		}
-		for _, r := range n.Bounce.BouncedRecipients {
-			raise(feedbackv1.Bounce, r.EmailAddress)
-		}
-	case "Complaint":
-		if n.Complaint == nil {
-			return 0, nil
-		}
-		for _, r := range n.Complaint.ComplainedRecipients {
-			raise(feedbackv1.Complaint, r.EmailAddress)
-		}
-	}
-	return raised, errors.Join(errs...)
+	since := time.Now().UTC().Add(-7 * 24 * time.Hour).Format(types.DefaultDateLayout)
+	_ = bm.app.DB().Select("campaign").From(SendsCollection).
+		Where(dbx.HashExp{"email": NormalizeEmail(e.Email), "status": SendSent}).
+		AndWhere(dbx.NewExp("sent_at >= {:since}", dbx.Params{"since": since})).
+		OrderBy("sent_at DESC").Limit(1).Row(&id)
+	return id
 }

@@ -103,9 +103,9 @@ campaigns.
 - **Suppressions:** **Mail → Suppressions** lists the addresses that never get campaign mail, whatever the audience
   says. Unsubscribes are added automatically. Click **Add address** to add one by hand, or **Export CSV** to download
   the list.
-- **Bounces and complaints:** to add those to the list too, open **Bounces and complaints** in the **Bulk mail**
-  section. For Amazon SES, subscribe your SNS topic to the **Amazon SES (SNS) endpoint** shown there. For other
-  providers, set a **Webhook secret** and point the provider at the **Generic webhook** URL.
+- **Bounces and complaints:** to add those to the list too, add your mail provider's extension. For Amazon SES that's
+  [Amazon SES](/docs/extensions/ses): subscribe your SNS topic to the endpoint shown in its section of **Settings →
+  Mail**. Permanent bounces and complaints are suppressed and credited to the campaign that sent the message.
 
 ## Limits
 
@@ -134,4 +134,5 @@ Sending uses your **Settings → Mail** server and sender, and you lower the pac
 - [Bulk Mail](/docs/extensions/bulkmail) runs the campaigns, the pages in the dashboard and `$bulkmail`.
 - [bulkmail/v1](/docs/contracts/bulkmail/v1) is the contract behind the command, the REST API and the MCP tools.
 - [mail.suppression/v1](/docs/contracts/mail.suppression/v1) keeps the suppression list and the unsubscribe link.
-- [mail.feedback/v1](/docs/contracts/mail.feedback/v1) takes bounce and complaint reports from your mail provider.
+- [mail.feedback/v1](/docs/contracts/mail.feedback/v1) carries bounce and complaint reports from your mail provider's
+  extension.

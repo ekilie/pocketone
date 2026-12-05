@@ -1,0 +1,108 @@
+// Package ses receives Amazon SES's bounce and complaint notifications (through an SNS HTTPS subscription) and raises
+// them as mail.feedback/v1 events, so whatever acts on feedback (Bulk Mail's suppression list, a CRM, pb_hooks)
+// never needs to know about SES.
+//
+//	extkit.Setup(app, []extkit.Extension{settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
+//
+// Its endpoint is mail.feedback.ses/v1 (POST /api/_c/mail.feedback.ses/v1/sns); its settings (the SNS topics it
+// accepts, the API URL) are a section on Settings → Mail.
+package ses
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
+	sesv1 "pocketone.dev/ext/contracts/mail/feedback/ses/v1"
+	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
+	"pocketone.dev/ext/extkit"
+)
+
+// Name is the extension's name and the Source of the events it raises.
+const Name = "ses"
+
+// Config is set by whoever builds the binary.
+type Config struct {
+	// HTTPClient fetches SNS signing certificates and confirms SNS subscriptions (default: 10 s timeout).
+	HTTPClient *http.Client
+}
+
+// Extension is Amazon SES feedback as a PocketOne extension.
+type Extension struct{ cfg Config }
+
+var _ extkit.Extension = (*Extension)(nil)
+
+// New returns the extension.
+func New(cfg Config) *Extension { return &Extension{cfg: cfg} }
+
+// Name implements extkit.Extension.
+func (*Extension) Name() string { return Name }
+
+// Contracts implements extkit.Declarer.
+func (*Extension) Contracts() extkit.Contracts {
+	return extkit.Contracts{
+		Implements: extkit.IDs("mail.feedback/v1", "mail.feedback.ses/v1"),
+		WorksWith:  extkit.IDs("settings/v1", "kv/v1"),
+	}
+}
+
+// Register implements extkit.Extension.
+func (e *Extension) Register(app core.App, _ extkit.Config) error {
+	s := newSES(app, e.cfg)
+	feedbackv1.Contract.Provide(app, source{})
+	sesv1.Contract.Provide(app, receiver{s})
+	settingsv1.Add(app, section{s})
+	return nil
+}
+
+// SES is the extension's state on one app.
+type SES struct {
+	app      core.App
+	http     *http.Client
+	certs    sync.Map // SNS signing cert URL -> *x509.Certificate
+	fetchPEM func(url string) ([]byte, error)
+}
+
+func newSES(app core.App, cfg Config) *SES {
+	s := &SES{app: app, http: cfg.HTTPClient}
+	if s.http == nil {
+		s.http = &http.Client{Timeout: 10 * time.Second}
+	}
+	s.fetchPEM = s.httpGetPEM
+	return s
+}
+
+// apiBase is the base of the endpoint URL SNS reaches: the API URL setting, else the Application URL.
+func (s *SES) apiBase(st Settings) string {
+	if st.APIURL != "" {
+		return st.APIURL
+	}
+	return strings.TrimRight(s.app.Settings().Meta.AppURL, "/")
+}
+
+// --- mail.feedback/v1 ------------------------------------------------------------------------------------------
+
+type source struct{}
+
+func (source) Name(context.Context) (string, error) { return Name, nil }
+
+// --- mail.feedback.ses/v1 --------------------------------------------------------------------------------------
+
+type receiver struct{ s *SES }
+
+func (r receiver) SNS(_ context.Context, _ extkit.Auth, in extkit.RawIn) (sesv1.Ack, error) {
+	m, err := decodeSNS(in)
+	if err != nil {
+		return sesv1.Ack{}, &extkit.Error{Code: "bad_request", Message: "invalid SNS message", Status: 400}
+	}
+	n, err := r.s.HandleSNS(m)
+	if err != nil {
+		r.s.app.Logger().Warn("ses: SNS delivery rejected", "error", err)
+		return sesv1.Ack{}, &extkit.Error{Code: "rejected", Message: "rejected", Status: 400}
+	}
+	return sesv1.Ack{Accepted: n}, nil
+}

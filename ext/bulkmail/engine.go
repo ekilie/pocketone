@@ -430,7 +430,7 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 	if strings.TrimSpace(text) == "" {
 		text = htmlToText(htmlBody)
 	}
-	headers := map[string]string{"X-Bulkmail-Campaign": c.Id}
+	headers := map[string]string{campaignHeader: c.Id}
 	if !transactional {
 		if strings.TrimSpace(htmlBody) != "" {
 			htmlBody += footerHTML(unsub, s.PostalAddress)

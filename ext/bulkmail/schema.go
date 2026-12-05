@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/dbutils"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 )
 
@@ -124,6 +125,8 @@ func sendsCollection() *core.Collection {
 	c.AddIndex("idx_bulkmail_sends_campaign_email", true, "campaign, email", "")
 	c.AddIndex("idx_bulkmail_sends_status", false, "status, campaign", "")
 	c.AddIndex("idx_bulkmail_sends_sent_at", false, "sent_at", "")
+	// feedback that names the original Message-ID finds its send
+	c.AddIndex("idx_bulkmail_sends_message_id", false, "message_id", "")
 	return c
 }
 
@@ -191,6 +194,13 @@ func checkCollection(have, want *core.Collection) (bool, error) {
 	}
 	if len(errs) > 0 {
 		return false, fmt.Errorf("bulkmail: %s doesn't match the bulk mail schema: %w", want.Name, errors.Join(errs...))
+	}
+	for _, idx := range want.Indexes {
+		name := dbutils.ParseIndex(idx).IndexName
+		if have.GetIndex(name) == "" {
+			have.Indexes = append(have.Indexes, idx) // an index a newer version added
+			added = true
+		}
 	}
 	return added, nil
 }

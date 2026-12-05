@@ -1,0 +1,97 @@
+package ses
+
+import (
+	"context"
+	"encoding/json"
+	"net/url"
+	"strings"
+
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	kvv1 "pocketone.dev/ext/contracts/kv/v1"
+	settingsv1 "pocketone.dev/ext/contracts/settings/v1"
+	"pocketone.dev/ext/extkit"
+)
+
+// settingsName is where the settings live in the app's key-value store.
+const settingsName = "_ses/settings"
+
+// endpointPath is mail.feedback.ses/v1's SNS operation.
+const endpointPath = "/api/_c/mail.feedback.ses/v1/sns"
+
+// Settings are the extension's settings, edited on Settings → Mail → Amazon SES.
+type Settings struct {
+	// TopicARNs, when set, limits the endpoint to these SNS topics (comma or space separated).
+	TopicARNs string `json:"topicArns"`
+	// APIURL, when set, is the base of the endpoint URL instead of the Application URL: for an app whose Application
+	// URL is a site that doesn't reach its API.
+	APIURL string `json:"apiUrl"`
+}
+
+func (st Settings) topics() []string {
+	return strings.Fields(strings.ReplaceAll(st.TopicARNs, ",", " "))
+}
+
+func load(app core.App) (Settings, error) {
+	var st Settings
+	if _, err := kvv1.Get(app, settingsName, &st); err != nil {
+		return Settings{}, err
+	}
+	return st, nil
+}
+
+type section struct{ s *SES }
+
+func (section) Info() settingsv1.Info {
+	return settingsv1.Info{
+		Extension:   Name,
+		Title:       "Amazon SES",
+		Description: "Bounces and complaints from Amazon SES. Subscribe the endpoint below to the SNS topic your SES identity sends them to, and turn on Include original headers for the identity's notifications.",
+		Group:       "mail",
+		Fields: []settingsv1.Field{
+			{Key: "endpoint", Label: "SNS endpoint", Type: settingsv1.FieldReadOnly,
+				Help: "An HTTPS subscription to this URL is confirmed automatically. Signatures are verified."},
+			{Key: "topicArns", Label: "Allowed SNS topic ARNs", Type: settingsv1.FieldText,
+				Placeholder: "arn:aws:sns:us-east-1:123456789012:ses-feedback",
+				Help:        "Comma separated. Empty accepts any topic whose deliveries SNS signed."},
+			{Key: "apiUrl", Label: "API URL", Type: settingsv1.FieldURL, Placeholder: "https://api.example.com",
+				Help: "Where SNS reaches this app, when the Application URL doesn't."},
+		},
+	}
+}
+
+func (x section) view(st Settings) (json.RawMessage, error) {
+	return json.Marshal(map[string]any{
+		"endpoint":  x.s.apiBase(st) + endpointPath,
+		"topicArns": st.TopicARNs,
+		"apiUrl":    st.APIURL,
+	})
+}
+
+func (x section) Get(context.Context) (json.RawMessage, error) {
+	st, err := load(x.s.app)
+	if err != nil {
+		return nil, err
+	}
+	return x.view(st)
+}
+
+func (x section) Save(_ context.Context, values json.RawMessage) (json.RawMessage, error) {
+	var st Settings
+	if err := json.Unmarshal(values, &st); err != nil {
+		return nil, &extkit.Error{Code: "bad_request", Message: "invalid settings", Status: 400}
+	}
+	st.TopicARNs = strings.Join(st.topics(), ", ")
+	st.APIURL = strings.TrimRight(strings.TrimSpace(st.APIURL), "/")
+	if u, err := url.Parse(st.APIURL); st.APIURL != "" && (err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "") {
+		return nil, &extkit.Error{Code: "bad_request", Message: "API URL must be an http(s) address, such as https://api.example.com", Status: 400}
+	}
+	for _, t := range st.topics() {
+		if !strings.HasPrefix(t, "arn:aws") || strings.Count(t, ":") != 5 {
+			return nil, &extkit.Error{Code: "bad_request", Message: t + " isn't an SNS topic ARN (arn:aws:sns:<region>:<account>:<topic>)", Status: 400}
+		}
+	}
+	if err := kvv1.Set(x.s.app, settingsName, st); err != nil {
+		return nil, err
+	}
+	return x.view(st)
+}

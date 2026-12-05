@@ -8,11 +8,9 @@ import (
 	"errors"
 	"net/url"
 	"strings"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 )
 
 // IsSuppressed reports whether email may not receive campaign mail.
@@ -69,9 +67,6 @@ func (bm *BulkMail) Unsubscribe(email, campaignId, source string) error {
 
 // Feedback records a provider's bounce or complaint and fires OnFeedback.
 func (bm *BulkMail) Feedback(email, reason, source, campaignId string) error {
-	if campaignId == "" {
-		campaignId = bm.lastCampaignFor(email)
-	}
 	if err := bm.suppressWithHook(bm.OnFeedback, email, reason, source, campaignId); err != nil {
 		return err
 	}
@@ -83,18 +78,6 @@ func (bm *BulkMail) Feedback(email, reason, source, campaignId string) error {
 		return err
 	}
 	return bm.unverify(email)
-}
-
-// lastCampaignFor is the campaign that last mailed email in the past week, or "". Feedback that doesn't name its
-// campaign (SES sends the original headers only when the identity has "Include original headers" on) is credited
-// to it, so the campaign's complaint brake still sees its complaints.
-func (bm *BulkMail) lastCampaignFor(email string) string {
-	var id string
-	_ = bm.app.DB().Select("campaign").From(SendsCollection).
-		Where(dbx.HashExp{"email": NormalizeEmail(email), "status": SendSent}).
-		AndWhere(dbx.NewExp("sent_at >= {:since}", dbx.Params{"since": time.Now().UTC().Add(-7 * 24 * time.Hour).Format(types.DefaultDateLayout)})).
-		OrderBy("sent_at DESC").Limit(1).Row(&id)
-	return id
 }
 
 // unverify marks every account with this address unverified (superusers excepted): the address is dead or unwilling

@@ -716,10 +716,10 @@
     });
 
     function bulkmailSettings() {
-        const data = store({ loading: true, saving: false, s: null, webhookSecret: "", initSerialized: "", showFeedback: false });
+        const data = store({ loading: true, saving: false, s: null, initSerialized: "" });
 
         function snapshot() {
-            return JSON.stringify([data.s, data.webhookSecret]);
+            return JSON.stringify(data.s);
         }
         async function load() {
             try {
@@ -738,11 +738,8 @@
                     postalAddress: data.s.postalAddress,
                     unsubscribeMailto: data.s.unsubscribeMailto,
                     linksUrl: data.s.linksUrl,
-                    snsTopicArns: (data.s.snsTopicArns || []).filter(Boolean),
                     unverifyOnFeedback: !!data.s.unverifyOnFeedback,
-                    webhookSecret: data.webhookSecret,
                 });
-                data.webhookSecret = "";
                 data.initSerialized = snapshot();
                 app.toasts.success("Saved bulk mail settings.");
             } catch (err) {
@@ -774,30 +771,11 @@
                     t.div({ className: "field-help" }, "Optional mailto: alternative in the List-Unsubscribe header.")),
                 t.div({ className: "col-lg-6" }, t.div({ className: "field" }, t.label({}, "Links URL"),
                     t.input({ type: "url", placeholder: "Same as the Application URL", value: () => s.linksUrl || "", oninput: (e) => (s.linksUrl = e.target.value) })),
-                    t.div({ className: "field-help" }, "Optional. Unsubscribe links and the feedback URLs start with this instead of the Application URL, for when that address doesn't reach this app's API.")),
-                t.div({ className: "col-lg-12" },
-                    t.button({ type: "button", className: "btn sm secondary", onclick: () => (data.showFeedback = !data.showFeedback) },
-                        t.span({ className: "txt" }, () => data.showFeedback ? "Hide bounces and complaints" : "Bounces and complaints"),
-                        t.i({ className: () => data.showFeedback ? "ri-arrow-up-s-line" : "ri-arrow-down-s-line", ariaHidden: true }))),
-                () => !data.showFeedback ? null : t.div({ className: "col-lg-12" }, t.div({ className: "grid" },
-                    t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Amazon SES (SNS) endpoint"),
-                        t.input({ type: "text", readOnly: true, value: s.sesEndpoint })),
-                        t.div({ className: "field-help" }, "Subscribe this HTTPS URL to the SNS topic your SES identity sends bounce and complaint notifications to. Signatures are verified.")),
-                    t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Allowed SNS topic ARNs"),
-                        t.input({ type: "text", placeholder: "arn:aws:sns:us-east-1:123456789012:ses-feedback", value: () => (s.snsTopicArns || []).join(", "),
-                            oninput: (e) => (s.snsTopicArns = e.target.value.split(",").map((v) => v.trim())) })),
-                        t.div({ className: "field-help" }, "Comma separated. Empty accepts any topic with a valid AWS signature.")),
-                    t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
-                        t.input({ type: "checkbox", checked: () => !!s.unverifyOnFeedback, onchange: (e) => (s.unverifyOnFeedback = e.target.checked) }),
-                        t.span({}, "Unverify accounts on a bounce or complaint")),
-                        t.div({ className: "field-help" }, "Also marks the accounts with that address unverified, so mail that checks verified stops until the owner confirms it again.")),
-                    t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Generic webhook"),
-                        t.input({ type: "text", readOnly: true, value: s.webhookEndpoint })),
-                        t.div({ className: "field-help" }, `POST {"type":"bounce|complaint|unsubscribe","email":"…"} with an X-Bulkmail-Secret header.`)),
-                    t.div({ className: "col-lg-6" }, t.div({ className: "field" }, t.label({}, "Webhook secret"),
-                        t.input({ type: "password", autocomplete: "new-password", placeholder: s.hasWebhookSecret ? "•••••• (set; type to replace)" : "Not set: webhook disabled",
-                            value: () => data.webhookSecret, oninput: (e) => (data.webhookSecret = e.target.value) }))),
-                )),
+                    t.div({ className: "field-help" }, "Optional. Unsubscribe links start with this instead of the Application URL, for when that address doesn't reach this app's API.")),
+                t.div({ className: "col-lg-12" }, t.label({ className: "flex gap-10" },
+                    t.input({ type: "checkbox", checked: () => !!s.unverifyOnFeedback, onchange: (e) => (s.unverifyOnFeedback = e.target.checked) }),
+                    t.span({}, "Unverify accounts on a bounce or complaint")),
+                    t.div({ className: "field-help" }, "Bounces and complaints come from your mail provider's extension (Amazon SES: its own section in these settings) and suppress the address. This also marks the accounts with that address unverified, so mail that checks verified stops until the owner confirms it again.")),
                 t.div({ className: "col-lg-12 flex" },
                     t.div({ className: "m-r-auto" }),
                     t.button({ type: "submit", className: "btn expanded", disabled: () => data.initSerialized == snapshot() },

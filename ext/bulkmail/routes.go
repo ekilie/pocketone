@@ -2,7 +2,6 @@ package bulkmail
 
 import (
 	"context"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"html"
@@ -19,33 +18,20 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// Bulk mail has no routes of its own: its API is the bulkmail/v1, mail.suppression/v1 and mail.feedback/v1
-// contracts, and its settings are a settings/v1 section.
-const (
-	unsubscribePath = "/api/_c/mail.suppression/v1/unsubscribe"
-	sesPath         = "/api/_c/mail.feedback/v1/ses"
-	webhookPath     = "/api/_c/mail.feedback/v1/webhook"
-)
+// Bulk mail has no routes of its own: its API is the bulkmail/v1 and mail.suppression/v1 contracts, and its settings
+// are a settings/v1 section. Bounces and complaints reach it as mail.feedback/v1 events, from whichever extension
+// receives the mail provider's reports (ext/ses for Amazon SES).
+const unsubscribePath = "/api/_c/mail.suppression/v1/unsubscribe"
 
 // provide registers bulk mail's contract providers and its settings section on app.
 func (bm *BulkMail) provide(app core.App) {
 	bulkmailv1.Contract.Provide(app, campaigns{bm})
 	// defaults: another extension can keep the suppression list or receive the reports instead
 	suppressionv1.Contract.ProvideDefault(app, suppressions{bm})
-	feedbackv1.Contract.ProvideDefault(app, receiver{bm})
 	settingsv1.Add(app, settingsSection{bm})
-	// feedback from any receiver suppresses the address
+	// feedback from any mail provider suppresses the address
 	feedbackv1.OnEvent(app).BindFunc(func(e *feedbackv1.Event) error {
-		var err error
-		switch e.Kind {
-		case feedbackv1.Bounce:
-			err = bm.Feedback(e.Email, ReasonBounced, e.Source, e.Campaign)
-		case feedbackv1.Complaint:
-			err = bm.Feedback(e.Email, ReasonComplained, e.Source, e.Campaign)
-		case feedbackv1.Unsubscribe:
-			err = bm.Unsubscribe(e.Email, e.Campaign, e.Source)
-		}
-		if err != nil {
+		if err := bm.handleFeedback(e); err != nil {
 			return err
 		}
 		return e.Next()
@@ -212,73 +198,21 @@ func (s suppressions) Unsubscribe(_ context.Context, _ extkit.Auth, in extkit.Ra
 	return htmlOut(http.StatusOK, "Unsubscribed", "<p>"+html.EscapeString(email)+" won't receive these emails anymore.</p>"), nil
 }
 
-// --- mail.feedback/v1 ------------------------------------------------------------------------------------------
-
-type receiver struct{ bm *BulkMail }
-
-func (r receiver) SES(_ context.Context, _ extkit.Auth, in extkit.RawIn) (feedbackv1.Ack, error) {
-	var m SNSMessage
-	if in.Body == nil || json.NewDecoder(io.LimitReader(in.Body, 256<<10)).Decode(&m) != nil {
-		return feedbackv1.Ack{}, &extkit.Error{Code: "bad_request", Message: "invalid SNS message", Status: 400}
-	}
-	n, err := r.bm.handleSNS(&m)
-	if err != nil {
-		r.bm.app.Logger().Warn("bulkmail: SES feedback rejected", "error", err)
-		return feedbackv1.Ack{}, &extkit.Error{Code: "rejected", Message: "rejected", Status: 400}
-	}
-	return feedbackv1.Ack{Accepted: n}, nil
-}
-
-func (r receiver) Webhook(_ context.Context, _ extkit.Auth, in extkit.RawIn) (feedbackv1.Ack, error) {
-	s, err := r.bm.Settings()
-	if err != nil {
-		return feedbackv1.Ack{}, err
-	}
-	given := ""
-	if in.Header != nil {
-		given = in.Header.Get("X-Feedback-Secret")
-	}
-	if s.WebhookSecret == "" || subtle.ConstantTimeCompare([]byte(given), []byte(s.WebhookSecret)) != 1 {
-		return feedbackv1.Ack{}, feedbackv1.ErrBadSecret
-	}
-	var body struct {
-		Type     string `json:"type"`
-		Email    string `json:"email"`
-		Campaign string `json:"campaign"`
-	}
-	if in.Body == nil || json.NewDecoder(io.LimitReader(in.Body, 1<<14)).Decode(&body) != nil {
-		return feedbackv1.Ack{}, &extkit.Error{Code: "bad_request", Message: "invalid body", Status: 400}
-	}
-	kind := strings.ToLower(body.Type)
-	switch kind {
-	case feedbackv1.Bounce, feedbackv1.Complaint, feedbackv1.Unsubscribe:
-	default:
-		return feedbackv1.Ack{}, &extkit.Error{Code: "bad_request", Message: "type must be bounce, complaint or unsubscribe", Status: 400}
-	}
-	if err := feedbackv1.Raise(r.bm.app, &feedbackv1.Event{Kind: kind, Email: body.Email, Campaign: body.Campaign, Source: "webhook"}); err != nil {
-		return feedbackv1.Ack{}, bad(err)
-	}
-	return feedbackv1.Ack{Accepted: 1}, nil
-}
-
 // --- settings/v1 -----------------------------------------------------------------------------------------------
 
 type settingsSection struct{ bm *BulkMail }
 
 type settingsResponse struct {
 	Settings
-	HasWebhookSecret bool    `json:"hasWebhookSecret"`
-	Rate             float64 `json:"rate"`
-	Daily            int     `json:"daily"`
-	SentToday        int     `json:"sentToday"`
-	Allowed          bool    `json:"allowed"`
-	SESEndpoint      string  `json:"sesEndpoint"`
-	WebhookEndpoint  string  `json:"webhookEndpoint"`
+	Rate      float64 `json:"rate"`
+	Daily     int     `json:"daily"`
+	SentToday int     `json:"sentToday"`
+	Allowed   bool    `json:"allowed"`
 }
 
 func (s settingsSection) Info() settingsv1.Info {
 	return settingsv1.Info{Extension: Name, Title: "Bulk mail",
-		Description: "Sender, pace and where mail providers report bounces and complaints."}
+		Description: "Sender, pace and unsubscribe links."}
 }
 
 func (s settingsSection) Get(context.Context) (json.RawMessage, error) {
@@ -292,16 +226,13 @@ func (s settingsSection) Get(context.Context) (json.RawMessage, error) {
 		return nil, err
 	}
 	res := settingsResponse{
-		Settings:         cur,
-		HasWebhookSecret: cur.WebhookSecret != "",
-		Rate:             rate,
-		Daily:            daily,
-		SentToday:        sent,
-		Allowed:          daily != NoBulkMail,
-		SESEndpoint:      bm.publicURL() + sesPath,
-		WebhookEndpoint:  bm.publicURL() + webhookPath,
+		Settings:  cur,
+		Rate:      rate,
+		Daily:     daily,
+		SentToday: sent,
+		Allowed:   daily != NoBulkMail,
 	}
-	res.Secret, res.WebhookSecret = "", ""
+	res.Secret = ""
 	return json.Marshal(res)
 }
 
@@ -310,7 +241,7 @@ func (s settingsSection) Save(ctx context.Context, values json.RawMessage) (json
 	if err != nil {
 		return nil, err
 	}
-	cur.Secret, cur.WebhookSecret = "", "" // empty = keep
+	cur.Secret = "" // empty = keep
 	if err := json.Unmarshal(values, &cur); err != nil {
 		return nil, &extkit.Error{Code: "bad_request", Message: "invalid settings", Status: 400}
 	}

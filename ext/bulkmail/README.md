@@ -52,19 +52,18 @@ form there's a **Bulk mail** section:
 
 - **Postal address**: shown in every campaign footer. Anti-spam laws require one.
 - **Unsubscribe mailbox**: optional. Adds a `mailto:` alternative to the `List-Unsubscribe` header.
-- **Links URL**: optional. The base of unsubscribe links and the feedback URLs instead of the Application URL.
-- **Bounces and complaints** (click to open):
-  - **Amazon SES (SNS) endpoint**: the URL to subscribe to the SNS topic your SES identity sends bounce and complaint
-    notifications to.
-  - **Allowed SNS topic ARNs**: comma separated. Empty accepts any topic with a valid AWS signature.
-  - **Unverify accounts on a bounce or complaint**: off by default. When on, a permanent bounce or a complaint also
-    marks the accounts with that address unverified (in every auth collection but superusers), so mail that checks
-    `verified` stops until the owner confirms the address again.
-  - **Generic webhook** and **Webhook secret**: for other providers. The webhook is off until you set a secret.
+- **Links URL**: optional. The base of unsubscribe links instead of the Application URL.
+- **Unverify accounts on a bounce or complaint**: off by default. When on, a permanent bounce or a complaint also
+  marks the accounts with that address unverified (in every auth collection but superusers), so mail that checks
+  `verified` stops until the owner confirms the address again.
+
+Bounces and complaints reach Bulk Mail as [mail.feedback/v1](../contracts/mail/feedback/v1/README.md) events, from
+whichever extension receives your mail provider's reports: [Amazon SES](../ses/README.md) for SES, configured in its
+own section. Bulk Mail knows no provider.
 
 The section also shows this app's limits and how many messages it sent today. Click **Save bulk mail settings**.
 
-Unsubscribe links and the feedback URLs are built from **Settings → Application → Application URL**, so set it to
+Unsubscribe links are built from **Settings → Application → Application URL**, so set it to
 the address people reach your app on. When that address is a site that doesn't reach this app's API (a separate
 frontend, say), set **Links URL** in the Bulk mail section to the address that does.
 
@@ -231,15 +230,14 @@ React to activity with record hooks on the collections below, for example
 
 ### API: contracts
 
-Bulk Mail has no routes of its own. Its API is three contracts it provides, plus a section in
-[settings/v1](../contracts/settings/v1/README.md) (`?extension=bulkmail`: sender details, limits and the feedback
-endpoint URLs; secrets are never returned):
+Bulk Mail has no routes of its own. Its API is two contracts it provides, plus a section in
+[settings/v1](../contracts/settings/v1/README.md) (`?extension=bulkmail`: sender details and limits; the link-signing
+secret is never returned):
 
 | Contract | What it covers |
 |---|---|
 | [bulkmail/v1](../contracts/bulkmail/v1/README.md) | Count an audience; start, pause, resume, cancel, preview and test a campaign (superusers). |
 | [mail.suppression/v1](../contracts/mail/suppression/v1/README.md) | The suppression list (check, suppress, unsuppress) and the unsubscribe link in every message (public, signed). Bulk Mail keeps it by default; when another extension provides it, Bulk Mail asks that one before queueing and before each send. |
-| [mail.feedback/v1](../contracts/mail/feedback/v1/README.md) | Bounce and complaint reports from SES (SNS) or a webhook (public; `X-Feedback-Secret`). Any extension can act on them. |
 
 Campaigns and suppressions are created and edited through the regular records API. A campaign's `from_name` and
 `from_address` override the app's sender, but only through the records API, JS or Go (the dashboard doesn't show
@@ -304,8 +302,11 @@ func main() {
   app's rate and the campaign's.
 - SQL audiences and SQL vars run with SQLite's `query_only` on, inside a transaction that is always rolled back.
 - Unsubscribe links are signed with HMAC and a per-app secret, generated on first use.
-- SES feedback: SNS signatures are verified, and signing certificates are fetched only from
-  `sns.<region>.amazonaws.com`. Permanent bounces and complaints go on the suppression list.
+- Feedback: Bulk Mail binds [mail.feedback/v1](../contracts/mail/feedback/v1/README.md)'s `OnEvent`. A permanent
+  bounce or a complaint goes on the suppression list (soft bounces are only logged), credited to its campaign: the
+  `X-Bulkmail-Campaign` header every campaign message carries, when the provider returns the original headers; else
+  the send whose `Message-ID` the report names; else the campaign that last mailed the address in the past week. An
+  unsubscribe event suppresses the address as unsubscribed.
 
 ### Data
 

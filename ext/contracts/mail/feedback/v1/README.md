@@ -1,37 +1,41 @@
 ---
 owners: ["@benallfree"]
-summary: "Mail providers' reports (bounces, complaints, unsubscribes) received at one place and raised as events any extension can act on."
+summary: "Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them."
 ---
 
 # mail.feedback/v1
 
-What mail providers report back about mail an app sent: bounces, spam complaints, unsubscribes. The provider of this
-contract receives the reports and raises one event per address; any number of extensions act on them through one
-hook. A suppression list adds the address, a CRM marks the contact, `pb_hooks` logs it.
+What mail providers report back about mail an app sent: bounces, spam complaints, unsubscribes. Each provider's own
+extension receives its reports and raises one event per address; any number of extensions act on them through one
+hook. A suppression list adds the address, a CRM marks the contact. The contract names no provider: Amazon SES's
+reports arrive through [mail.feedback.ses/v1](../ses/v1/README.md), another provider's through its own extension.
 
-A wire contract ([feedback.go](feedback.go)). Its operations are public: SES messages are checked by their SNS
-signature, webhook calls by a shared secret.
+A service contract: Go only, no HTTP API of its own.
 
 ## Use
-
-| Operation | HTTP | What sends it |
-|---|---|---|
-| SES | `POST /api/_c/mail.feedback/v1/ses` | an Amazon SNS HTTPS subscription for SES bounce and complaint notifications |
-| Webhook | `POST /api/_c/mail.feedback/v1/webhook` with `X-Feedback-Secret` | any provider: `{"type": "bounce\|complaint\|unsubscribe", "email": "...", "campaign": "..."}` |
 
 Act on the events in Go:
 
 ```go
 feedbackv1.OnEvent(app).BindFunc(func(e *feedbackv1.Event) error {
-	// e.Kind: bounce, complaint or unsubscribe; e.Email, e.Campaign, e.Source
+	// e.Kind: bounce, complaint or unsubscribe; e.Permanent (bounces); e.Email, e.Source, e.Time
+	// e.MessageID and e.Header("...") carry the original message's headers, as far as the provider returns them
 	return e.Next()
 })
 ```
 
+Soft and undetermined bounces are raised with `Permanent: false`; each handler decides what they mean (Bulk Mail
+suppresses only permanent ones). To tie a report to something the app sent, put a header on the message and read it
+back with `e.Header`, or match `e.MessageID`.
+
+List the providers reporting to the app with `feedbackv1.Contract.All(app)`.
+
 ## Provide
 
-Implement `feedbackv1.Receiver`: check each report, then call `feedbackv1.Raise(app, &feedbackv1.Event{...})` for
-each address. Where the webhook secret comes from is the provider's (Bulk Mail keeps it in its settings).
+Implement `feedbackv1.Source` (`Name` is the label put in `Event.Source`) and provide it (many may). Receive the
+provider's reports however it sends them (usually a wire contract of your own), check them, then call
+`feedbackv1.Raise(app, &feedbackv1.Event{...})` for each address, with whatever original headers the report carries
+(`ev.SetHeader`).
 
 ## Extensions
 
@@ -39,7 +43,8 @@ each address. Where the webhook secret comes from is the provider's (Bulk Mail k
 
 | Extension | |
 |---|---|
-| [bulkmail](../../../../../ext/bulkmail/README.md) | provides (default) |
+| [ses](../../../../../ext/ses/README.md) | provides |
+| [bulkmail](../../../../../ext/bulkmail/README.md) | works with |
 
 <!-- /contracts:index -->
 

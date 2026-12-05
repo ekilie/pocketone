@@ -16,12 +16,16 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   the next is scheduled as a new campaign with the same content and audience, so a reminder can go out every week
   until a date. Each run looks up its audience again. Existing campaigns collections get the new fields on start.
 
-### Fixed
+### Changed
 
-- A bounce or complaint that doesn't name its campaign (Amazon SES sends the original headers only when the identity
-  has "Include original headers" on) is credited to the campaign that last mailed the address in the past week, so the
-  suppression shows its campaign and the complaint brake can pause it. SES bounces that don't suppress (transient,
-  undetermined) are logged.
+- Bulk Mail no longer receives mail providers' reports: it acts on mail.feedback/v1 events from whichever extension
+  does ([Amazon SES](../ses/README.md) for SES). The SES (SNS) endpoint, the allowed SNS topics, the generic webhook
+  and its secret are gone from the Bulk mail settings; `Config.HTTPClient` is removed. Set the topics in the Amazon
+  SES section and subscribe its endpoint instead.
+- A bounce or complaint is credited to its campaign by the `X-Bulkmail-Campaign` header, else the send whose
+  `Message-ID` it names (sends gain an index on `message_id`, added on start), else the campaign that last mailed the
+  address in the past week, so the complaint brake works when the provider leaves the headers out. Soft bounces are
+  logged.
 
 ## 0.0.2 (2026-12-03)
 

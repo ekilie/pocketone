@@ -14,7 +14,6 @@ import (
 	"fmt"
 	validation "ganigeorgiev.com/pocketbase/ozzo-validation/v4"
 	"io/fs"
-	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -53,9 +52,6 @@ type Config struct {
 	// Mailer, when set, supplies the mail client instead of app.NewMailClient(), for example a platform relay.
 	Mailer func(app core.App) mailer.Mailer
 
-	// HTTPClient is used to fetch SNS signing certificates and confirm SNS subscriptions (default: 10 s timeout).
-	HTTPClient *http.Client
-
 	// Now is the clock (tests).
 	Now func() time.Time
 }
@@ -67,18 +63,14 @@ type Settings struct {
 	PostalAddress string `json:"postalAddress"`
 	// UnsubscribeMailto, when set, is added to List-Unsubscribe as a mailto: alternative.
 	UnsubscribeMailto string `json:"unsubscribeMailto"`
-	// LinksURL, when set, is the base of unsubscribe links and the feedback URLs instead of Config.PublicURL or the
+	// LinksURL, when set, is the base of unsubscribe links instead of Config.PublicURL or the
 	// app's Application URL: for an app whose Application URL is a site that doesn't reach its API.
 	LinksURL string `json:"linksUrl"`
-	// SNSTopicARNs, when not empty, limits the SES feedback endpoint to these topics.
-	SNSTopicARNs []string `json:"snsTopicArns"`
 	// UnverifyOnFeedback also marks the accounts with an address (records of auth collections other than superusers)
 	// unverified when a provider reports a permanent bounce or a complaint for it.
 	UnverifyOnFeedback bool `json:"unverifyOnFeedback"`
 	// Secret signs unsubscribe links. Generated on first use; never returned by the API.
 	Secret string `json:"secret"`
-	// WebhookSecret enables the generic feedback webhook. Never returned by the API.
-	WebhookSecret string `json:"webhookSecret"`
 }
 
 // Name is the extension's name: its key under an instance's `extensions:`.
@@ -103,8 +95,6 @@ type BulkMail struct {
 	wake     chan struct{}
 	stop     chan struct{}
 	stopped  chan struct{}
-	certs    sync.Map // SNS signing cert URL -> *x509.Certificate
-	fetchPEM func(url string) ([]byte, error)
 }
 
 // SendEvent is passed to [BulkMail.OnSend].
@@ -122,7 +112,7 @@ type SuppressEvent struct {
 	App         core.App
 	Email       string
 	Reason      string // unsubscribed, bounced, complained
-	Source      string // link, one-click, ses, webhook, js
+	Source      string // link, one-click, js, or the mail provider that reported it (ses, ...)
 	CampaignId  string
 	Suppression *core.Record
 }
@@ -151,9 +141,6 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	if cfg.HTTPClient == nil {
-		cfg.HTTPClient = &http.Client{Timeout: 10 * time.Second}
-	}
 
 	bm := &BulkMail{
 		app:           app,
@@ -164,7 +151,6 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 		vars:          map[string]map[string]any{},
 		wake:          make(chan struct{}, 1),
 	}
-	bm.fetchPEM = bm.httpGetPEM
 	app.Store().Set(storeKey, bm)
 
 	app.OnBootstrap().BindFunc(func(e *core.BootstrapEvent) error {
@@ -254,7 +240,7 @@ func (bm *BulkMail) Settings() (Settings, error) {
 	return *s, nil
 }
 
-// SaveSettings stores s. Empty Secret or WebhookSecret keep the stored values (the API never returns them).
+// SaveSettings stores s. An empty Secret keeps the stored one (the API never returns it).
 func (bm *BulkMail) SaveSettings(s Settings) error {
 	cur, err := bm.Settings()
 	if err != nil {
@@ -262,9 +248,6 @@ func (bm *BulkMail) SaveSettings(s Settings) error {
 	}
 	if s.Secret == "" {
 		s.Secret = cur.Secret
-	}
-	if s.WebhookSecret == "" {
-		s.WebhookSecret = cur.WebhookSecret
 	}
 
 	bm.mu.Lock()

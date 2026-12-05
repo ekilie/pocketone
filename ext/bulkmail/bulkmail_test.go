@@ -2,17 +2,8 @@ package bulkmail
 
 import (
 	"context"
-	"crypto"
-	"crypto/rand"
-	"crypto/rsa"
-	"crypto/sha256"
-	"crypto/x509"
-	"crypto/x509/pkix"
-	"encoding/base64"
 	"encoding/json"
-	"encoding/pem"
 	"errors"
-	"math/big"
 	"net/http"
 	"net/textproto"
 	"strings"
@@ -23,6 +14,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
+	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 	"pocketone.dev/ext/extkit"
 	"pocketone.dev/ext/extkit/js"
 	"pocketone.dev/ext/jsvm"
@@ -528,11 +520,6 @@ func TestUnsubscribeLinks(t *testing.T) {
 			Body:           strings.NewReader(`{"audience":{"collection":"users"}}`),
 			ExpectedStatus: 401, ExpectedContent: []string{`"code":"unauthorized"`}, TestAppFactory: factory,
 		},
-		{
-			Name: "webhook needs its secret", Method: http.MethodPost, URL: "/api/_c/mail.feedback/v1/webhook",
-			Body:           strings.NewReader(`{"type":"bounce","email":"b@x.test"}`),
-			ExpectedStatus: 401, ExpectedContent: []string{`"code":"unauthorized"`}, TestAppFactory: factory,
-		},
 	}
 	for _, s := range scenarios {
 		s.DisableTestAppCleanup = true
@@ -542,29 +529,18 @@ func TestUnsubscribeLinks(t *testing.T) {
 
 	// settings/v1 section: never returns secrets
 	raw, err := settingsSection{bm}.Get(context.Background())
-	for _, want := range []string{`"secret":""`, `"daily":5000`, `"allowed":true`, `/api/_c/mail.feedback/v1/ses`} {
+	for _, want := range []string{`"secret":""`, `"daily":5000`, `"allowed":true`} {
 		if err != nil || !strings.Contains(string(raw), want) {
 			t.Fatalf("settings section: %s %v (want %s)", raw, err, want)
 		}
 	}
 }
 
-func TestWebhookAndAudienceCountRoutes(t *testing.T) {
+func TestAudienceCountRoute(t *testing.T) {
 	app, bm := newApp(t, Config{})
-	s, _ := bm.Settings()
-	s.WebhookSecret = "hook-secret"
-	if err := bm.SaveSettings(s); err != nil {
-		t.Fatal(err)
-	}
 	users := verifiedUsers(t, app)
 	factory := func(testing.TB) *tests.TestApp { return app }
 	for _, sc := range []tests.ApiScenario{
-		{
-			Name: "webhook bounce", Method: http.MethodPost, URL: "/api/_c/mail.feedback/v1/webhook",
-			Body:           strings.NewReader(`{"type":"bounce","email":"B@x.test"}`),
-			Headers:        map[string]string{"X-Feedback-Secret": "hook-secret"},
-			ExpectedStatus: 200, ExpectedContent: []string{`"accepted":1`}, TestAppFactory: factory,
-		},
 		{
 			Name: "audience count", Method: http.MethodPost, URL: "/api/_c/bulkmail/v1/count",
 			Body:           strings.NewReader(`{"audience":{"collection":"users","filter":"verified = true"}}`),
@@ -576,68 +552,45 @@ func TestWebhookAndAudienceCountRoutes(t *testing.T) {
 		sc.Test(t)
 	}
 	bm.StopSender()
-	rec, err := app.FindFirstRecordByData(SuppressionsId, "email", "b@x.test")
-	if err != nil || rec.GetString("reason") != ReasonBounced || rec.GetString("source") != "webhook" {
-		t.Fatalf("webhook suppression: %v %v", rec, err)
-	}
 }
 
 func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
 
-func TestSESFeedbackVerifiesSignatures(t *testing.T) {
+// Feedback events from any mail provider suppress permanent bounces and complaints, credited to their campaign by
+// the X-Bulkmail-Campaign header or the Message-ID; soft bounces suppress nobody.
+func TestFeedbackEvents(t *testing.T) {
 	app, bm := newApp(t, Config{})
-
-	key, _ := rsa.GenerateKey(rand.Reader, 2048)
-	tpl := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "sns.amazonaws.com"},
-		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour)}
-	der, _ := x509.CreateCertificate(rand.Reader, tpl, tpl, &key.PublicKey, key)
-	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
-	var fetched []string
-	bm.fetchPEM = func(u string) ([]byte, error) { fetched = append(fetched, u); return certPEM, nil }
-
-	sign := func(m *SNSMessage) {
-		h := sha256.Sum256([]byte(m.stringToSign()))
-		sig, _ := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, h[:])
-		m.Signature = base64.StdEncoding.EncodeToString(sig)
+	c := newCampaign(t, app, nil)
+	sendsCol, _ := app.FindCollectionByNameOrId(SendsId)
+	sent := core.NewRecord(sendsCol)
+	sent.Set("campaign", c.Id)
+	sent.Set("email", "byid@x.test")
+	sent.Set("status", SendSent)
+	sent.Set("message_id", "<bm.abc@app.test>")
+	if err := app.Save(sent); err != nil {
+		t.Fatal(err)
 	}
-	note := `{"notificationType":"Bounce","bounce":{"bounceType":"Permanent","bouncedRecipients":[{"emailAddress":"Gone@x.test"}]},"mail":{"headers":[{"name":"X-Bulkmail-Campaign","value":"c1"}]}}`
-	m := &SNSMessage{Type: "Notification", MessageId: "1", TopicArn: "arn:aws:sns:us-east-1:1:ses", Message: note,
-		Timestamp: "2026-11-11T00:00:00Z", SignatureVersion: "2",
-		SigningCertURL: "https://sns.us-east-1.amazonaws.com/SimpleNotificationService-abc.pem"}
-	sign(m)
-
-	tampered := *m
-	tampered.Message = strings.Replace(note, "Gone@", "victim@", 1)
-	if err := bm.HandleSNS(&tampered); err == nil {
-		t.Fatal("tampered message accepted")
-	}
-	evil := *m
-	evil.SigningCertURL = "https://evil.test/cert.pem"
-	if err := bm.HandleSNS(&evil); err == nil {
-		t.Fatal("untrusted cert URL accepted")
-	}
-	if err := bm.HandleSNS(m); err != nil {
-		t.Fatalf("valid message: %v", err)
-	}
-	rec, err := app.FindFirstRecordByData(SuppressionsId, "email", "gone@x.test")
-	if err != nil || rec.GetString("reason") != ReasonBounced || rec.GetString("campaign") != "c1" {
-		t.Fatalf("suppression: %v", err)
-	}
-	if s, _ := bm.IsSuppressed("victim@x.test"); s {
-		t.Fatal("tampered recipient suppressed")
-	}
-	for _, u := range fetched {
-		if strings.Contains(u, "evil") {
-			t.Fatal("fetched an untrusted cert URL")
+	raise := func(ev *feedbackv1.Event) {
+		t.Helper()
+		ev.Source = "test"
+		if err := feedbackv1.Raise(app, ev); err != nil {
+			t.Fatal(err)
 		}
 	}
+	hard := &feedbackv1.Event{Kind: feedbackv1.Bounce, Permanent: true, Email: "Gone@x.test"}
+	hard.SetHeader("x-bulkmail-campaign", c.Id)
+	raise(hard)
+	raise(&feedbackv1.Event{Kind: feedbackv1.Bounce, Email: "full@x.test"})
+	raise(&feedbackv1.Event{Kind: feedbackv1.Complaint, Email: "other@x.test", MessageID: "<bm.abc@app.test>"})
 
-	// topic allow-list
-	s, _ := bm.Settings()
-	s.SNSTopicARNs = []string{"arn:aws:sns:us-east-1:1:other"}
-	_ = bm.SaveSettings(s)
-	if err := bm.HandleSNS(m); err == nil {
-		t.Fatal("topic outside the allow-list accepted")
+	for email, want := range map[string]string{"gone@x.test": ReasonBounced, "other@x.test": ReasonComplained} {
+		rec, err := app.FindFirstRecordByData(SuppressionsId, "email", email)
+		if err != nil || rec.GetString("reason") != want || rec.GetString("source") != "test" || rec.GetString("campaign") != c.Id {
+			t.Fatalf("%s: %v %v", email, rec, err)
+		}
+	}
+	if s, _ := bm.IsSuppressed("full@x.test"); s {
+		t.Fatal("soft bounce suppressed")
 	}
 }
 
@@ -933,13 +886,13 @@ func TestLinksURL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(raw), `"sesEndpoint":"https://api.app.test/api/_c/mail.feedback/v1/ses"`) {
-		t.Fatalf("feedback URL ignores linksUrl: %s", raw)
+	if !strings.Contains(string(raw), `"linksUrl":"https://api.app.test"`) {
+		t.Fatalf("settings: %s", raw)
 	}
 }
 
-// Feedback without a campaign (SES without original headers) is credited to the campaign that last mailed the
-// address, so the complaint brake still pauses it.
+// A report with neither the campaign header nor a known Message-ID (SES without original headers) is credited to the
+// campaign that last mailed the address in the past week, so the complaint brake still pauses it.
 func TestFeedbackCreditsLastCampaign(t *testing.T) {
 	app, bm := newApp(t, Config{})
 	c := newCampaign(t, app, nil)
@@ -966,14 +919,24 @@ func TestFeedbackCreditsLastCampaign(t *testing.T) {
 		ledger(c.Id, e, time.Now().Add(-time.Minute))
 	}
 	ledger(old.Id, "stale@y.test", time.Now().Add(-30*24*time.Hour))
-
-	for _, e := range emails {
-		if err := bm.Feedback(strings.ToUpper(e), ReasonComplained, "ses", ""); err != nil {
+	raise := func(ev *feedbackv1.Event) {
+		t.Helper()
+		if err := feedbackv1.Raise(app, ev); err != nil {
 			t.Fatal(err)
 		}
-		rec, err := app.FindFirstRecordByData(SuppressionsId, "email", e)
-		if err != nil || rec.GetString("campaign") != c.Id {
-			t.Fatalf("%s credited to %q, want %s (%v)", e, rec.GetString("campaign"), c.Id, err)
+	}
+	campaignOf := func(email string) string {
+		rec, err := app.FindFirstRecordByData(SuppressionsId, "email", email)
+		if err != nil {
+			t.Fatalf("%s not suppressed", email)
+		}
+		return rec.GetString("campaign")
+	}
+
+	for _, e := range emails {
+		raise(&feedbackv1.Event{Kind: feedbackv1.Complaint, Email: strings.ToUpper(e), Source: "ses"})
+		if got := campaignOf(e); got != c.Id {
+			t.Fatalf("%s credited to %q, want %s", e, got, c.Id)
 		}
 	}
 	c, _ = bm.campaign(c.Id)
@@ -981,17 +944,15 @@ func TestFeedbackCreditsLastCampaign(t *testing.T) {
 		t.Fatalf("complaint brake: status %s", c.GetString("status"))
 	}
 
-	if err := bm.Feedback("stale@y.test", ReasonBounced, "ses", ""); err != nil {
-		t.Fatal(err)
+	raise(&feedbackv1.Event{Kind: feedbackv1.Bounce, Permanent: true, Email: "stale@y.test", Source: "ses"})
+	if got := campaignOf("stale@y.test"); got != "" {
+		t.Fatalf("mail older than a week credited to %q", got)
 	}
-	if rec, _ := app.FindFirstRecordByData(SuppressionsId, "email", "stale@y.test"); rec.GetString("campaign") != "" {
-		t.Fatalf("mail older than a week credited to %q", rec.GetString("campaign"))
-	}
-	// a named campaign wins over the ledger
-	if err := bm.Feedback("a@y.test", ReasonBounced, "ses", old.Id); err != nil {
-		t.Fatal(err)
-	}
-	if rec, _ := app.FindFirstRecordByData(SuppressionsId, "email", "a@y.test"); rec.GetString("campaign") != old.Id {
-		t.Fatalf("named campaign overridden: %q", rec.GetString("campaign"))
+	// the header wins over the ledger
+	named := &feedbackv1.Event{Kind: feedbackv1.Bounce, Permanent: true, Email: "a@y.test", Source: "ses"}
+	named.SetHeader("X-Bulkmail-Campaign", old.Id)
+	raise(named)
+	if got := campaignOf("a@y.test"); got != old.Id {
+		t.Fatalf("header overridden: %q", got)
 	}
 }
