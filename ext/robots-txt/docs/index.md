@@ -67,19 +67,20 @@ A prefix covers whole path segments: `/account` covers `/account` and `/account/
 
 ## Keep a staging app out of search
 
-On a staging or preview copy of your app, turn on **Keep this app out of search results** in the
-[robots.txt settings](#where-the-settings-are). Every response then says
-`noindex`, robots.txt says `search=no` and the sitemap is empty. Apps started with `--dev` always do this.
+On a staging or preview copy of your app, turn on **Keep this app out of search results** in the [robots.txt
+settings](#where-the-settings-are). Every response then says `noindex`, robots.txt says `search=no` and the sitemap is
+empty. Apps started with `--dev` always do this.
 
 robots.txt itself stays open on purpose: a crawler has to fetch a page to see its `noindex`, and that's how pages it
 already found leave search results.
 
 ## AI training crawlers
 
-They can fetch your pages by default, like any other crawler, and the `Content-Signal` line asks them not to train
-on them (`ai-train=no`). Not every crawler reads that line. To close your app to crawlers that collect pages to train AI
-models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), turn on
-**Block AI training crawlers** in the [robots.txt settings](#where-the-settings-are). Assistants that fetch a page because someone asked about it are still let in.
+They can fetch your pages by default, like any other crawler, and the `Content-Signal` line asks them not to train on
+them (`ai-train=no`). Not every crawler reads that line. To close your app to crawlers that collect pages to train AI
+models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent), turn on **Block
+AI training crawlers** in the [robots.txt settings](#where-the-settings-are). Assistants that fetch a page because
+someone asked about it are still let in.
 
 ## Content signals
 
