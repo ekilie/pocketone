@@ -481,8 +481,9 @@ ext/<name>/
     across features, not just with your extension, belongs in the site's own How-to guides (`/docs/guides`), not in
     your docs.
 
-  - `docs/_private/toc.md` is optional: your own nav, with `# Section` headings and `- [Title](page.md)` links. Your
-    docs pages show it as their sidebar, in place of the main docs nav, under a link back and a link to `index.md`.
+  - `docs/_private/toc.md` is optional: your own nav, with `# Section` headings and `- [Title](page.md)` links. It
+    becomes a group in the docs sidebar, folded under your landing page's link and opened with the arrow beside it
+    (or by opening one of your pages); the headings are small labels and the links small ones under them.
     Without one (a single walkthrough), your pages show the main nav; a nav that links no pages fails the build. Docs
     inside your path are linked in it, under their `section:`, so you need one if any are. The README and the guides beside it aren't in it: they're in the
     Extensions reference.

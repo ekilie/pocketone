@@ -8,12 +8,14 @@ under `/docs/pages`.
 
 - `pb_pages/` is the app: the root layout, the home page in `(splash)/`, the docs in `(main)/docs/` and the blog in
   `(main)/blog/`.
-- `pb_pages/(main)/_private/toc.md` is the docs navigation, hand-written. Every page shows one sidebar, and that sidebar
-  lists it: the main nav links another nav only at its landing page (Pages, Billing, the API references, Extensions,
-  Contracts), and sync fails on a link partway down one. Its Extensions section slides into the Extensions and
-  Contracts navs (`toc-extensions.md`, `toc-contracts.md`, written by `sync/`; Writing an extension and How contracts
-  work show the Extensions nav); `_private/docs-nav.js` picks which nav a page shows. Guides that cut across features
-  are hand-written in `(main)/docs/guides/`.
+- `pb_pages/(main)/_private/toc.md` is the docs navigation, hand-written. Every docs page shows the same sidebar,
+  `_private/sidebar.ejs`, which `sync/` builds from it: each nav of its own (a docs tree's `toc-<name>.md`, Extensions,
+  Contracts, the JavaScript, Go and REST references) is a group folded under the link to its landing page, opened by
+  the arrow beside it, and a nav inside another's path (Stripe in Billing) is a group in that one's. Since the sidebar
+  never changes, docs links swap only the page (`#content`) and the sidebar keeps its place; `assets/docs.js` opens
+  the group holding the current page and remembers the groups a reader opens (`localStorage`) and the sidebar's
+  scroll (`sessionStorage`). The main nav links a group's pages only through its landing page: sync fails on a
+  second link to one. Guides that cut across features are hand-written in `(main)/docs/guides/`.
 - `pb_pages/(main)/blog/`: every `.md` file there is a post (front matter: title, description, date, author, tags).
 - `pb_pages/assets/site.css` is the whole stylesheet: hand-written, no build step.
 - Code tabs (`pb_pages/assets/docs.js`): consecutive ```` ```ts ````, ```` ```go ```` and ```` ```ets ```` blocks on a page
@@ -49,10 +51,9 @@ cd site/sync && go run .
   page: in the main nav for a tree at the top, or in the nav of the tree whose path holds it (Stripe at
   `/docs/billing/stripe` is in Billing's nav, each kit at `/docs/starters/<kit>` in the Starter kits nav). A
   `<!-- docs-trees -->` line in a landing page becomes a table of the trees inside it (the kits list). An optional
-  `docs/_private/toc.md` becomes `(main)/_private/toc-<name>.md`, the sidebar of every page under the tree's path
-  (`_private/docs-nav.js`, loaded with `ctx.resolve` so a deploy takes effect without a restart, picks it, the deepest
-  path winning; `_private/site-navs.js` lists every tree's path and whether it has a nav); a tree with trees inside it
-  needs one. A nav link into or out of such docs loads the whole page (`assets/docs.js`), so the sidebar changes. Sync
+  `docs/_private/toc.md` becomes `(main)/_private/toc-<name>.md` and the tree's group in the docs sidebar
+  (`_private/site-navs.js` lists every tree's path and whether it has a nav); a tree with trees inside it needs one,
+  and one that links no pages fails. Sync
   fails on a `path:` that would take a hand-written page or another tree's, and on a hand-written walkthrough in
   `(main)/docs/features/`, whose `index.md` is only a hub. Moving a tree is a change to `path:` alone; sync removes
   the old copies, and old URLs aren't redirected. A kit's `docs/` stays out of the apps `pocketone pages create`

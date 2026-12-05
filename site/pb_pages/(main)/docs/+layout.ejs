@@ -3,11 +3,9 @@
   <aside class="docs-sidebar">
     <div>
       <nav class="docs-nav-scroll" aria-label="Documentation navigation">
-        <%
-  // the nav this page shows (_private/docs-nav.js)
-  const docsNav = ctx.resolve('docs-nav')(ctx)
-%>
-        <div class="docs-toc-navigation" id="toc" data-nav="<%= docsNav.name %>" data-navs="<%= docsNav.navs %>"><%- include(docsNav.toc) %></div>
+        <!-- one sidebar for every docs page (_private/sidebar.ejs, written by site/sync): docs links swap only the page,
+             so it keeps its place; assets/docs.js opens the group holding the current page -->
+        <div class="docs-toc-navigation" id="toc"><%- include('sidebar') %></div>
       </nav>
     </div>
   </aside>

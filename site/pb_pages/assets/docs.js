@@ -50,6 +50,10 @@
       if (best && trim(a.getAttribute('href').split(/[?#]/)[0]) === best) a.setAttribute('aria-current', 'page')
       else a.removeAttribute('aria-current')
     }
+    // open the groups that hold it, so the reader sees where they are
+    for (const a of document.querySelectorAll('.docs-toc-navigation a[aria-current="page"]')) {
+      for (let d = a.closest('details'); d; d = d.parentElement.closest('details')) d.open = true
+    }
     // keep the marked link in view in the sidebar's own scroll box
     const box = document.querySelector('.docs-nav-scroll')
     const cur = box?.querySelector('a[aria-current="page"]')
@@ -245,43 +249,38 @@
     box.append(s)
   }
 
-  // A nav link to a page with another nav (into an extension's docs such as Pages, or back out) loads the whole page,
-  // so the sidebar changes too: a swap replaces only #content. The swap script skips links with a target.
-  const toc = document.getElementById('toc')
-  // extension docs with a nav of their own, 'name=path,...' (see _private/docs-nav.js)
-  const navs = (toc?.dataset.navs || '').split(',').filter(Boolean).map((e) => e.split('='))
-  // the same choice as _private/docs-nav.js
-  const navOf = (href) => {
-    const path = href.split(/[?#]/)[0]
-    let name = ''
-    let depth = 0
-    for (const [n, p] of navs) {
-      if ((path === p || path.startsWith(p + '/')) && p.length > depth) [name, depth] = [n, p.length]
-    }
-    if (name) return name
-    if (/^\/docs\/(extensions|writing-an-extension|how-pocketone-fits-together)(\/|$)/.test(path)) return 'extensions'
-    if (/^\/docs\/contracts(\/|$)/.test(path)) return 'contracts'
-    if (/^\/docs\/reference\/javascript(\/|$)/.test(path)) return 'javascript'
-    if (/^\/docs\/reference\/go(\/|$)/.test(path)) return 'go'
-    if (/^\/docs\/rest(\/|$)/.test(path)) return 'rest'
-    return ''
-  }
-  // how deep a nav is: the main nav, a section (Contracts, Extensions, Starter kits, the API references), a docs tree's own
-  const sections = new Set(['contracts', 'extensions', 'javascript', 'go', 'rest', 'starters'])
-  const depth = (nav) => (nav === '' ? 0 : sections.has(nav) ? 1 : 2)
-  const current = toc?.dataset.nav || ''
-  document.querySelectorAll('.docs-toc-navigation a[href^="/"]').forEach((a) => {
-    const to = navOf(a.getAttribute('href'))
-    if (to === current) return
-    a.target = '_self'
-    if (depth(to) > depth(current)) a.classList.add('nav-in') // a link that slides into a deeper nav
-  })
-  // Coming from another nav, slide this one in: from the right going deeper, from the left coming back.
+  // Sidebar groups (_private/sidebar.ejs): the reader's open groups are remembered across visits, and the sidebar's
+  // scroll position across full page loads (docs links only swap the page, so the sidebar normally stays as it is).
+  // A click on a group's link opens the page, not the group (the swap prevents the default); the arrow beside it
+  // opens and closes it.
+  const groupsKey = 'docs-open-groups'
+  const scrollKey = 'docs-sidebar-scroll'
   try {
-    const prev = sessionStorage.getItem('docs-nav')
-    if (toc && prev !== null && prev !== current) toc.classList.add(depth(current) > depth(prev) ? 'nav-slide-in' : 'nav-slide-back')
-    sessionStorage.setItem('docs-nav', current)
+    const saved = new Set(JSON.parse(localStorage.getItem(groupsKey) || '[]'))
+    for (const d of document.querySelectorAll('.docs-toc-navigation details[data-group]')) {
+      if (saved.has(d.dataset.group)) d.open = true
+    }
+    const box = document.querySelector('.docs-nav-scroll')
+    const y = sessionStorage.getItem(scrollKey)
+    if (box && y !== null) box.scrollTop = +y
+    box?.addEventListener('scroll', () => sessionStorage.setItem(scrollKey, String(box.scrollTop)), { passive: true })
   } catch (e) {}
+  document.addEventListener(
+    'toggle',
+    (e) => {
+      const d = e.target
+      if (!(d instanceof HTMLDetailsElement) || !d.dataset.group || !d.closest('#toc')) return
+      // opened because it holds the current page: not the reader's choice
+      if (d.open && d.querySelector('a[aria-current="page"]')) return
+      try {
+        const saved = new Set(JSON.parse(localStorage.getItem(groupsKey) || '[]'))
+        if (d.open) saved.add(d.dataset.group)
+        else saved.delete(d.dataset.group)
+        localStorage.setItem(groupsKey, JSON.stringify([...saved]))
+      } catch (e) {}
+    },
+    true,
+  )
 
   // the URL changes on a click or Back before the new content arrives, so mark the link right away
   document.addEventListener('click', () => setTimeout(markCurrent, 0))

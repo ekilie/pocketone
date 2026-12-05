@@ -421,6 +421,9 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 	if out[tocFile], err = mainNav(root, m); err != nil {
 		return nil, err
 	}
+	if out[sidebarFile], err = sidebar(root, m, out); err != nil {
+		return nil, err
+	}
 	if err := versionFile(root, out); err != nil {
 		return nil, err
 	}
@@ -455,8 +458,8 @@ func index(m *manifest) string {
 	return b.String()
 }
 
-// The main nav (_private/toc.md) is hand-written; its Extend PocketOne section links Contracts and Extensions, whose pages
-// show a nav of their own (_private/docs-nav.js), written here: toc-contracts.md lists every contract and
+// The main nav (_private/toc.md) is hand-written; its Extensions section links Extensions and Contracts, each with a
+// nav of its own (a group in the docs sidebar, sidebar.go), written here: toc-contracts.md lists every contract and
 // toc-extensions.md every extension, by group.
 const (
 	contractsNav  = "site/pb_pages/(main)/_private/toc-contracts.md"
