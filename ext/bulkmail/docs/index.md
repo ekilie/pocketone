@@ -165,8 +165,9 @@ pocketone serve --dev
 ## Change it
 
 Every campaign ends with a footer of two links, **Unsubscribe** and **Settings**, then your postal address. To word it
-your way, fill in **Footer** on **Mail → Settings**: HTML with
-`{{unsubscribe_url}}` and `{{postal_address}}` (both required) and `{{settings_url}}`. To set it for the app in code instead,
+your way, edit **Footer** on **Mail → Settings**: HTML with
+`{{unsubscribe_url}}` and `{{postal_address}}` (both required) and `{{settings_url}}`. **Preview** shows it as you type,
+and **Reset to default** puts the default back. To set it for the app in code instead,
 put it in `pocketone.yaml`; the setting wins over it:
 
 ```yaml

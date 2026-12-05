@@ -65,8 +65,11 @@ own settings are on **Mail → Settings**, the last link in the Mail sidebar:
 - **Postal address**: shown in every campaign footer. Anti-spam laws require one, so until it's set no campaign
   sends except [transactional](#transactional) ones: Start, test sends and triggers say so, and a campaign sending when
   it's cleared pauses until it's back.
-- **Footer**: optional. The campaign footer as a template, over the built-in one and `bulkmail.footer` in
-  `pocketone.yaml`. It must contain `{{unsubscribe_url}}` and `{{postal_address}}`. Leave it empty to use the default, shown as its placeholder.
+- **Footer**: the campaign footer as a template, over the built-in one and `bulkmail.footer` in `pocketone.yaml`. It
+  starts as the default, marked **default**, and you edit it from there; **Reset to default** brings it back. It must
+  contain `{{unsubscribe_url}}` and `{{postal_address}}`. **Preview** below it shows the footer as it ends a message, as
+  you type, with the reason when it can't be saved; **Text version** shows the plain-text part. Saved as the default, it
+  follows `pocketone.yaml`.
 - **Unsubscribe mailbox**: optional. Adds a `mailto:` alternative to the `List-Unsubscribe` header.
 - **Links URL**: optional. The base of unsubscribe links instead of the Application URL.
 - **Unverify accounts on a bounce or complaint**: off by default. When on, a permanent bounce or a complaint also

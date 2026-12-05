@@ -19,6 +19,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 - **Footer you can word**: the campaign footer is a template (`{{unsubscribe_url}}` and `{{postal_address}}` required,
   `{{settings_url}}`). Built-in default "Unsubscribe · Settings", overridden by `bulkmail.footer` in
   `pocketone.yaml` (Bulk Mail's first yaml key, also per instance on Pocker), overridden by the **Footer** setting.
+  Mail → Settings shows the footer filled in with the default, **Reset to default**, and a live **Preview** (HTML and
+  text) from bulkmail/v1's new `preview-footer` op.
 - **Templates and triggers**: **Make template** turns a campaign into a template (status `template`) that never sends
   itself; `$bulkmail.trigger(name, {key, vars, hold})`, `Trigger` in Go and bulkmail/v1's `trigger` schedule a copy
   of it, once per key. Existing campaigns collections get the new fields and status on start.

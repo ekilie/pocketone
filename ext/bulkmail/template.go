@@ -224,6 +224,38 @@ func validateFooter(src string) error {
 	return nil
 }
 
+// PreviewFooter renders a footer template (empty: the app's default) for a sample recipient of a sample topic, with
+// the given postal address. The error says why the template can't be saved; the HTML and text are still filled in when
+// it renders.
+func (bm *BulkMail) PreviewFooter(src, postal string) (htmlOut, textOut string, err error) {
+	if strings.TrimSpace(src) == "" {
+		src = bm.defaultFooter()
+	}
+	const sample = "reader@example.com"
+	topic := "Announcements"
+	if topics, err := bm.Topics(); err == nil && len(topics) > 0 {
+		topic = topics[0].GetString("name")
+	}
+	data := map[string]any{
+		"email":           sample,
+		"unsubscribe_url": bm.UnsubscribeURL(sample, ""),
+		"settings_url":    bm.SettingsURL(sample),
+		"topic":           topic,
+		"app_name":        bm.app.Settings().Meta.AppName,
+	}
+	htmlOut, textOut, rerr := renderFooter(src, data, postal)
+	if rerr != nil {
+		return "", "", rerr
+	}
+	if verr := validateFooter(src); verr != nil {
+		return htmlOut, textOut, verr
+	}
+	if strings.TrimSpace(postal) == "" {
+		return htmlOut, textOut, errors.New("fill in Postal address: every campaign footer shows it, and nothing sends without it")
+	}
+	return htmlOut, textOut, nil
+}
+
 const postalMark = "\x00postal\x00"
 
 // renderFooter renders a footer template for one message, as HTML (inside a small grey paragraph under a rule) and as

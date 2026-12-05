@@ -446,3 +446,30 @@ func TestPostalAddressRequired(t *testing.T) {
 		t.Fatal("a footer without {{postal_address}} was accepted")
 	}
 }
+
+func TestPreviewFooter(t *testing.T) {
+	_, bm := newApp(t, Config{})
+	newTopic(t, bm, "Deep dives")
+
+	// empty renders the default, with the sample reader's links and the topic
+	h, txt, err := bm.PreviewFooter("", "1 Main St\nTown")
+	if err != nil || !strings.Contains(h, `">Unsubscribe</a> &middot; <a href="https://app.test/api/_c/mail.suppression/v1/manage?t=`) ||
+		!strings.Contains(h, "1 Main St<br>Town") || !strings.Contains(txt, "Settings: https://app.test/") {
+		t.Fatalf("default: %v\n%s\n%s", err, h, txt)
+	}
+	h, _, err = bm.PreviewFooter(`<a href="{{unsubscribe_url}}">Leave {{topic}}</a> {{postal_address}}`, "1 Main St")
+	if err != nil || !strings.Contains(h, ">Leave Deep dives</a> 1 Main St") {
+		t.Fatalf("custom: %v %s", err, h)
+	}
+	// a footer that can't be saved still renders, with the reason
+	h, _, err = bm.PreviewFooter(`<a href="{{settings_url}}">Prefs</a>`, "1 Main St")
+	if err == nil || !strings.Contains(h, ">Prefs</a>") {
+		t.Fatalf("no unsubscribe link: %v %s", err, h)
+	}
+	if _, _, err = bm.PreviewFooter("", ""); err == nil || !strings.Contains(err.Error(), "Postal address") {
+		t.Fatalf("no postal address: %v", err)
+	}
+	if _, _, err = bm.PreviewFooter("{{if}}", "1 Main St"); err == nil {
+		t.Fatal("a broken template rendered")
+	}
+}

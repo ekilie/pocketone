@@ -929,14 +929,39 @@
 
     function bulkmailSettings() {
         const data = store({ loading: true, saving: false, s: null, initSerialized: "" });
+        // the footer preview lives apart from the form's data, so a new preview doesn't redraw the form
+        const pv = store({ html: "", text: "", error: "" });
 
+        // the Footer box always holds a footer: the saved one, else the default, which is edited like any other
+        function loaded(values) {
+            values.footer = values.footer || values.defaultFooter || "";
+            return values;
+        }
+        function isDefault(s) {
+            return s.footer.trim() === (s.defaultFooter || "").trim();
+        }
         function snapshot() {
             return JSON.stringify(data.s);
         }
+        let previewTimer;
+        function preview(delay = 250) {
+            clearTimeout(previewTimer);
+            previewTimer = setTimeout(async () => {
+                try {
+                    const r = await api("preview-footer", { footer: data.s.footer, postalAddress: data.s.postalAddress || "" });
+                    pv.html = r.html;
+                    pv.text = r.text;
+                    pv.error = r.error || "";
+                } catch (err) {
+                    fail(err);
+                }
+            }, delay);
+        }
         async function load() {
             try {
-                data.s = await getSettings();
+                data.s = loaded(await getSettings());
                 data.initSerialized = snapshot();
+                preview(0);
             } catch (err) {
                 fail(err);
             }
@@ -946,13 +971,13 @@
             e.preventDefault();
             data.saving = true;
             try {
-                data.s = await saveSettings({
+                data.s = loaded(await saveSettings({
                     postalAddress: data.s.postalAddress,
                     unsubscribeMailto: data.s.unsubscribeMailto,
                     linksUrl: data.s.linksUrl,
-                    footer: data.s.footer || "",
+                    footer: isDefault(data.s) ? "" : data.s.footer, // the default is saved as none, so it follows pocketone.yaml
                     unverifyOnFeedback: !!data.s.unverifyOnFeedback,
-                });
+                }));
                 data.initSerialized = snapshot();
                 app.toasts.success("Saved bulk mail settings.");
             } catch (err) {
@@ -977,12 +1002,39 @@
                         : t.p({ className: "txt-danger" }, "Bulk mail isn't available for this app."),
                 ),
                 t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Postal address"),
-                    t.textarea({ rows: 3, value: () => s.postalAddress || "", oninput: (e) => (s.postalAddress = e.target.value) })),
+                    t.textarea({ rows: 3, value: () => s.postalAddress || "", oninput: (e) => { s.postalAddress = e.target.value; preview(); } })),
                     t.div({ className: "field-help" }, "Shown in every campaign footer (anti-spam laws require one).")),
-                t.div({ className: "col-lg-12" }, t.div({ className: "field" }, t.label({}, "Footer"),
-                    t.textarea({ rows: 3, className: "txt-mono", placeholder: s.defaultFooter || "",
-                        value: () => s.footer || "", oninput: (e) => (s.footer = e.target.value) })),
-                    t.div({ className: "field-help" }, "Ends every campaign that isn't transactional. HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Empty uses the default shown, from pocketone.yaml (bulkmail.footer) or built in.")),
+                t.div({ className: "col-lg-12" },
+                    t.div({ className: "field" },
+                        t.label({ className: "flex" },
+                            t.span({ className: "txt" }, "Footer"),
+                            t.span({ className: () => `label m-l-5 ${isDefault(s) ? "" : "hidden"}` }, "default"),
+                            t.button({
+                                type: "button",
+                                className: () => `link-hint txt-sm m-l-auto ${isDefault(s) ? "hidden" : ""}`,
+                                style: "background:none;border:0;padding:0;cursor:pointer",
+                                onclick: () => { s.footer = s.defaultFooter || ""; preview(0); },
+                            }, t.i({ className: "ri-arrow-go-back-line", ariaHidden: true }), t.span({ className: "txt" }, "Reset to default")),
+                        ),
+                        t.textarea({ rows: 3, className: "txt-mono", value: () => s.footer, oninput: (e) => { s.footer = e.target.value; preview(); } })),
+                    t.div({ className: "field-help" }, "Ends every campaign that isn't transactional. HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. The default comes from pocketone.yaml (bulkmail.footer) or is built in."),
+                ),
+                t.div({ className: "col-lg-12" },
+                    t.div({ className: "field" },
+                        t.label({}, "Preview"),
+                        t.iframe({
+                            className: "bulkmail-footer-preview",
+                            sandbox: "",
+                            title: "Footer preview",
+                            style: "display:block;width:100%;height:110px;border:1px solid var(--baseAlt2Color);border-radius:var(--baseRadius);background:#fff",
+                            srcdoc: () => `<body style="margin:0 12px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif">${pv.html}</body>`,
+                        }),
+                    ),
+                    t.div({ className: () => `txt-danger m-t-5 ${pv.error ? "" : "hidden"}` }, () => pv.error),
+                    t.details({ className: "m-t-5" },
+                        t.summary({ className: "txt-hint" }, "Text version"),
+                        t.pre({ className: "txt-mono txt-sm", style: "white-space:pre-wrap" }, () => pv.text.trim())),
+                ),
                 t.div({ className: "col-lg-6" }, t.div({ className: "field" }, t.label({}, "Unsubscribe mailbox"),
                     t.input({ type: "email", value: () => s.unsubscribeMailto || "", oninput: (e) => (s.unsubscribeMailto = e.target.value) })),
                     t.div({ className: "field-help" }, "Optional mailto: alternative in the List-Unsubscribe header.")),

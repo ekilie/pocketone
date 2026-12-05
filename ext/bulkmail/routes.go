@@ -105,6 +105,15 @@ func (c campaigns) Preview(_ context.Context, _ extkit.Auth, in bulkmailv1.Previ
 	return p, nil
 }
 
+func (c campaigns) PreviewFooter(_ context.Context, _ extkit.Auth, in bulkmailv1.FooterInput) (bulkmailv1.FooterPreview, error) {
+	h, t, err := c.bm.PreviewFooter(in.Footer, in.PostalAddress)
+	out := bulkmailv1.FooterPreview{HTML: h, Text: t}
+	if err != nil {
+		out.Error = err.Error()
+	}
+	return out, nil
+}
+
 func (c campaigns) Trigger(_ context.Context, _ extkit.Auth, in bulkmailv1.TriggerInput) (bulkmailv1.Campaign, error) {
 	hold, err := parseHold(in.Hold)
 	if err != nil {

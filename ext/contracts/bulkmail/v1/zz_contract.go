@@ -123,6 +123,22 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 		},
 	},
 	extkit.Op[Campaigns]{
+		Name:   "preview_footer",
+		Desc:   "Renders a campaign footer template for a sample recipient, before it's saved: the settings page's live preview. An empty Footer renders the app's default. A template that can't be used is reported in Error.",
+		Method: "POST",
+		Path:   "preview-footer",
+		Read:   true,
+		In:     reflect.TypeOf(FooterInput{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in FooterInput
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.PreviewFooter(ctx, a, in)
+		},
+	},
+	extkit.Op[Campaigns]{
 		Name:   "test",
 		Desc:   "Sends a campaign's message to one address, marked as a test.",
 		Method: "POST",
@@ -244,6 +260,20 @@ func OnPreview(owner any, fn func(e *extkit.CallEvent, in *PreviewInput) error) 
 	})
 }
 
+func (d *guardCampaigns) PreviewFooter(ctx context.Context, a extkit.Auth, in FooterInput) (FooterPreview, error) {
+	return extkit.Run(d.g, a, "preview_footer", &in, func(in *FooterInput) (FooterPreview, error) {
+		return d.inner.PreviewFooter(ctx, a, *in)
+	})
+}
+
+// OnPreviewFooter binds fn to preview_footer calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// to continue; return an error to refuse. in is the call's input; changes reach the provider.
+func OnPreviewFooter(owner any, fn func(e *extkit.CallEvent, in *FooterInput) error) {
+	W.On(owner, "preview_footer").BindFunc(func(e *extkit.CallEvent) error {
+		return fn(e, e.Input.(*FooterInput))
+	})
+}
+
 func (d *guardCampaigns) Test(ctx context.Context, a extkit.Auth, in TestInput) (Sent, error) {
 	return extkit.Run(ctx, d.g, a, "test", &in, func(in *TestInput) (Sent, error) {
 		return d.inner.Test(ctx, a, *in)
@@ -311,6 +341,11 @@ func (c *Client) Cancel(ctx context.Context, _ extkit.Auth, in Ref) (Campaign, e
 func (c *Client) Preview(ctx context.Context, _ extkit.Auth, in PreviewInput) (Preview, error) {
 	var out Preview
 	return out, c.c.Call(ctx, "POST", "preview", in, &out)
+}
+
+func (c *Client) PreviewFooter(ctx context.Context, _ extkit.Auth, in FooterInput) (FooterPreview, error) {
+	var out FooterPreview
+	return out, c.c.Call(ctx, "POST", "preview-footer", in, &out)
 }
 
 func (c *Client) Test(ctx context.Context, _ extkit.Auth, in TestInput) (Sent, error) {
