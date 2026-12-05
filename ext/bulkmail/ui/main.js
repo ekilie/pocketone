@@ -963,7 +963,7 @@
             clearTimeout(previewTimer);
             previewTimer = setTimeout(async () => {
                 try {
-                    const r = await api("preview-footer", { footer: data.s.footer, postalAddress: data.s.postalAddress || "" });
+                    const r = await app.pb.send("/api/_ext/bulkmail/preview-footer", { method: "POST", body: { footer: data.s.footer, postalAddress: data.s.postalAddress || "" } });
                     pv.html = r.html;
                     pv.text = r.text;
                     pv.error = r.error || "";

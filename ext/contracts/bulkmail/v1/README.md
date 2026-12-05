@@ -1,6 +1,6 @@
 ---
 owners: ["@benallfree"]
-summary: "Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; preview a footer; fire a template."
+summary: "Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; fire a template."
 ---
 
 # bulkmail/v1
@@ -20,7 +20,6 @@ A wire contract ([bulkmail.go](bulkmail.go)).
 | Start | `/api/_c/bulkmail/v1/start` | `{"campaign": "<id>", "limit": 0}` | `bulkmail` |
 | Pause, Resume, Cancel | `/api/_c/bulkmail/v1/pause` (`resume`, `cancel`) | `{"campaign": "<id>"}` | `bulkmail` |
 | Preview | `/api/_c/bulkmail/v1/preview` | `{"campaign": "<id>", "email": ""}` | `bulkmail:read` |
-| Preview footer | `/api/_c/bulkmail/v1/preview-footer` | `{"footer": "", "postalAddress": "1 Main St"}` | `bulkmail:read` |
 | Test | `/api/_c/bulkmail/v1/test` | `{"campaign": "<id>", "to": ""}` | `bulkmail` |
 | Trigger | `/api/_c/bulkmail/v1/trigger` | `{"template": "<name or id>", "key": "", "vars": {}, "hold": "10m"}` | `bulkmail` |
 

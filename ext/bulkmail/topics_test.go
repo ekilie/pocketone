@@ -476,3 +476,26 @@ func TestPreviewFooter(t *testing.T) {
 		t.Fatal("a broken template rendered")
 	}
 }
+
+// The footer preview is Bulk Mail's own unpublished route, for superusers, and not a bulkmail/v1 operation.
+func TestPreviewFooterRoute(t *testing.T) {
+	app, bm := newApp(t, Config{})
+	factory := func(testing.TB) *tests.TestApp { return app }
+	auth := map[string]string{"Authorization": superuserToken}
+	for _, sc := range []tests.ApiScenario{
+		{Name: "default footer", Method: http.MethodPost, URL: "/api/_ext/bulkmail/preview-footer", Headers: auth,
+			Body: strings.NewReader(`{"footer":"","postalAddress":"1 Main St"}`), ExpectedStatus: 200,
+			ExpectedContent: []string{`"html":`, `1 Main St`}, TestAppFactory: factory},
+		{Name: "a footer that can't be used", Method: http.MethodPost, URL: "/api/_ext/bulkmail/preview-footer", Headers: auth,
+			Body: strings.NewReader(`{"footer":"no links","postalAddress":"1 Main St"}`), ExpectedStatus: 200,
+			ExpectedContent: []string{`"error":`}, TestAppFactory: factory},
+		{Name: "guest", Method: http.MethodPost, URL: "/api/_ext/bulkmail/preview-footer",
+			Body: strings.NewReader(`{}`), ExpectedStatus: 401, ExpectedContent: []string{`"data":{}`}, TestAppFactory: factory},
+		{Name: "not in the contract", Method: http.MethodPost, URL: "/api/_c/bulkmail/v1/preview-footer", Headers: auth,
+			Body: strings.NewReader(`{}`), ExpectedStatus: 404, ExpectedContent: []string{`"data":{}`}, TestAppFactory: factory},
+	} {
+		sc.DisableTestAppCleanup = true
+		sc.Test(t)
+	}
+	bm.StopSender()
+}

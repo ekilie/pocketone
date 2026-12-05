@@ -329,7 +329,7 @@ React to activity with record hooks on the collections below, for example
 
 ### API: contracts
 
-Bulk Mail has no routes of its own. Its API is two contracts it provides, plus a section in
+Bulk Mail's API is two contracts it provides, plus a section in
 [settings/v1](../contracts/settings/v1/README.md) (`?extension=bulkmail`: sender details and limits; the link-signing
 secret is never returned):
 
@@ -337,6 +337,9 @@ secret is never returned):
 |---|---|
 | [bulkmail/v1](../contracts/bulkmail/v1/README.md) | Count an audience; start, pause, resume, cancel, preview and test a campaign (superusers). |
 | [mail.suppression/v1](../contracts/mail/suppression/v1/README.md) | The suppression list (check, suppress, unsuppress) and the unsubscribe link in every message (public, signed). Bulk Mail keeps it by default; when another extension provides it, Bulk Mail asks that one before queueing and before each send. |
+
+Its dashboard screens also call a few unpublished routes under `/api/_ext/bulkmail/` (superusers only), such as the
+footer preview on Mail → Settings. They change with the screens and aren't for other callers.
 
 Campaigns and suppressions are created and edited through the regular records API. A campaign's `from_name` and
 `from_address` override the app's sender, but only through the records API, JS or Go (the dashboard doesn't show

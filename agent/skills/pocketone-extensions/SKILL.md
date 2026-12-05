@@ -67,8 +67,12 @@ go run ./.github/extensions check
 
 ## The rules every extension follows
 
-- **No routes of its own.** Every API a client can call is a contract operation under `/api/_c/<id>/`. Only paths a
+- **Its API is contracts.** Every API a client can call is a contract operation under `/api/_c/<id>/`. Only paths a
   standard fixes stay at the root (`/.well-known/*`, `/mcp`), and those belong to existing extensions.
+- **Its own screens may call an unpublished API.** Routes only the extension's own dashboard UI calls go under
+  `/api/_ext/<name>/` (`extkit.ExtRoutes(se, Name)`, superusers only, handlers wrapped in `extkit.ExtJSON`). They
+  carry no promise: no contract, no MCP tool, no hooks, no client, and API tokens don't reach them. Once anything
+  else needs one (another extension, `pb_hooks`, an agent, the CLI), it becomes a contract operation.
 - **Never import another extension's module** (tests and examples may). Anything shared (helpers, scopes, a client)
   belongs in the contract package.
 - **Declare by contract id, never by extension name**, in `Contracts()`: `Implements`, `Defaults`, `Wraps`,
@@ -165,7 +169,7 @@ func TestConformance(t *testing.T) {
 ```
 
 The conformance test checks that the extension registers, migrates, serves and shuts down with no goroutines left
-behind, has only contract routes, names its collections right, and serves several apps from one value. Pass
+behind, has only contract routes (and its own `/api/_ext/<name>/`), names its collections right, and serves several apps from one value. Pass
 `conformance.Options{Deps: ...}` for extensions it requires and `Setup` when it adds MCP tools.
 
 `modes_test.go` runs the same test body on the real `pocketone` binary in each mode with `ext/extkit/modetest`:

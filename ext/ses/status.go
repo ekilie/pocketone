@@ -14,7 +14,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
 	kvv1 "pocketone.dev/ext/contracts/kv/v1"
-	sesv1 "pocketone.dev/ext/contracts/mail/feedback/ses/v1"
 	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 )
 
@@ -169,14 +168,14 @@ func (s *SES) Tick(step string, done bool) error {
 var manualSteps = []string{"identity", "notifications"}
 
 // Setup is the checklist as it stands.
-func (s *SES) Setup() (sesv1.Setup, error) {
+func (s *SES) Setup() (checklist, error) {
 	st, err := s.loadState()
 	if err != nil {
-		return sesv1.Setup{}, err
+		return checklist{}, err
 	}
 	settings, err := load(s.app)
 	if err != nil {
-		return sesv1.Setup{}, err
+		return checklist{}, err
 	}
 	endpoint := s.apiBase(settings) + endpointPath
 	host := s.smtpHost()
@@ -226,7 +225,7 @@ func (s *SES) Setup() (sesv1.Setup, error) {
 		testState, testDetail = "done", "Bounce reporting works: a report arrived "+day(verified)+"."
 	}
 
-	steps := []sesv1.Step{
+	steps := []checklistStep{
 		{ID: "identity", Title: "Verify your domain in SES and request production access", Manual: true,
 			State: identityState, Detail: identityDetail, Body: []string{
 				"In the AWS console, open Amazon SES → Identities and verify the domain you send from (its DKIM records).",
@@ -249,7 +248,7 @@ func (s *SES) Setup() (sesv1.Setup, error) {
 			"Sends a message to SES's bounce simulator (" + simulatorBounce + ") through the form above. Its bounce comes back through SNS like a real one, which proves the whole path. It doesn't count against your sending reputation.",
 		}},
 	}
-	out := sesv1.Setup{Steps: steps, Endpoint: endpoint}
+	out := checklist{Steps: steps, Endpoint: endpoint}
 	if !verified.IsZero() {
 		out.Verified = verified.Format(time.RFC3339)
 	}

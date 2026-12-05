@@ -1,6 +1,6 @@
 // Package bulkmailv1 is the bulkmail/v1 contract: campaigns to many recipients, sent at a safe pace. Campaigns are
 // records in the provider's collection (created and edited with PocketBase's records API); this contract runs them:
-// count an audience, start, pause, resume, cancel, preview and test a campaign, preview a footer, and fire a template. Unsubscribes and bounces are
+// count an audience, start, pause, resume, cancel, preview and test a campaign, and fire a template. Unsubscribes and bounces are
 // mail.suppression/v1 and mail.feedback/v1.
 //
 // A wire contract at /api/_c/bulkmail/v1.
@@ -50,12 +50,6 @@ type Campaigns interface {
 	//
 	//op: POST preview read
 	Preview(ctx context.Context, a extkit.Auth, in PreviewInput) (Preview, error)
-
-	// PreviewFooter renders a campaign footer template for a sample recipient, before it's saved: the settings page's
-	// live preview. An empty Footer renders the app's default. A template that can't be used is reported in Error.
-	//
-	//op: POST preview-footer read
-	PreviewFooter(ctx context.Context, a extkit.Auth, in FooterInput) (FooterPreview, error)
 
 	// Test sends a campaign's message to one address, marked as a test.
 	//
@@ -122,19 +116,6 @@ type Preview struct {
 	HTML    string            `json:"html"`
 	Text    string            `json:"text"`
 	Headers map[string]string `json:"headers"`
-}
-
-// FooterInput is a footer to preview and the postal address to show in it.
-type FooterInput struct {
-	Footer        string `json:"footer"`
-	PostalAddress string `json:"postalAddress"`
-}
-
-// FooterPreview is a rendered footer, as it ends the HTML and the text part of a message.
-type FooterPreview struct {
-	HTML  string `json:"html"`
-	Text  string `json:"text"`
-	Error string `json:"error,omitempty"` // why the footer can't be saved (it's still rendered when it parses)
 }
 
 // TestInput is where a test message goes.

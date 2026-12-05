@@ -19,9 +19,9 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// Bulk mail has no routes of its own: its API is the bulkmail/v1 and mail.suppression/v1 contracts, and its settings
-// are a settings/v1 section. Bounces and complaints reach it as mail.feedback/v1 events, from whichever extension
-// receives the mail provider's reports (ext/ses for Amazon SES).
+// Bulk mail's API is the bulkmail/v1 and mail.suppression/v1 contracts, and its settings are a settings/v1 section
+// (its own screens' unpublished routes are in screens.go). Bounces and complaints reach it as mail.feedback/v1 events,
+// from whichever extension receives the mail provider's reports (ext/ses for Amazon SES).
 const (
 	unsubscribePath = "/api/_c/mail.suppression/v1/unsubscribe"
 	managePath      = "/api/_c/mail.suppression/v1/manage"
@@ -103,15 +103,6 @@ func (c campaigns) Preview(_ context.Context, _ extkit.Auth, in bulkmailv1.Previ
 		p.To = msg.To[0].Address
 	}
 	return p, nil
-}
-
-func (c campaigns) PreviewFooter(_ context.Context, _ extkit.Auth, in bulkmailv1.FooterInput) (bulkmailv1.FooterPreview, error) {
-	h, t, err := c.bm.PreviewFooter(in.Footer, in.PostalAddress)
-	out := bulkmailv1.FooterPreview{HTML: h, Text: t}
-	if err != nil {
-		out.Error = err.Error()
-	}
-	return out, nil
 }
 
 func (c campaigns) Trigger(_ context.Context, _ extkit.Auth, in bulkmailv1.TriggerInput) (bulkmailv1.Campaign, error) {

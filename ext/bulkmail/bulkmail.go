@@ -189,6 +189,7 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 			return err
 		}
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: "bulkmail", FS: ui})
+		bm.bindScreens(se)
 		bm.StartSender()
 		return se.Next()
 	})

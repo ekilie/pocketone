@@ -4,7 +4,7 @@
 // Served at /_/extensions/ses/main.js. Plain DOM plus the dashboard's app.pb client.
 
 (() => {
-    const base = "/api/_c/mail.feedback.ses/v1/";
+    const base = "/api/_ext/ses/";
     const el = (tag, props = {}, ...children) => {
         const node = document.createElement(tag);
         for (const [k, v] of Object.entries(props)) {

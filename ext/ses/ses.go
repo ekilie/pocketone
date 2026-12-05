@@ -63,11 +63,12 @@ func UI() fs.FS {
 
 // Register implements extkit.Extension.
 func (e *Extension) Register(app core.App, _ extkit.Config) error {
+	s := newSES(app, e.cfg)
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.UIExtensions = append(se.UIExtensions, core.UIExtension{Name: Name, FS: UI()})
+		s.bindScreens(se)
 		return se.Next()
 	})
-	s := newSES(app, e.cfg)
 	feedbackv1.Contract.Provide(app, source{s})
 	sesv1.Contract.Provide(app, receiver{s})
 	settingsv1.Add(app, section{s})
@@ -123,20 +124,4 @@ func (r receiver) SNS(_ context.Context, _ extkit.Auth, in extkit.RawIn) (sesv1.
 		return sesv1.Ack{}, &extkit.Error{Code: "rejected", Message: "rejected", Status: 400}
 	}
 	return sesv1.Ack{Accepted: n}, nil
-}
-
-func (r receiver) Setup(context.Context, extkit.Auth) (sesv1.Setup, error) { return r.s.Setup() }
-
-func (r receiver) Test(context.Context, extkit.Auth) (sesv1.Setup, error) {
-	if err := r.s.SendTest(); err != nil {
-		return sesv1.Setup{}, &extkit.Error{Code: "bad_request", Message: err.Error(), Status: 400}
-	}
-	return r.s.Setup()
-}
-
-func (r receiver) Tick(_ context.Context, _ extkit.Auth, in sesv1.TickInput) (sesv1.Setup, error) {
-	if err := r.s.Tick(in.Step, in.Done); err != nil {
-		return sesv1.Setup{}, &extkit.Error{Code: "bad_request", Message: err.Error(), Status: 400}
-	}
-	return r.s.Setup()
 }

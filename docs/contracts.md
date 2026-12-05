@@ -12,8 +12,9 @@ An extension that keeps the promise **provides** the contract. Everything else t
 extension behind it: the dashboard, the `pocketone` command, an AI agent over MCP, your `pb_hooks`, and other
 extensions.
 
-That's the whole rule: **every API an extension offers is a contract.** Extensions have no private routes and never
-import each other.
+That's the whole rule: **every API an extension offers is a contract.** Extensions never import each other. The one
+exception is an extension's own dashboard screens, which may call its unpublished routes under
+`/api/_ext/<extension>/`: superusers only, with no promise to anyone else, changing whenever the screens do.
 
 ## An example: restore/v1
 
@@ -47,7 +48,8 @@ change.
 - **Build on anything.** Extensions depend on contracts, not on each other: Deploy requires `remote/v1`, not "the
   Remotes extension". Replace Remotes and Deploy keeps working.
 - **One surface, promised.** If a client can call it, it's in a contract: named, versioned, documented and checked.
-  Every extension route lives under `/api/_c/<contract id>/`; only paths a standard fixes stay at the root
+  Every extension API lives under `/api/_c/<contract id>/` (an extension's own screens may also call its unpublished
+  `/api/_ext/<extension>/` routes); only paths a standard fixes stay at the root
   (`/.well-known/*`, `/mcp`, and the fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt,
   robots-txt and sitemap-xml), which an app's own files replace).
 - **Written once, reachable everywhere.** A contract's interface is the source for everything around it. Each

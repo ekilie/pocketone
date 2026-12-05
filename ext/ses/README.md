@@ -123,7 +123,9 @@ accepted only when its signature checks out against a certificate fetched over H
 `sns.<region>.amazonaws.com` host (cached per URL), and, when topics are set, its topic is one of them. Subscription
 confirmations are confirmed by fetching their `SubscribeURL`, which must be an SNS host too. What the extension saw
 (the confirmed subscription, the last report, the last proof and the SMTP host it was for, the pending test, the
-ticked steps) is kept in the key-value store as `_ses/state`.
+ticked steps) is kept in the key-value store as `_ses/state`. The checklist calls the extension's own unpublished routes under
+`/api/_ext/ses/` (`setup`, `test`, `tick`; superusers only), which change with the checklist and aren't for other
+callers.
 
 ## License
 

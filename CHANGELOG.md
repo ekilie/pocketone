@@ -58,6 +58,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 ### Added
 
 - [Access](ext/access/README.md), a standard extension: the app's policy of who holds which contract scopes. Rows name an auth collection, an optional filter on the caller's record and the grants; extensions ship defaults, `pocketone.yaml` adds rows under `access: rows:`, and a superuser switches defaults off and adds rows in Settings → Access. The superusers row is fixed.
+- An extension's own dashboard screens can call its unpublished routes under `/api/_ext/<name>/` (`extkit.ExtRoutes`, superusers only): no contract, MCP tool or hooks, and no promise to other callers. Everything else stays a contract ([How contracts work](docs/contracts.md)).
 - Extension settings forms (settings/v1) have a `textarea` field type for several lines of text, such as the [llms.txt](ext/llms-txt/README.md) preamble.
 
 ### Changed

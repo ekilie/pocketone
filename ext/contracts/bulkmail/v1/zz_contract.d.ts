@@ -41,14 +41,6 @@ declare namespace contracts.bulkmail.v1 {
   }
 
   /**
-   * FooterInput is a footer to preview and the postal address to show in it.
-   */
-  interface FooterInput {
-    footer: string;
-    postalAddress: string;
-  }
-
-  /**
    * TestInput is where a test message goes.
    */
   interface TestInput {
@@ -133,16 +125,6 @@ declare function onBulkmailCancel(handler: (e: contracts.CallEvent<contracts.bul
  * @group PocketOne
  */
 declare function onBulkmailPreview(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.PreviewInput>) => void): void;
-/**
- * PreviewFooter renders a campaign footer template for a sample recipient, before it's saved: the settings page's
- * live preview. An empty Footer renders the app's default. A template that can't be used is reported in Error.
- *
- * Runs on every preview_footer call to bulkmail/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
- * refuse.
- *
- * @group PocketOne
- */
-declare function onBulkmailPreviewFooter(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.FooterInput>) => void): void;
 /**
  * Test sends a campaign's message to one address, marked as a test.
  *

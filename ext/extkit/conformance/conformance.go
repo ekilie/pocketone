@@ -405,9 +405,10 @@ func start(app *core.BaseApp, p extkit.Extension, layers extkit.Config) error {
 	return run(app)
 }
 
-// CheckRoutes: every route the extension adds is a contract's, under /api/_c/ (mounted by extkit); or /.well-known/
-// (what a standard fixes at the root), /mcp, or the dashboard's /_/extensions/ (its admin screens), unless
-// Options.AllowRoutes lists it with a reason. Extensions have no routes of their own: their API is contracts.
+// CheckRoutes: every route the extension adds is a contract's, under /api/_c/ (mounted by extkit); its own unpublished
+// API under /api/_ext/<name>/ (for its own screens); or /.well-known/ (what a standard fixes at the root), /mcp, or the
+// dashboard's /_/extensions/ (its admin screens), unless Options.AllowRoutes lists it with a reason. Everything else
+// an extension offers is contracts.
 func CheckRoutes(t TB, p extkit.Extension, o Options) {
 	without := newApp(t, o)
 	if err := start(without, nil, nil); err != nil {
@@ -431,13 +432,14 @@ func CheckRoutes(t TB, p extkit.Extension, o Options) {
 		}
 		switch {
 		case strings.HasPrefix(path, extkit.ContractPrefix), strings.HasPrefix(path, "/.well-known/"), path == "/mcp",
-			strings.HasPrefix(path, "/_/extensions/"):
+			strings.HasPrefix(path, "/_/extensions/"),
+			path == extkit.ExtPath(p.Name(), ""), strings.HasPrefix(path, extkit.ExtPath(p.Name(), "")+"/"):
 			continue
 		}
 		if _, ok := o.AllowRoutes[path]; ok {
 			continue
 		}
-		t.Errorf("route %q: an extension's API is contracts, under %s<id>/ (ext/contracts); or list it in AllowRoutes with a reason", route, extkit.ContractPrefix)
+		t.Errorf("route %q: an extension's API is contracts, under %s<id>/ (ext/contracts), or its own unpublished API under %s; or list it in AllowRoutes with a reason", route, extkit.ContractPrefix, extkit.ExtPath(p.Name(), ""))
 	}
 }
 
