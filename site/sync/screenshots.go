@@ -53,19 +53,6 @@ func screenshotURL(file string) string {
 	return "/" + file
 }
 
-// screenshotsFor are the catalog's screenshots shown on a page, as Markdown images.
-func screenshotsFor(shots []screenshot, page string) string {
-	var b strings.Builder
-	for _, s := range shots {
-		for _, p := range s.Pages {
-			if p == page {
-				fmt.Fprintf(&b, "![%s](%s)\n\n", s.Shows, screenshotURL(s.File))
-			}
-		}
-	}
-	return b.String()
-}
-
 // checkScreenshots fails when the catalog and the docs disagree: a missing file, a listed page that doesn't show it,
 // or an image under docs/screenshots the catalog doesn't list. pageText is a page's text by URL (generated pages from
 // out, the rest from disk).

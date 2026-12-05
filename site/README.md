@@ -38,18 +38,24 @@ cd site/sync && go run .
 - Each `ext/<name>/README.md` becomes `/docs/extensions/<name>`, with the extension's `pocketone.yaml` keys (from
   `pocketone config --json`, so it builds `examples/pocketone`) added to its `## Configure` section. Other `.md` files
   in the extension folder (`CHANGELOG.md` aside) become guides under it; `docs/extensions.md` becomes `/docs/writing-an-extension`.
-- The site stands alone: an extension's end-user docs, its `docs/` folder (pages, see `extsite.go` and
-  [Writing an extension](../docs/extensions.md#what-an-extension-folder-contains)), are copied into the site's own docs
-  tree at the `path:` its `docs/index.md` names (`path: /docs/bulk-mail` puts the folder at `(main)/docs/bulk-mail/`),
-  with their relative links pointed at site URLs and `source:` added for the edit link. `section:` (and `nav:`) put
-  the landing page in the main nav. Sync fails on a `path:` that would take a hand-written page or another extension's,
-  and on a hand-written walkthrough in `(main)/docs/features/`, whose `index.md` is only a hub. An optional
-  `docs/_private/toc.md` becomes `(main)/_private/toc-<name>.md`, the sidebar of every page under the docs' path
+- The site stands alone, and every folder that puts pages on it does so the same way, as a **docs tree**
+  (`docstree.go`): a folder that `docsTreeGlobs` lists (`ext/*`, `ext/pages/starters`, `ext/pages/starters/*`,
+  `examples`, `examples/*`) and that has a `docs/` folder of pages. Its `docs/` is copied into the site's own docs at
+  the `path:` its `docs/index.md` names (`path: /docs/bulk-mail` puts the folder at `(main)/docs/bulk-mail/`), with
+  relative links pointed at site URLs and `source:` added for the edit link. `section:` (and `nav:`) link the landing
+  page: in the main nav for a tree at the top, or in the nav of the tree whose path holds it (Stripe at
+  `/docs/billing/stripe` is in Billing's nav, each kit at `/docs/starters/<kit>` in the Starter kits nav). A
+  `<!-- docs-trees -->` line in a landing page becomes a table of the trees inside it (the kits list). An optional
+  `docs/_private/toc.md` becomes `(main)/_private/toc-<name>.md`, the sidebar of every page under the tree's path
   (`_private/docs-nav.js`, loaded with `ctx.resolve` so a deploy takes effect without a restart, picks it, the deepest
-  path winning; `_private/site-navs.js` lists every extension's path and whether it has a nav). A nav link into or out
-  of such docs loads the whole page (`assets/docs.js`), so the sidebar changes. Moving the docs is a change to `path:`
-  alone; sync removes the old copies, and old URLs aren't redirected. Its `blog/*.md` posts are copied into
-  `(main)/blog/` (only files sync wrote are ever removed there).
+  path winning; `_private/site-navs.js` lists every tree's path and whether it has a nav); a tree with trees inside it
+  needs one. A nav link into or out of such docs loads the whole page (`assets/docs.js`), so the sidebar changes. Sync
+  fails on a `path:` that would take a hand-written page or another tree's, and on a hand-written walkthrough in
+  `(main)/docs/features/`, whose `index.md` is only a hub. Moving a tree is a change to `path:` alone; sync removes
+  the old copies, and old URLs aren't redirected. A kit's `docs/` stays out of the apps `pocketone pages create`
+  makes from it.
+- An extension's `blog/*.md` posts are copied into `(main)/blog/` (`blog.go`; only files sync wrote are ever removed
+  there).
 - It also writes `/docs/config-reference`: every `pocketone.yaml` section.
 - Links between extensions and docs point at the site pages; links to source files point at GitHub.
 - The old URLs from before plugins were called extensions (`/docs/plugins/**`, `/docs/writing-a-plugin`) answer 301

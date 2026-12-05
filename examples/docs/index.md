@@ -1,6 +1,8 @@
 ---
 title: Example apps
 description: Complete PocketOne apps to start from - the Pages starter kits - what each does and how it's built.
+path: /docs/examples
+section: How-to guides
 ---
 
 # Example apps
@@ -11,5 +13,5 @@ repository, ready to copy.
 
 ## Starter kits
 
-To start an app of your own instead, begin from a [starter kit](/docs/starters): `pocketone pages create myapp --starter
+To start an app of your own instead, begin from a [starter kit](../../ext/pages/starters/docs/index.md): `pocketone pages create myapp --starter
 <kit>`.

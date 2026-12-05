@@ -2,7 +2,7 @@
 title: Paddle
 description: "Sell through Paddle Billing with Billing: Paddle.js checkout, the customer portal, subscription changes, refunds and signed webhooks, with Paddle as merchant of record."
 path: /docs/billing/paddle
-section: Billing
+section: Processors
 ---
 
 # Paddle

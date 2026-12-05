@@ -37,9 +37,6 @@
 # Billing
 
 - [Billing](/docs/billing)
-- [Stripe](/docs/billing/stripe)
-- [Paddle](/docs/billing/paddle)
-- [Creem](/docs/billing/creem)
 
 # AI
 

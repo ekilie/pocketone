@@ -1,4 +1,6 @@
-// Command sync copies the extension docs from ext/ into the pocketone.dev site (site/pb_pages), so they are written once.
+// Command sync writes the generated parts of the pocketone.dev site (site/pb_pages) from the repo, so each is written once:
+// the docs trees (any folder's docs/, see docstree.go: extensions' end-user docs, the starter kits, the example apps),
+// the extension READMEs and references, and the agent copies.
 //
 //	cd site/sync && go run .             # write the generated pages
 //	cd site/sync && go run . --validate  # fail only if the pages can't be generated (pull requests)
@@ -12,7 +14,7 @@
 // `pocketone config --json`) added to Configure. Other top-level .md files in the extension folder become guides under
 // the page.
 //
-// It owns: pb_pages/(main)/docs/extensions/**, pb_pages/(main)/docs/config-reference.md, pb_pages/(main)/docs/writing-an-extension.md (from docs/extensions.md), the Contracts and
+// It owns: every docs tree's copy (at the `path:` its docs/index.md names) and nav (toc-<name>.md, site-navs.js), pb_pages/(main)/docs/extensions/**, pb_pages/(main)/docs/config-reference.md, pb_pages/(main)/docs/writing-an-extension.md (from docs/extensions.md), the Contracts and
 // Extensions navs (pb_pages/(main)/_private/toc-contracts.md, toc-extensions.md; the main toc.md is hand-written), each site's llms.txt and llms-full.txt, and the Agent
 // Skills' reference folders (agent/skills/*/reference; see agent.go). Each extension's catalogue entry (title, group,
 // summary) is in the front matter of its README; site/extensions.json holds the groups and the few folders without a
@@ -55,13 +57,7 @@ type extension struct {
 	Name, Title, Group, Summary string
 	Link                        string // no README: point here (repo path) instead
 	guides                      []guide
-	site                        []string  // ext/<name>/docs, paths relative to it (extsite.go)
-	blog                        []string  // ext/<name>/blog/*.md, file names
-	nav                         string    // the site's nav sections, ready for the docs nav
-	landing                     bool      // it has docs (ext/<name>/docs/index.md), copied to the site at mount
-	mount                       string    // where its docs go in the site: their index.md's `path:` (extsite.go)
-	section, docsTitle          string    // the main nav section that links its docs, and the link's text (docs/index.md's front matter)
-	navLinks                    []navLink // other docs pages the main nav also lists (their front matter `section:`), such as a guide under Guides
+	blog                        []string // ext/<name>/blog/*.md, file names
 }
 
 type guide struct {
@@ -72,6 +68,7 @@ type manifest struct {
 	Groups     []group
 	Links      []*extension // folders with no page of their own
 	Extensions []*extension `json:"-"` // every ext/<name> folder: its README's front matter, or its entry in Links
+	trees      []*docsTree  // every folder's docs/ that docsTreeGlobs finds (docstree.go)
 	contracts  []contractPage
 	ref        *reference          // `pocketone reference`: the standard binary's commands and contract APIs
 	provides   map[string][]string // extension → the contracts it provides (each contract README's index)
@@ -213,7 +210,7 @@ func loadManifest(root string) (*manifest, error) {
 				slug: strings.ToLower(strings.TrimSuffix(n, ".md")),
 			})
 		}
-		problems = append(problems, loadSite(root, p)...)
+		loadBlog(root, p)
 		m.Extensions = append(m.Extensions, p)
 	}
 	for name := range links {
@@ -224,9 +221,12 @@ func loadManifest(root string) (*manifest, error) {
 			problems = append(problems, fmt.Sprintf("ext/%s: unknown group %q (one of the ids in site/extensions.json)", p.Name, p.Group))
 		}
 	}
+	trees, bad := loadTrees(root)
+	m.trees = trees
+	problems = append(problems, bad...)
 	if len(problems) > 0 {
 		sort.Strings(problems)
-		return nil, errors.New("extensions:\n  " + strings.Join(problems, "\n  "))
+		return nil, errors.New("extensions and docs:\n  " + strings.Join(problems, "\n  "))
 	}
 	// within a group, by title
 	sort.SliceStable(m.Extensions, func(i, j int) bool {
@@ -294,17 +294,26 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 	if bad := handCarried(root); len(bad) > 0 {
 		return nil, errors.New(strings.Join(bad, "\n"))
 	}
-	addSitePages(m, pages)
+	addTreePages(m.trees, pages)
+	addBlogPages(m, pages)
 	rw := &rewriter{root: root, pages: pages}
-	site, err := siteFiles(root, m, rw)
-	if err != nil {
-		return nil, err
+	for _, files := range []func() (map[string]string, error){
+		func() (map[string]string, error) { return treeFiles(root, m.trees, rw) },
+		func() (map[string]string, error) { return blogFiles(root, m, rw) },
+	} {
+		got, err := files()
+		if err != nil {
+			return nil, err
+		}
+		for k, v := range got {
+			out[k] = v
+		}
 	}
-	for k, v := range site {
-		out[k] = v
-	}
-	if bad := handInMounts(root, m, out); len(bad) > 0 {
+	if bad := handInMounts(root, m.trees, out); len(bad) > 0 {
 		return nil, errors.New(strings.Join(bad, "\n"))
+	}
+	if err := treeNavs(root, m.trees, rw); err != nil {
+		return nil, err
 	}
 
 	for _, p := range m.Extensions {
@@ -321,11 +330,6 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 			// a guide shares its extension's comment thread (see docs-footer.js)
 			fm := strings.Replace(frontMatter(title, p.Title+": "+title, g.src), "\n---\n", "\ndiscussion: \"pocketone.dev/docs/plugins/"+p.Name+"\"\n---\n", 1)
 			out[extensionsOut+"/"+p.Name+"/"+g.slug+".md"] = fm + body
-		}
-		if contains(p.site, siteToc) { // its own nav is optional: without one, its pages show the main nav
-			if p.nav, err = siteNav(root, p, rw); err != nil {
-				return nil, err
-			}
 		}
 		page, err := extensionPage(rw, p, secs)
 		if err != nil {
@@ -353,9 +357,6 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 	}
 	out[referenceOut+"/javascript.md"] = jsIndex(m, pbNS, pbpkgs)
 	if err := fieldsInPage(root, out); err != nil {
-		return nil, err
-	}
-	if err := starterPages(root, out); err != nil {
 		return nil, err
 	}
 	if err := checkScreenshots(root, out); err != nil {
@@ -410,7 +411,7 @@ func generate(root string, m *manifest, secs []section) (map[string]string, erro
 	out[extensionsOut+"/all.md"] = index(m)
 
 	sectionNavs(m, out)
-	siteNavs(m, out)
+	siteNavs(m.trees, out)
 	if out[tocFile], err = mainNav(root, m); err != nil {
 		return nil, err
 	}
@@ -633,8 +634,8 @@ func diff(root string, want map[string]string) ([]string, error) {
 			return nil, err
 		}
 	}
-	// extension site navs (toc-<name>.md) beside the main nav; a hand-written one (toc-examples.md, no generated
-	// header) is kept
+	// docs trees' navs (toc-<name>.md) beside the main nav; a hand-written one (toc-rest.md, no generated header) is
+	// kept
 	navs, err := os.ReadDir(filepath.Join(root, path.Dir(tocFile)))
 	if err != nil {
 		return nil, err

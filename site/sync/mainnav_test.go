@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -30,11 +31,17 @@ func TestMainNavDropsGoneExtensions(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, tocFile), []byte(toc), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	m := &manifest{Extensions: []*extension{
-		{Name: "llm", Title: "LLM", landing: true, section: "New in PocketOne", docsTitle: "AI in your app", mount: "/docs/ai"},
-		{Name: "wasm", Title: "WASM", landing: true, section: "New in PocketOne", docsTitle: "WASM", mount: "/docs/wasm"},
-		{Name: "mailtrap", Title: "Mail trap"}, // a README page, no docs: a hand-written link to it stays
-	}}
+	m := &manifest{
+		Extensions: []*extension{
+			{Name: "llm", Title: "LLM"},
+			{Name: "wasm", Title: "WASM"},
+			{Name: "mailtrap", Title: "Mail trap"}, // a README page, no docs: a hand-written link to it stays
+		},
+		trees: []*docsTree{
+			{Dir: "ext/llm", Name: "llm", section: "New in PocketOne", Title: "AI in your app", mount: "/docs/ai"},
+			{Dir: "ext/wasm", Name: "wasm", section: "New in PocketOne", Title: "WASM", mount: "/docs/wasm"},
+		},
+	}
 	out, err := mainNav(root, m)
 	if err != nil {
 		t.Fatal(err)
@@ -69,5 +76,50 @@ func TestCheckMount(t *testing.T) {
 		if got := checkMount(p) == ""; got != ok {
 			t.Errorf("checkMount(%q) ok = %v, want %v", p, got, ok)
 		}
+	}
+}
+
+// TestTreesNest: a tree inside another's path is its child, linked in the parent's nav under its section and listed
+// by the parent's docs-trees table, not in the main nav.
+func TestTreesNest(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, body string) {
+		full := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("ext/pages/starters/docs/index.md", "---\ntitle: Starter kits\npath: /docs/starters\nsection: How-to guides\n---\n\n<!-- docs-trees -->\n")
+	write("ext/pages/starters/docs/_private/toc.md", "# Kits\n")
+	write("ext/pages/starters/minimal/docs/index.md", "---\ntitle: Minimal starter\nnav: Minimal\ndescription: One page.\npath: /docs/starters/minimal\nsection: Kits\n---\n")
+	trees, problems := loadTrees(root)
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	if len(trees) != 2 || trees[1].parent != trees[0] {
+		t.Fatalf("the kit isn't inside the hub: %+v", trees)
+	}
+	rw := &rewriter{root: root, pages: map[string]string{}}
+	addTreePages(trees, rw.pages)
+	if err := treeNavs(root, trees, rw); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(trees[0].nav, "# Kits\n\n- [Minimal](/docs/starters/minimal)") {
+		t.Errorf("the kit isn't in the hub's nav:\n%s", trees[0].nav)
+	}
+	files, err := treeFiles(root, trees, rw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hub := files[mainDir+"/docs/starters/index.md"]; !strings.Contains(hub, "| [Minimal](/docs/starters/minimal) | One page. |") {
+		t.Errorf("the hub doesn't list the kit:\n%s", hub)
+	}
+	out := map[string]string{}
+	siteNavs(trees, out)
+	if nav := out[path.Dir(tocFile)+"/toc-starters.md"]; !strings.Contains(nav, "- [Home](/docs/starters)") {
+		t.Errorf("the hub's sidebar:\n%s", nav)
 	}
 }

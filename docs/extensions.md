@@ -473,7 +473,9 @@ ext/<name>/
   pages beside it. pocketone.dev stands alone: sync copies your `docs/` folder into the site's own docs, at the place
   its `index.md` names, so your pages are /docs pages like the rest. Never write a page about your extension in
   `site/`. [`ext/pages/docs`](../ext/pages/docs) (Pages' docs), [`ext/wasm/docs`](../ext/wasm/docs) and
-  [`ext/bulkmail/docs`](../ext/bulkmail/docs) (a single walkthrough) are the examples.
+  [`ext/bulkmail/docs`](../ext/bulkmail/docs) (a single walkthrough) are the examples. It's the same `docs/` folder
+  every page on pocketone.dev that comes from the repo uses, the starter kits and example apps included
+  ([site/README.md](../site/README.md)).
   - `docs/index.md` is required: the docs' landing page. Its front matter says where the folder goes and where the main
     docs nav links it:
 
@@ -491,11 +493,13 @@ ext/<name>/
       `/docs/bulk-mail/guides/x`. Name it for what the reader does (`/docs/restore`, not `/docs/pitr`), in lowercase
       words and dashes. It can't take a page the site already has, another extension's pages, or the parts of `/docs`
       the site keeps for itself (`/docs/extensions`, `/docs/contracts`, `/docs/reference`, `/docs/rest`,
-      `/docs/examples`, `/docs/starters`, `/docs/features`, `/docs/guides`). It may sit inside another extension's
-      folder when it belongs there (`/docs/billing/stripe`). Changing it moves every page; old URLs aren't redirected.
-    - `section:` is the main nav section that links it, one of the `# Section` headings of the main docs nav: the
-      subject your extension is about (`Database`, `Users and sign-in`, `Hooks and routes`, `Websites`, `Email`,
-      `Billing`, `AI`, `Deploy and run`). A heading that isn't there fails the build.
+      `/docs/features`, `/docs/guides`). It may sit inside another extension's path when it belongs there
+      (`/docs/billing/stripe`). Changing it moves every page; old URLs aren't redirected.
+    - `section:` is the nav heading that links it. At the top, one of the `# Section` headings of the main docs nav:
+      the subject your extension is about (`Database`, `Users and sign-in`, `Hooks and routes`, `Websites`, `Email`,
+      `Billing`, `AI`, `Deploy and run`). Inside another extension's path, a heading of that extension's nav (Stripe's
+      `section: Processors` is in Billing's nav, which needs a `# Processors` heading). A heading that isn't there fails
+      the build.
     - `nav:` is the link's text, when it isn't the `title`.
   - Any other page can be listed in the main nav too, the same way (`section:`, `nav:`). A guide that gets something
     done across features (start to finish, not just with your extension) goes under `How-to guides`, with `nav:` as the
@@ -511,8 +515,9 @@ ext/<name>/
 
   - `docs/_private/toc.md` is optional: your own nav, with `# Section` headings and `- [Title](page.md)` links. Your
     docs pages show it as their sidebar, in place of the main docs nav, under a link back and a link to `index.md`.
-    Without one (a single walkthrough), your pages show the main nav. The README and the guides beside it aren't in it:
-    they're in the Extensions reference.
+    Without one (a single walkthrough), your pages show the main nav. Docs inside your path are linked in it, under
+    their `section:`, so you need one if any are. The README and the guides beside it aren't in it: they're in the
+    Extensions reference.
   - Your README links its walkthrough relatively too: `> Walkthrough for app owners: [Bulk mail](docs/index.md). This
     page is the technical reference.`
   - Pages are templates: EJS runs in `.md` files as in any PocketOne app, so a code sample writes `<%%` for a

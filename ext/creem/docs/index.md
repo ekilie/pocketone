@@ -2,7 +2,7 @@
 title: Creem
 description: "Sell through Creem with Billing: Creem's hosted checkout, the customer portal, subscription changes, refunds and signed webhooks, with Creem as merchant of record."
 path: /docs/billing/creem
-section: Billing
+section: Processors
 ---
 
 # Creem

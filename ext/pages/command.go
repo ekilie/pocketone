@@ -35,7 +35,7 @@ func Starters() []Starter {
 	entries, _ := startersFS.ReadDir("starters")
 	var out []Starter
 	for _, e := range entries {
-		if !e.IsDir() {
+		if !e.IsDir() || e.Name() == "docs" { // starters/docs is the kits' page on pocketone.dev, not a kit
 			continue
 		}
 		out = append(out, Starter{Name: e.Name(), Title: readmeTitle(e.Name())})
@@ -65,7 +65,7 @@ func Create(dir, kit string) error {
 		kit = DefaultStarter
 	}
 	src := path.Join("starters", kit)
-	if st, err := fs.Stat(startersFS, src); err != nil || !st.IsDir() {
+	if st, err := fs.Stat(startersFS, src); err != nil || !st.IsDir() || kit == "docs" {
 		var names []string
 		for _, s := range Starters() {
 			names = append(names, s.Name)
@@ -87,6 +87,9 @@ func Create(dir, kit string) error {
 		rel := strings.TrimPrefix(strings.TrimPrefix(p, src), "/")
 		if rel == "" {
 			return nil
+		}
+		if rel == "docs" && d.IsDir() {
+			return fs.SkipDir // the kit's page on pocketone.dev (site/sync), not part of the app
 		}
 		target := filepath.Join(dir, filepath.FromSlash(rel))
 		if d.IsDir() {
