@@ -36,6 +36,10 @@ mcpv1.AddTool(app, mcpv1.Tool{
 mcpv1.AddInstructions(app, "Use notes_summarize_week for weekly reviews.")
 ```
 
+`Roles` lists who sees a tool in `tools/list` (empty: everyone). Every auth collection is a role of the same name:
+`Roles: []string{"users"}` is a tool for app users, `{"_superusers"}` the same as `SuperuserOnly`. It's listing only;
+`Call` still decides.
+
 `mcpv1.Tools(app)` lists what every provider serves.
 
 ## Provide
@@ -48,7 +52,9 @@ mcpv1.Contract.ProvideDefault(app, myServer{})
 mcpv1.Bind(app)
 ```
 
-Serve `mcpv1.Tools(app)` in `tools/list` and `tools/call`, calling each tool as the signed-in caller.
+Serve `mcpv1.Tools(app)` in `tools/list` and `tools/call`, calling each tool as the signed-in caller. List a tool with
+`SuperuserOnly` or `Roles` only to callers whose auth collection is one of its roles (`_superusers` for
+`SuperuserOnly`).
 
 `/mcp` skips PocketBase's `pbRejectUnknownToken`, so the provider rejects a bad token itself: a request with an
 `Authorization` header and no signed-in caller (`e.Auth` is nil) gets 401 with a `WWW-Authenticate: Bearer

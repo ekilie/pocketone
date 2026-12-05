@@ -140,9 +140,8 @@ func (s *Server) dispatch(e *core.RequestEvent, grant *Grant, msg *rpcRequest) e
 
 	case "tools/list":
 		list := []map[string]any{}
-		super := grant.Auth != nil && grant.Auth.IsSuperuser()
 		for _, t := range s.Tools() {
-			if t.SuperuserOnly && !super {
+			if !roleSees(grant, t.SuperuserOnly, t.Roles) {
 				continue
 			}
 			if !s.reaches(grant, t) {
@@ -151,7 +150,7 @@ func (s *Server) dispatch(e *core.RequestEvent, grant *Grant, msg *rpcRequest) e
 			list = append(list, toolDef(t))
 		}
 		for _, t := range s.contractTools() {
-			if t.SuperuserOnly && !super {
+			if !roleSees(grant, t.SuperuserOnly, t.Roles) {
 				continue
 			}
 			if !scopeAllows(grant, t.Scope) {
@@ -330,12 +329,48 @@ func (s *Server) reaches(g *Grant, t *Endpoint) bool {
 	return tk.Reaches(g.Scopes, method, t.Path)
 }
 
-// instructionsFor adds, for a scoped connection, which scopes it's limited to.
+// role is the caller's role: every auth collection is a role of the same name ("" for no record).
+func role(g *Grant) string {
+	if g == nil || g.Auth == nil {
+		return ""
+	}
+	return g.Auth.Collection().Name
+}
+
+// roleSees: tools/list shows a tool marked SuperuserOnly or with Roles only to callers holding one of those roles.
+func roleSees(g *Grant, superuserOnly bool, roles []string) bool {
+	r := role(g)
+	if superuserOnly && r != core.CollectionNameSuperusers {
+		return false
+	}
+	return len(roles) == 0 || (r != "" && slices.Contains(roles, r))
+}
+
+// instructionsFor adds which role the caller has when tools for other roles aren't listed, and, for a scoped
+// connection, which scopes it's limited to.
 func (s *Server) instructionsFor(g *Grant) string {
 	text := s.instructionsText()
+	if r := role(g); r != "" && s.hidesByRole(g) {
+		text += "\n\nYou're signed in with a " + r + " account. Tools for other kinds of account aren't listed."
+	}
 	if g == nil || len(g.Scopes) == 0 {
 		return text
 	}
 	return text + "\n\nThis connection is limited to these scopes: " + strings.Join(g.Scopes, ", ") + ". Tools " +
 		"outside them aren't listed, and requests they don't allow are refused; the user can reconnect with more access."
+}
+
+// hidesByRole: some tool isn't listed for g because of its role.
+func (s *Server) hidesByRole(g *Grant) bool {
+	for _, t := range s.Tools() {
+		if !roleSees(g, t.SuperuserOnly, t.Roles) {
+			return true
+		}
+	}
+	for _, t := range s.contractTools() {
+		if !roleSees(g, t.SuperuserOnly, t.Roles) {
+			return true
+		}
+	}
+	return false
 }

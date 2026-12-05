@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+- Tools have **roles**: `Roles` on an endpoint (`roles` in `$mcp.addEndpoint`, and on `mcpv1.Tool`) lists who sees it in `tools/list`, and every auth collection is a role of the same name, so a tool for `users` isn't listed for superusers and one for `_superusers` isn't listed for users. `$mcp.addEndpoint` also takes `superuserOnly`. Listing only: the endpoint still decides ([Roles](README.md#roles)).
+
 ## 0.0.2 (2026-11-21)
 
 - A connection holding a scope for some values only (`notes=abc123`, new in API Tokens) sees the tools that scope covers.

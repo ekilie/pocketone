@@ -108,8 +108,9 @@ to scopes, connect it through the consent page instead (see [Scopes](#scopes)).
 ### Who a tool call runs as
 
 Whoever signed in. A superuser gets what the API gives superusers; an app user gets what your collection rules give
-them. Superuser-only tools are left out of other callers' tool list (that's presentation; the endpoint still
-decides).
+them. Each caller's tool list shows only the tools for their kind of account: superuser tools aren't listed for app
+users, and a tool for app users (`roles: ["users"]`) isn't listed for superusers. That's presentation; the endpoint
+still decides. See [Roles](#roles).
 
 ### See and revoke connected agents
 
@@ -247,8 +248,29 @@ The default mapping:
 `Request` sees the caller (`c.Auth()`) but can't change who the request runs as: an `Authorization` header it sets is
 dropped. Build paths with `c.Path(template)` or `mcp.PathValue`, never by joining raw strings. `c.Do` makes another
 request as the same caller (e.g. a file token before a download). `Response` may return any JSON-able value, a
-string, or an `mcp.Content` list (images, text, embedded files). `SuperuserOnly: true` hides a tool from other
-callers' tool list.
+string, or an `mcp.Content` list (images, text, embedded files).
+
+### Roles
+
+`Roles` (`roles` in JS) lists who sees a tool in `tools/list`; empty means everyone. **Every auth collection is a role
+of the same name**: `{"users"}` is a tool for your app's users, `{"_superusers"}` one for superusers, and
+`{"users", "_superusers"}` both. Superusers and app users are separate records, so a "my instances" tool means
+nothing to a superuser and an admin tool nothing to a user: mark each with its role and each caller sees only their
+own set. `SuperuserOnly: true` (`superuserOnly`) is the same as `Roles: {"_superusers"}`; the built-in admin groups
+use it.
+
+```js
+$mcp.addEndpoint({ name: 'shop_list_my_orders', description: 'Your orders.', method: 'GET',
+  path: '/api/shop/orders/mine', roles: ['users'] })
+$mcp.addEndpoint({ name: 'shop_admin_refund', description: 'Refund an order.', method: 'POST',
+  path: '/api/shop/orders/{id}/refund', roles: ['_superusers'] })
+```
+
+Roles only decide what's listed. A call to a tool that isn't listed for you still goes to its endpoint, which
+decides, so the endpoint checks who's calling as it would without MCP (a superuser passes most collection rules: a
+users-only route should check `e.auth.collection().name`). On a connection limited to scopes, the scope filter
+applies on top. When roles hide a tool from the caller, the instructions say which kind of account they're signed in
+with. Contract tools added with `mcpv1.AddTool` take `Roles` too.
 
 ### Tools from an extension
 

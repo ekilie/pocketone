@@ -135,8 +135,14 @@ type Endpoint struct {
 	// to [Config.MaxFile].
 	MaxResponse int
 
-	// SuperuserOnly hides the tool from other callers in tools/list (the endpoint is superuser-only anyway). It's
-	// presentation, not permission: a call still goes to the endpoint, which decides.
+	// Roles, when not empty, lists the roles that see the tool in tools/list; other callers don't. Every auth
+	// collection is a role of the same name, so {"users"} is a tool for users and {"_superusers"} one for
+	// superusers. Like SuperuserOnly, it's presentation, not permission: a call still goes to the endpoint, which
+	// decides.
+	Roles []string
+	// SuperuserOnly hides the tool from other callers in tools/list (the endpoint is superuser-only anyway); the
+	// same as Roles {"_superusers"}. It's presentation, not permission: a call still goes to the endpoint, which
+	// decides.
 	SuperuserOnly bool
 
 	// Request, when set, builds the request instead of the default mapping. It sees the caller but can't change who

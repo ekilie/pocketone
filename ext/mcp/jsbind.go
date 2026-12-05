@@ -72,7 +72,13 @@ func BindJS(app core.App, rt js.Runtime) {
 				Method:      jsString(def.Get("method")),
 				Path:        jsString(def.Get("path")),
 			}
+			if v := def.Get("superuserOnly"); v != nil && !v.Nullish() {
+				t.SuperuserOnly = v.Export() == true
+			}
 			var err error
+			if t.Roles, err = jsStrings(def.Get("roles")); err != nil {
+				return nil, errors.New("$mcp.addEndpoint: roles: " + err.Error())
+			}
 			if t.InputSchema, err = jsObject(def.Get("inputSchema")); err != nil {
 				return nil, errors.New("$mcp.addEndpoint: inputSchema: " + err.Error())
 			}
@@ -188,6 +194,21 @@ func jsObject(v js.Value) (map[string]any, error) {
 		return nil, errors.New("must be an object")
 	}
 	return m, nil
+}
+
+func jsStrings(v js.Value) ([]string, error) {
+	if v == nil || v.Nullish() {
+		return nil, nil
+	}
+	raw, err := json.Marshal(v.Export())
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, errors.New("must be a list of strings")
+	}
+	return out, nil
 }
 
 func requestToJS(r *Request) map[string]any {

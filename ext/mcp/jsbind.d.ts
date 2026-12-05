@@ -24,6 +24,14 @@ declare namespace mcp {
     inputSchema?: { [key: string]: any };
     /** JSON Schema of the tool's result. */
     outputSchema?: { [key: string]: any };
+    /**
+     * Roles that see the tool in tools/list; other callers don't (default: everyone). Every auth collection is a
+     * role of the same name: ["users"] is a tool for users, ["_superusers"] one for superusers. Presentation, not
+     * permission: the endpoint still decides.
+     */
+    roles?: string[];
+    /** Hides the tool from everyone but superusers in tools/list; the same as roles: ["_superusers"]. */
+    superuserOnly?: boolean;
     annotations?: {
       title?: string;
       readOnlyHint?: boolean;
