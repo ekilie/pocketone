@@ -2,7 +2,7 @@
 
 ## Pages lists its pages
 
-**Waits on:** Ben deciding whether a `## Pages` section is opt-in (a `+config.js` switch) or on by default.
+**Waits on:** Pages' public page list, built with ext/sitemap-xml. On by default (Ben, 2026-12-05); a page opts out with front matter, the whole section with `+config`.
 
 Pages adds `## Pages`: its static routes with each page's title (front matter, or the first heading), as llms.txt
 link lists. Dynamic routes (`[id]`) and `_private` files never appear. ext/sitemap-xml needs the same list: Pages builds it once
