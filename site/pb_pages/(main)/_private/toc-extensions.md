@@ -73,6 +73,7 @@
 
 # For extension authors
 
+- [Amazon SES](/docs/extensions/ses)
 - [Bundle](/docs/extensions/bundle)
 - [Contracts](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/README.md)
 - [Dev Users](https://github.com/pocketonehq/pocketone/blob/main/ext/devusers/devusers.go)

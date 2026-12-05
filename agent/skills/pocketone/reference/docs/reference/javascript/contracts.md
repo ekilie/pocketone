@@ -997,38 +997,6 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.llm.video.v1.LlmModelsInput>) => void` |  |
 
-### onMailFeedbackSES()
-
-```ts
-onMailFeedbackSES(handler: (e: contracts.CallEvent<contracts.mail.feedback.v1.ExtkitRawIn>) => void): void
-```
-
-SES takes an Amazon SNS delivery carrying SES bounce and complaint notifications (and confirms the topic
-subscription). Point an SNS HTTPS subscription here.
-
-Runs on every s_e_s call to mail.feedback/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
-refuse.
-
-| Parameter | Type | |
-|---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.mail.feedback.v1.ExtkitRawIn>) => void` |  |
-
-### onMailFeedbackWebhook()
-
-```ts
-onMailFeedbackWebhook(handler: (e: contracts.CallEvent<contracts.mail.feedback.v1.ExtkitRawIn>) => void): void
-```
-
-Webhook takes {"type": "bounce|complaint|unsubscribe", "email": ..., "campaign": ...} from any provider, with
-the shared secret in the X-Feedback-Secret header.
-
-Runs on every webhook call to mail.feedback/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
-refuse.
-
-| Parameter | Type | |
-|---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.mail.feedback.v1.ExtkitRawIn>) => void` |  |
-
 ### onMailSuppressionCheck()
 
 ```ts
@@ -1987,15 +1955,6 @@ What e.provide("mail.fallback/v1", impl) takes in pb_hooks: methods may be async
 | `Address` | `string` |  |
 
 ### contracts.Providers
-
-### contracts.mail.feedback.v1.ExtkitRawIn
-
-| Member | Type | |
-|---|---|---|
-| `query` | `Record<string, Array<string>>` |  |
-| `body` | `any` |  |
-| `contentType` | `string` |  |
-| `header` | `Record<string, Array<string>>` |  |
 
 ### contracts.mail.suppression.v1.Address
 

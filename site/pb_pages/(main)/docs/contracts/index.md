@@ -35,7 +35,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`instance.status/v1`](/docs/contracts/instance.status/v1) | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
 | [`instance.tokens/v1`](/docs/contracts/instance.tokens/v1) | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
 | [`instance.watch/v1`](/docs/contracts/instance.watch/v1) | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
-| [`kv/v1`](/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | api-tokens, billing, bulkmail, creem, llm, llm-search, paddle, stripe | @benallfree |
+| [`kv/v1`](/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | api-tokens, billing, bulkmail, creem, llm, llm-search, paddle, ses, stripe | @benallfree |
 | [`llm.align/v1`](/docs/contracts/llm.align/v1) | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
 | [`llm.chat/v1`](/docs/contracts/llm.chat/v1) | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
 | [`llm.embed/v1`](/docs/contracts/llm.embed/v1) | Turn texts into vectors for search by meaning: texts in, one vector each out. | llm |  | llm-search | @benallfree |
@@ -48,7 +48,8 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`llm.transcribe/v1`](/docs/contracts/llm.transcribe/v1) | Write down what's said in audio: an audio file in, text out. | llm |  |  | @benallfree |
 | [`llm.video/v1`](/docs/contracts/llm.video/v1) | Make video from a prompt (and a first frame), as a job: start it, follow it, fetch its files (or wait for them). | llm |  |  | @benallfree |
 | [`mail.fallback/v1`](/docs/contracts/mail.fallback/v1) | Where an app's mail goes when SMTP is off: a chain of providers that send it or pass it on. | mailrelay, mailtrap |  |  | @benallfree |
-| [`mail.feedback/v1`](/docs/contracts/mail.feedback/v1) | Mail providers' reports (bounces, complaints, unsubscribes) received at one place and raised as events any extension can act on. | bulkmail (default) |  |  | @benallfree |
+| [`mail.feedback.ses/v1`](/docs/contracts/mail.feedback.ses/v1) | Where Amazon SNS delivers SES bounce and complaint notifications; raised as mail.feedback/v1 events. | ses |  |  | @benallfree |
+| [`mail.feedback/v1`](/docs/contracts/mail.feedback/v1) | Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them. | ses |  | bulkmail | @benallfree |
 | [`mail.suppression/v1`](/docs/contracts/mail.suppression/v1) | Addresses an app must not send bulk mail to, and the unsubscribe link every bulk message carries. | bulkmail (default) |  |  | @benallfree |
 | [`mcp/v1`](/docs/contracts/mcp/v1) | The app's MCP endpoint at /mcp, with every provided contract's operations as tools. | mcp (default) |  | wasm | @benallfree |
 | [`oauth/v1`](/docs/contracts/oauth/v1) | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | api-tokens |  | mcp | @benallfree |
@@ -56,7 +57,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`remote/v1`](/docs/contracts/remote/v1) | Remote control of an app: whoami, status, restart, logs. The base every client starts from. | docker, remotes (default) | deploy |  | @benallfree |
 | [`restore/v1`](/docs/contracts/restore/v1) | Put an app's data back as it was at a moment: from continuous history, or the latest backup before it. | backups (default), pitr |  |  | @benallfree |
 | [`runtime/v1`](/docs/contracts/runtime/v1) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | billing, bulkmail, creem, llm, mailrelay, paddle, pitr, stripe, vacuum | @benallfree |
+| [`settings/v1`](/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | billing, bulkmail, creem, llm, mailrelay, paddle, pitr, ses, stripe, vacuum | @benallfree |
 | [`templates/v1`](/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | api-tokens | @benallfree |
 | [`tls/v1`](/docs/contracts/tls/v1) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
 | [`vacuum/v1`](/docs/contracts/vacuum/v1) | Compacting an app's databases so freed space goes back to the disk, and when it last happened. | vacuum |  |  | @benallfree |

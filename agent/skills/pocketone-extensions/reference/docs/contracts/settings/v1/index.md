@@ -115,6 +115,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [mailrelay](https://pocketone.dev/docs/extensions/mailrelay) | works with |
 | [paddle](https://pocketone.dev/docs/extensions/paddle) | works with |
 | [pitr](https://pocketone.dev/docs/extensions/pitr) | works with |
+| [ses](https://pocketone.dev/docs/extensions/ses) | works with |
 | [stripe](https://pocketone.dev/docs/extensions/stripe) | works with |
 | [vacuum](https://pocketone.dev/docs/extensions/vacuum) | works with |
 

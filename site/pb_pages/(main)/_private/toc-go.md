@@ -78,6 +78,7 @@
 - [llm/transcribe/v1](/docs/reference/go/llm/transcribe/v1)
 - [llm/video/v1](/docs/reference/go/llm/video/v1)
 - [mail/fallback/v1](/docs/reference/go/mail/fallback/v1)
+- [mail/feedback/ses/v1](/docs/reference/go/mail/feedback/ses/v1)
 - [mail/feedback/v1](/docs/reference/go/mail/feedback/v1)
 - [mail/suppression/v1](/docs/reference/go/mail/suppression/v1)
 - [mcp/v1](/docs/reference/go/mcp/v1)

@@ -151,6 +151,7 @@ Removes a value. Deleting a name with no value is not an error.
 | [llm](/docs/extensions/llm) | works with |
 | [llm-search](/docs/extensions/llm-search) | works with |
 | [paddle](/docs/extensions/paddle) | works with |
+| [ses](/docs/extensions/ses) | works with |
 | [stripe](/docs/extensions/stripe) | works with |
 
 <!-- /contracts:index -->

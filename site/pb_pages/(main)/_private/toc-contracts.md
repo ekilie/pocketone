@@ -38,6 +38,7 @@
 - [llm.transcribe/v1](/docs/contracts/llm.transcribe/v1)
 - [llm.video/v1](/docs/contracts/llm.video/v1)
 - [mail.fallback/v1](/docs/contracts/mail.fallback/v1)
+- [mail.feedback.ses/v1](/docs/contracts/mail.feedback.ses/v1)
 - [mail.feedback/v1](/docs/contracts/mail.feedback/v1)
 - [mail.suppression/v1](/docs/contracts/mail.suppression/v1)
 - [mcp/v1](/docs/contracts/mcp/v1)

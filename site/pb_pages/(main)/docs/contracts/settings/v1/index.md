@@ -121,6 +121,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | [mailrelay](/docs/extensions/mailrelay) | works with |
 | [paddle](/docs/extensions/paddle) | works with |
 | [pitr](/docs/extensions/pitr) | works with |
+| [ses](/docs/extensions/ses) | works with |
 | [stripe](/docs/extensions/stripe) | works with |
 | [vacuum](/docs/extensions/vacuum) | works with |
 

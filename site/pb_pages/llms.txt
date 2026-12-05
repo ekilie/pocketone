@@ -138,7 +138,8 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [llm.transcribe/v1](https://pocketone.dev/docs/contracts/llm.transcribe/v1): Write down what's said in audio: an audio file in, text out.
 - [llm.video/v1](https://pocketone.dev/docs/contracts/llm.video/v1): Make video from a prompt (and a first frame), as a job: start it, follow it, fetch its files (or wait for them).
 - [mail.fallback/v1](https://pocketone.dev/docs/contracts/mail.fallback/v1): Where an app's mail goes when SMTP is off: a chain of providers that send it or pass it on.
-- [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1): Mail providers' reports (bounces, complaints, unsubscribes) received at one place and raised as events any extension can act on.
+- [mail.feedback.ses/v1](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1): Where Amazon SNS delivers SES bounce and complaint notifications; raised as mail.feedback/v1 events.
+- [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1): Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them.
 - [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1): Addresses an app must not send bulk mail to, and the unsubscribe link every bulk message carries.
 - [mcp/v1](https://pocketone.dev/docs/contracts/mcp/v1): The app's MCP endpoint at /mcp, with every provided contract's operations as tools.
 - [oauth/v1](https://pocketone.dev/docs/contracts/oauth/v1): The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in.
@@ -230,6 +231,7 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 
 ## Extensions: For extension authors
 
+- [Amazon SES](https://pocketone.dev/docs/extensions/ses): Amazon SES bounces and complaints, received through SNS and raised as mail feedback events.
 - [Bundle](https://pocketone.dev/docs/extensions/bundle): An app's hooks, migrations and public files embedded in the binary.
 - [Contracts](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/README.md)
 - [Dev Users](https://github.com/pocketonehq/pocketone/blob/main/ext/devusers/devusers.go)
@@ -310,7 +312,8 @@ Every page below in one file: https://pocketone.dev/llms-full.txt
 - [llm/transcribe/v1](https://pocketone.dev/docs/reference/go/llm/transcribe/v1): Package transcribev1 is the llm.transcribe/v1 contract: a model writes down what's said in audio.
 - [llm/video/v1](https://pocketone.dev/docs/reference/go/llm/video/v1): Package videov1 is the llm.video/v1 contract: a model makes a video from a prompt (and a first frame).
 - [mail/fallback/v1](https://pocketone.dev/docs/reference/go/mail/fallback/v1): Package fallbackv1 is the mail.fallback/v1 contract: where an app's mail goes when its SMTP is off.
-- [mail/feedback/v1](https://pocketone.dev/docs/reference/go/mail/feedback/v1): Package feedbackv1 is the mail.feedback/v1 contract: what mail providers report back about mail an app sent (bounces, complaints, unsubscribes), received at one place and turned into [Event]s that any extension can act on.
+- [mail/feedback/ses/v1](https://pocketone.dev/docs/reference/go/mail/feedback/ses/v1): Package sesv1 is the mail.feedback.ses/v1 contract: where Amazon SNS delivers SES bounce and complaint notifications for an app.
+- [mail/feedback/v1](https://pocketone.dev/docs/reference/go/mail/feedback/v1): Package feedbackv1 is the mail.feedback/v1 contract: what mail providers report back about mail an app sent (bounces, complaints, unsubscribes), raised as [Event]s that any extension can act on.
 - [mail/suppression/v1](https://pocketone.dev/docs/reference/go/mail/suppression/v1): Package suppressionv1 is the mail.suppression/v1 contract: addresses an app must not send bulk mail to (unsubscribed, bounced, complained), and the unsubscribe link every bulk message carries.
 - [mcp/v1](https://pocketone.dev/docs/reference/go/mcp/v1): Package mcpv1 is the mcp/v1 contract: the app's Model Context Protocol endpoint, so agents (a Claude connector, Claude Code, any Streamable HTTP client) can work with it.
 - [oauth/v1](https://pocketone.dev/docs/reference/go/oauth/v1): Package oauthv1 is the oauth/v1 contract: an OAuth 2.1 authorization server for the app (authorization code with PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP clients like Claude can sign in.

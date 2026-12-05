@@ -206,15 +206,6 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 | `POST /api/_c/llm.video/v1/content` | Fetches one of a done job's files. | `llm:read` | `id` (string), `index` (int) |
 | `GET /api/_c/llm.video/v1/models` | Lists the video models of every provider in Settings → LLM. | `llm:read` | `provider` (string) |
 
-## mail.feedback/v1
-
-[Contract page](/docs/contracts/mail.feedback/v1). Answered by [Bulk Mail](/docs/extensions/bulkmail) in the standard set.
-
-| Endpoint | What it does | Token scope | Input |
-|---|---|---|---|
-| `POST /api/_c/mail.feedback/v1/ses` | Takes an Amazon SNS delivery carrying SES bounce and complaint notifications (and confirms the topic subscription). | public | raw body |
-| `POST /api/_c/mail.feedback/v1/webhook` | Takes {"type": "bounce\|complaint\|unsubscribe", "email": ..., "campaign": ...} from any provider, with the shared secret in the X-Feedback-Secret header. | public | raw body |
-
 ## mail.suppression/v1
 
 [Contract page](/docs/contracts/mail.suppression/v1). Answered by [Bulk Mail](/docs/extensions/bulkmail) in the standard set.
