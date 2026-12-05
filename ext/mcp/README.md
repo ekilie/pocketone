@@ -272,6 +272,12 @@ dropped. Build paths with `c.Path(template)` or `mcp.PathValue`, never by joinin
 request as the same caller (e.g. a file token before a download). `Response` may return any JSON-able value, a
 string, or an `mcp.Content` list (images, text, embedded files).
 
+**Acting as another account (support tools).** A superuser's tool can run another tool as an app user:
+`cc, err := c.As(user)` gives a call whose requests carry a token for that user, and `cc.Run(name, args)` runs the
+registered tool `name` as them and returns its whole result (`mcp.Result`, which `Response` returns as it is). `As`
+refuses callers that aren't superusers and targets that are; `Run` refuses tools that account doesn't see (its roles
+and the connection's scopes). Each run is logged with both records.
+
 ### Roles
 
 `Roles` (`roles` in JS) lists who sees a tool in `tools/list`; empty means everyone. **Every auth collection is a role

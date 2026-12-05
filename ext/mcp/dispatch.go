@@ -414,6 +414,8 @@ func errorResult(err error) map[string]any { return textResult(err.Error(), true
 
 func toolResult(v any) map[string]any {
 	switch x := v.(type) {
+	case Result:
+		return map[string]any(x)
 	case Content:
 		return map[string]any{"content": []map[string]any(x)}
 	case string:

@@ -196,7 +196,8 @@ type Call struct {
 	// Args are the tool arguments (never nil).
 	Args map[string]any
 
-	s *Server
+	s     *Server
+	actor *core.Record // the superuser behind a call made with [Call.As]
 }
 
 // Auth is the signed-in record the call runs as.

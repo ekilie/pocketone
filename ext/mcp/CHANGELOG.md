@@ -7,6 +7,7 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+- Go: `Call.As(user)` and `Call.Run(name, args)` let a superuser's tool run another tool as an app user (support tools); `As` is superuser-only, `Run` only runs tools that account sees, and each run is logged with both records. `mcp.Result` passes a whole tool result through ([Tools from Go](README.md#tools-from-go)).
 - Tools have **roles**: `Roles` on an endpoint (`roles` in `$mcp.addEndpoint`, and on `mcpv1.Tool`) lists who sees it in `tools/list`, and every auth collection is a role of the same name, so a tool for `users` isn't listed for superusers and one for `_superusers` isn't listed for users. `$mcp.addEndpoint` also takes `superuserOnly`. Listing only: the endpoint still decides ([Roles](README.md#roles)).
 - MCP adds an `## MCP` section to the app's `/llms.txt` (the new [llms.txt](../llms-txt/README.md) extension): the
   `/mcp` URL and how to sign in, so agents browsing the site find the endpoint.
