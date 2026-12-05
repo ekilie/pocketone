@@ -7,6 +7,8 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+- `Reaches` asks a scope's `Match` guard about the method and route instead of counting it as reaching everything, so ext/mcp no longer lists every tool on a connection limited to a guarded scope.
+
 ## 0.3.0 (2026-11-24)
 
 ### Upgrading

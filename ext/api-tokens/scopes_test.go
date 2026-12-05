@@ -56,6 +56,10 @@ func newNotesApp(t *testing.T) (*tests.TestApp, *Tokens) {
 	tk.MustRegisterScope(Scope{Name: "notes:path_only", Paths: []string{recs}})
 	tk.MustRegisterScope(Scope{Name: "echo", Paths: []string{"/api/echo"}})
 	// a Go guard instead of paths
+	// a guard on method and path only, as Reaches can ask it
+	tk.MustRegisterScope(Scope{Name: "route", Match: func(e *core.RequestEvent) bool {
+		return e.Request.Method == http.MethodGet && strings.HasPrefix(e.Request.URL.Path, "/api/route/")
+	}})
 	tk.MustRegisterScope(Scope{Name: "guarded", Match: func(e *core.RequestEvent) bool {
 		return e.Request.URL.Path == "/api/echo" && e.Request.URL.Query().Get("guard") == "yes"
 	}})
@@ -117,7 +121,7 @@ func TestScopeHeadersRulesAndMethods(t *testing.T) {
 	}
 	recs := "/api/collections/notes/records"
 	body := func() *strings.Reader { return strings.NewReader(`{"title":"x"}`) }
-	allHeld := "api_tokens_verify,deploy,echo,guarded,notes_path_only,notes_read,notes_write"
+	allHeld := "api_tokens_verify,deploy,echo,guarded,notes_path_only,notes_read,notes_write,route"
 
 	factory := func(testing.TB) *tests.TestApp { return app }
 	scenarios := []tests.ApiScenario{
@@ -254,7 +258,7 @@ func TestWithScopes(t *testing.T) {
 	factory := func(testing.TB) *tests.TestApp { return app }
 	for _, s := range []tests.ApiScenario{
 		{Name: "no limit: a JWT holds every scope", Method: http.MethodGet, URL: "/api/echo/inner?method=GET&path=/api/echo", Headers: jwtH,
-			ExpectedStatus: 200, ExpectedContent: []string{`200 `, `"held":"api_tokens_verify,deploy,echo,guarded,notes_path_only,notes_read,notes_write"`}},
+			ExpectedStatus: 200, ExpectedContent: []string{`200 `, `"held":"api_tokens_verify,deploy,echo,guarded,notes_path_only,notes_read,notes_write,route"`}},
 		{Name: "limited JWT sees only the limit", Method: http.MethodGet, URL: inner("echo", "GET", "/api/echo"), Headers: jwtH,
 			ExpectedStatus: 200, ExpectedContent: []string{`200 `, `"held":"echo"`}},
 		{Name: "limited JWT reads notes", Method: http.MethodGet, URL: inner("notes:read", "GET", recs), Headers: jwtH,
@@ -293,7 +297,12 @@ func TestReachesAndInfrastructure(t *testing.T) {
 		{[]string{"notes:read"}, "GET", "/api/collections", false},
 		{[]string{"notes:read"}, "GET", "/api/health", false},
 		{[]string{"notes:write"}, "PATCH", "/api/collections/{collection}/records/{id}", true},
-		{[]string{"guarded"}, "DELETE", "/anything", true},
+		// Match guards are asked about a stand-in request: no query, so this one never says yes
+		{[]string{"guarded"}, "GET", "/api/echo", false},
+		{[]string{"guarded"}, "DELETE", "/anything", false},
+		{[]string{"route"}, "GET", "/api/route/{id}", true},
+		{[]string{"route"}, "POST", "/api/route/{id}", false},
+		{[]string{"route"}, "GET", "/api/other", false},
 		{nil, "GET", "/api/_c/remote/v1", true},
 	} {
 		if got := tk.Reaches(c.scopes, c.method, c.pattern); got != c.want {

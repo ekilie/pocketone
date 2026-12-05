@@ -3,6 +3,7 @@ package apitokens
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	apitokensv1 "pocketone.dev/ext/contracts/api-tokens/v1"
 	"regexp"
 	"slices"
@@ -237,9 +238,10 @@ func pathUnder(path, prefix string) bool {
 }
 
 // Reaches reports whether a request limited to scopes could get through on method + path pattern, where a "{name}"
-// segment stands for any one segment (e.g. "/api/collections/{collection}/records"). A scope with a Match guard
-// might allow anything, so it counts as reaching. It's for listing (ext/mcp hides tools a connection can't use);
-// the middleware's check on the real request is what enforces.
+// segment stands for any one segment (e.g. "/api/collections/{collection}/records"). A scope's Match guard is asked
+// about a stand-in request: method on the pattern with each "{name}" segment filled in, no query, body or headers.
+// It's for listing (ext/mcp hides tools a connection can't use); the middleware's check on the real request is what
+// enforces.
 func (t *Tokens) Reaches(scopes []string, method, pattern string) bool {
 	if anyTokenPath(pattern) {
 		return true
@@ -250,7 +252,7 @@ func (t *Tokens) Reaches(scopes []string, method, pattern string) bool {
 		if !ok {
 			continue
 		}
-		if s.Match != nil {
+		if s.Match != nil && s.Match(standIn(method, pattern)) {
 			return true
 		}
 		if !s.methodAllowed(method) {
@@ -263,6 +265,19 @@ func (t *Tokens) Reaches(scopes []string, method, pattern string) bool {
 		}
 	}
 	return false
+}
+
+// standIn is the request Reaches asks Match guards about: method on pattern, each "{name}" segment filled with "x".
+func standIn(method, pattern string) *core.RequestEvent {
+	segs := strings.Split(pattern, "/")
+	for i, seg := range segs {
+		if strings.HasPrefix(seg, "{") && strings.HasSuffix(seg, "}") {
+			segs[i] = "x"
+		}
+	}
+	e := &core.RequestEvent{}
+	e.Request = httptest.NewRequest(method, strings.Join(segs, "/"), nil)
+	return e
 }
 
 // patternUnder is pathUnder for a pattern whose "{name}" segments match any segment of prefix.
