@@ -51,12 +51,12 @@ type List interface {
 	// ManagePage is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed.
 	// Opening it changes nothing.
 	//
-	//op: GET manage access=anyone
+	//op: GET manage public proof=link
 	ManagePage(ctx context.Context, a extkit.Auth, in Link) (extkit.RawOut, error)
 
 	// Manage saves the preferences page's form: the topics kept, or unsubscribe from everything.
 	//
-	//op: POST manage access=anyone
+	//op: POST manage public proof=link
 	Manage(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
 }
 

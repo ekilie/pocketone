@@ -41,6 +41,8 @@ var anyoneOps = map[string]string{
 	"mail.feedback.ses/v1 sns":             "AWS SNS calls it; the handler verifies the SNS signature and topic",
 	"mail.suppression/v1 unsubscribe_page": "the page an email's unsubscribe link opens; the handler checks the signed token and never unsubscribes on GET",
 	"mail.suppression/v1 unsubscribe":      "confirms that page, or a provider's one-click POST; the handler checks the signed token",
+	"mail.suppression/v1 manage_page":      "the email preferences page a signed link opens; the handler checks the token and changes nothing on GET",
+	"mail.suppression/v1 manage":           "saves that page's form; the handler checks the signed token",
 	"remote/v1 whoami":                     "discovery: the app's public name and contracts, and only the caller's own identity",
 }
 

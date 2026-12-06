@@ -259,7 +259,7 @@ func OnTest(owner any, fn func(e *extkit.CallEvent, in *TestInput) error) {
 }
 
 func (d *guardCampaigns) Trigger(ctx context.Context, a extkit.Auth, in TriggerInput) (Campaign, error) {
-	return extkit.Run(d.g, a, "trigger", &in, func(in *TriggerInput) (Campaign, error) {
+	return extkit.Run(ctx, d.g, a, "trigger", &in, func(in *TriggerInput) (Campaign, error) {
 		return d.inner.Trigger(ctx, a, *in)
 	})
 }

@@ -111,7 +111,8 @@ var W = extkit.NewWire(Contract, "mail_suppression", func(inner List, g *extkit.
 		Desc:   "Is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed. Opening it changes nothing.",
 		Method: "GET",
 		Path:   "manage",
-		Access: "anyone",
+		Public: true,
+		Proof:  "link",
 		In:     reflect.TypeOf(Link{}),
 		Out:    extkit.OutRaw,
 		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -127,7 +128,8 @@ var W = extkit.NewWire(Contract, "mail_suppression", func(inner List, g *extkit.
 		Desc:   "Saves the preferences page's form: the topics kept, or unsubscribe from everything.",
 		Method: "POST",
 		Path:   "manage",
-		Access: "anyone",
+		Public: true,
+		Proof:  "link",
 		RawIn:  true,
 		Out:    extkit.OutRaw,
 		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -214,7 +216,7 @@ func OnUnsubscribe(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) err
 }
 
 func (d *guardList) ManagePage(ctx context.Context, a extkit.Auth, in Link) (extkit.RawOut, error) {
-	return extkit.Run(d.g, a, "manage_page", &in, func(in *Link) (extkit.RawOut, error) {
+	return extkit.Run(ctx, d.g, a, "manage_page", &in, func(in *Link) (extkit.RawOut, error) {
 		return d.inner.ManagePage(ctx, a, *in)
 	})
 }
@@ -228,7 +230,7 @@ func OnManagePage(owner any, fn func(e *extkit.CallEvent, in *Link) error) {
 }
 
 func (d *guardList) Manage(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error) {
-	return extkit.Run(d.g, a, "manage", &in, func(in *extkit.RawIn) (extkit.RawOut, error) {
+	return extkit.Run(ctx, d.g, a, "manage", &in, func(in *extkit.RawIn) (extkit.RawOut, error) {
 		return d.inner.Manage(ctx, a, *in)
 	})
 }
