@@ -15,11 +15,11 @@ import (
 	"pocketone.dev/ext/extkit"
 )
 
-// Campaigns runs an app's bulk mail campaigns.
+// BulkMail runs an app's bulk mail: its campaigns, and the mail templates code sends.
 //
 //contract:id bulkmail/v1
 //contract:js hooks
-type Campaigns interface {
+type BulkMail interface {
 	// Count says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses.
 	//
 	//op: POST count read

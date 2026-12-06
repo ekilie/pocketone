@@ -35,7 +35,7 @@ Campaign actions answer `{"campaign": <the record>}`. The audience's shape is th
 
 ## Provide
 
-Implement `bulkmailv1.Campaigns` and provide it in your extension's `Register`.
+Implement `bulkmailv1.BulkMail` and provide it in your extension's `Register`.
 
 ## Extensions
 
