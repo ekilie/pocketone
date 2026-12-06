@@ -969,8 +969,9 @@ func (rt *Runtime) Running(id string) bool {
 	return ok && c.running.Load()
 }
 
-// Sync implements [multisite.Syncer]: deleted instances (or ones moved to another edge) stop; changed ones restart on
-// their next request if what they run changed.
+// Sync implements [multisite.Syncer]: deleted instances, ones moved to another edge and blocked ones (powered off,
+// suspended, ...) stop now, open connections included; changed ones restart on their next request if what they run
+// changed.
 func (rt *Runtime) Sync(ch multisite.Change, prev *multisite.Instance) {
 	rt.mu.Lock()
 	c, ok := rt.ctrs[ch.Instance.ID]
@@ -978,7 +979,7 @@ func (rt *Runtime) Sync(ch multisite.Change, prev *multisite.Instance) {
 	if !ok {
 		return
 	}
-	if ch.Kind == multisite.Delete || ch.Instance.Remote != "" {
+	if ch.Kind == multisite.Delete || ch.Instance.Remote != "" || ch.Instance.Blocked != nil {
 		go rt.Stop(context.Background(), ch.Instance.ID)
 		return
 	}

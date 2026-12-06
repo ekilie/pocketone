@@ -240,6 +240,36 @@ func TestRuntime(t *testing.T) {
 		t.Fatal("no wake after idle")
 	}
 
+	// blocked (powered off) with a connection open: stopped now, not when the connection ends and IdleTTL passes
+	sse, cancelSSE := context.WithCancel(ctx)
+	defer cancelSSE()
+	go rt2.ServeInstance(httptest.NewRecorder(), httptest.NewRequestWithContext(sse, http.MethodGet, "http://"+b.ID+".test/api/realtime", nil), b)
+	deadline = time.Now().Add(5 * time.Second)
+	for rt2.get(b.ID).inflight.Load() == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("realtime connection never opened")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	time.Sleep(3 * time.Second) // past IdleTTL: only the open connection keeps it up
+	if !rt2.Running(b.ID) {
+		t.Fatal("stopped while a connection was open")
+	}
+	off := b
+	off.Blocked = &multisite.Blocked{Status: http.StatusServiceUnavailable, Message: "powered off"}
+	rt2.Sync(multisite.Change{Kind: multisite.Upsert, Instance: off}, &b)
+	deadline = time.Now().Add(20 * time.Second)
+	for rt2.Running(b.ID) {
+		if time.Now().After(deadline) {
+			t.Fatal("blocked instance still running")
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	cancelSSE()
+	if code, _ := get(t, rt2, b, "/api/health"); code != 200 {
+		t.Fatal("no wake after unblock")
+	}
+
 	// deleted: stopped
 	rt2.Sync(multisite.Change{Kind: multisite.Delete, Instance: multisite.Instance{ID: b.ID}}, &b)
 	deadline = time.Now().Add(20 * time.Second)

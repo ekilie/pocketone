@@ -7,6 +7,10 @@ Sections named after a PocketOne release are from before extensions had versions
 
 ## Unreleased
 
+### Fixed
+
+- A blocked instance (powered off, suspended, unpaid) stops at once, open connections included. It used to keep running until its last connection closed and the idle timeout passed, so powering off could take many minutes.
+
 ## 0.0.5 (2026-11-27)
 
 ### Added
