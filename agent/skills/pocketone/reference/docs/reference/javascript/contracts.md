@@ -122,22 +122,21 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.bulkmail.v1.TestInput>) => void` |  |
 
-### onBulkmailTrigger()
+### onBulkmailSend()
 
 ```ts
-onBulkmailTrigger(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.TriggerInput>) => void): void
+onBulkmailSend(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.SendInput>) => void): void
 ```
 
-Trigger fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled
-Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first
-run and sends nothing.
+Send queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from
+now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
 
-Runs on every trigger call to bulkmail/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+Runs on every send call to bulkmail/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.bulkmail.v1.TriggerInput>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.bulkmail.v1.SendInput>) => void` |  |
 
 ### onLlmAlignAlign()
 
@@ -1374,15 +1373,16 @@ TestInput is where a test message goes.
 | `campaign` | `string` |  |
 | `to` | `string` |  |
 
-### contracts.bulkmail.v1.TriggerInput
+### contracts.bulkmail.v1.SendInput
 
-TriggerInput fires a template.
+SendInput sends a mail template.
 
 | Member | Type | |
 |---|---|---|
-| `template` | `string` | the template's name or record id |
+| `template` | `string` | the mail template's name or record id |
+| `to` | `any` | To is who gets it: an address, {"collection": "users", "id": "..."} (a record), {"collection": "users", "filter": "verified = true && team = {:team}", "params": {"team": "..."}} (params are bound), or an array of these. |
 | `key` | `string` | once-only key, such as the id of the record the mail is about |
-| `vars` | `Record<string, any>` | merged over the template's vars |
+| `vars` | `Record<string, any>` | merged over the mail template's default vars |
 | `hold` | `string` | how long to wait before sending, such as "10m" (default: none) |
 
 ### contracts.llm.align.v1.AlignInput

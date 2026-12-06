@@ -67,27 +67,29 @@ has no unsubscribe link and still reaches people who unsubscribed, so keep it to
 
 ## Send one when something happens
 
-To mail everyone when, say, a speaker is added, write the email once as a template and fire it from a hook:
+Some emails go to one person when something happens: a welcome email when someone verifies their account, or a note
+when a talk is accepted. Write those as **mail templates** and send them from a hook:
 
-1. Write the campaign (topic, subject, body, audience) and click **Make template**. Use vars for what changes each
-   time, such as `{{name}}`.
-2. Fire it from `pb_hooks`:
+1. Under **Mail → Templates**, click **New template**. Give it a name (`welcome`), a topic, a subject and a body. Use
+   `{{record.name}}` for the recipient's fields and vars such as `{{app}}` for anything else.
+2. Send it from `pb_hooks`:
 
 ```js
 onRecordAfterUpdateSuccess((e) => {
-  if (e.record.getString("status") === "accepted") {
-    $bulkmail.trigger("speaker-added", {
-      key: e.record.id,                         // once per speaker
-      vars: { name: e.record.getString("name") },
-      hold: "10m",                              // time to cancel a mistake
+  if (e.record.getBool("verified")) {
+    $bulkmail.send("welcome", {
+      to: e.record,       // or an address, a filter, or a list
+      key: e.record.id,   // once per user
+      hold: "10m",        // time to cancel a mistake
     })
   }
   e.next()
-}, "speakers")
+}, "users")
 ```
 
-Each trigger sends a copy of the template ten minutes later. The `key` makes it once-only: triggering it again for the
-same speaker sends nothing. The template's page lists its runs, and you can change its wording there any time.
+The `key` makes it once-only: sending it again for the same user sends nothing. The template's page previews it for
+any record, sends you a test, lists every send with its status, and has **Cancel** for sends still held. **Pause**
+holds all its sends until you unpause. You can change the wording there any time.
 
 ## From your terminal
 
@@ -122,7 +124,7 @@ $bulkmail.suppress("someone@example.com")
 
 An agent connected to your app over [MCP](https://pocketone.dev/docs/reference/mcp) has a tool for each step: `bulkmail_count`,
 `bulkmail_preview`, `bulkmail_test`, `bulkmail_start`, `bulkmail_pause`, `bulkmail_resume`, `bulkmail_cancel` and
-`bulkmail_trigger`.
+`bulkmail_send` (sends a mail template).
 Count and preview need a token with the `bulkmail:read` scope, the rest the `bulkmail` scope. Only superusers can run
 campaigns.
 

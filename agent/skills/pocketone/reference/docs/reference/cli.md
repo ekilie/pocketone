@@ -665,6 +665,30 @@ Calls POST /api/\_c/bulkmail/v1/resume on the remote (token scope: bulkmail).
 
 From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
 
+### pocketone remote bulkmail send
+
+Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now (bulkmail/v1)
+
+```
+pocketone remote bulkmail send
+```
+
+Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
+
+Calls POST /api/\_c/bulkmail/v1/send on the remote (token scope: bulkmail).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--hold` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--key` | string | – |  |
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--template` | string | – |  |
+| `--to` | string | – | a JSON value (@file reads a file) |
+| `--vars` | string | – | a JSON value (@file reads a file) |
+
+From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
+
 ### pocketone remote bulkmail start
 
 Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients) (bulkmail/v1)
@@ -704,29 +728,6 @@ Calls POST /api/\_c/bulkmail/v1/test on the remote (token scope: bulkmail).
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--to` | string | – |  |
-
-From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
-
-### pocketone remote bulkmail trigger
-
-Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now (bulkmail/v1)
-
-```
-pocketone remote bulkmail trigger
-```
-
-Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first run and sends nothing.
-
-Calls POST /api/\_c/bulkmail/v1/trigger on the remote (token scope: bulkmail).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--hold` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--key` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--template` | string | – |  |
-| `--vars` | string | – | a JSON value (@file reads a file) |
 
 From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
 

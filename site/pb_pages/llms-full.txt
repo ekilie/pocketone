@@ -3240,27 +3240,29 @@ has no unsubscribe link and still reaches people who unsubscribed, so keep it to
 
 ## Send one when something happens
 
-To mail everyone when, say, a speaker is added, write the email once as a template and fire it from a hook:
+Some emails go to one person when something happens: a welcome email when someone verifies their account, or a note
+when a talk is accepted. Write those as **mail templates** and send them from a hook:
 
-1. Write the campaign (topic, subject, body, audience) and click **Make template**. Use vars for what changes each
-   time, such as `{{name}}`.
-2. Fire it from `pb_hooks`:
+1. Under **Mail → Templates**, click **New template**. Give it a name (`welcome`), a topic, a subject and a body. Use
+   `{{record.name}}` for the recipient's fields and vars such as `{{app}}` for anything else.
+2. Send it from `pb_hooks`:
 
 ```js
 onRecordAfterUpdateSuccess((e) => {
-  if (e.record.getString("status") === "accepted") {
-    $bulkmail.trigger("speaker-added", {
-      key: e.record.id,                         // once per speaker
-      vars: { name: e.record.getString("name") },
-      hold: "10m",                              // time to cancel a mistake
+  if (e.record.getBool("verified")) {
+    $bulkmail.send("welcome", {
+      to: e.record,       // or an address, a filter, or a list
+      key: e.record.id,   // once per user
+      hold: "10m",        // time to cancel a mistake
     })
   }
   e.next()
-}, "speakers")
+}, "users")
 ```
 
-Each trigger sends a copy of the template ten minutes later. The `key` makes it once-only: triggering it again for the
-same speaker sends nothing. The template's page lists its runs, and you can change its wording there any time.
+The `key` makes it once-only: sending it again for the same user sends nothing. The template's page previews it for
+any record, sends you a test, lists every send with its status, and has **Cancel** for sends still held. **Pause**
+holds all its sends until you unpause. You can change the wording there any time.
 
 ## From your terminal
 
@@ -3295,7 +3297,7 @@ $bulkmail.suppress("someone@example.com")
 
 An agent connected to your app over [MCP](https://pocketone.dev/docs/reference/mcp) has a tool for each step: `bulkmail_count`,
 `bulkmail_preview`, `bulkmail_test`, `bulkmail_start`, `bulkmail_pause`, `bulkmail_resume`, `bulkmail_cancel` and
-`bulkmail_trigger`.
+`bulkmail_send` (sends a mail template).
 Count and preview need a token with the `bulkmail:read` scope, the rest the `bulkmail` scope. Only superusers can run
 campaigns.
 
@@ -6256,6 +6258,30 @@ Calls POST /api/\_c/bulkmail/v1/resume on the remote (token scope: bulkmail).
 
 From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
 
+### pocketone remote bulkmail send
+
+Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now (bulkmail/v1)
+
+```
+pocketone remote bulkmail send
+```
+
+Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
+
+Calls POST /api/\_c/bulkmail/v1/send on the remote (token scope: bulkmail).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--hold` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--key` | string | – |  |
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--template` | string | – |  |
+| `--to` | string | – | a JSON value (@file reads a file) |
+| `--vars` | string | – | a JSON value (@file reads a file) |
+
+From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
+
 ### pocketone remote bulkmail start
 
 Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients) (bulkmail/v1)
@@ -6295,29 +6321,6 @@ Calls POST /api/\_c/bulkmail/v1/test on the remote (token scope: bulkmail).
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--to` | string | – |  |
-
-From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
-
-### pocketone remote bulkmail trigger
-
-Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now (bulkmail/v1)
-
-```
-pocketone remote bulkmail trigger
-```
-
-Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first run and sends nothing.
-
-Calls POST /api/\_c/bulkmail/v1/trigger on the remote (token scope: bulkmail).
-
-| Flag | Type | Default | |
-|---|---|---|---|
-| `--hold` | string | – |  |
-| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
-| `--key` | string | – |  |
-| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
-| `--template` | string | – |  |
-| `--vars` | string | – | a JSON value (@file reads a file) |
 
 From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
 
@@ -8428,7 +8431,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `bulkmail_cancel` | Stops a campaign for good; recipients not yet sent to are dropped. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_preview` | Renders a campaign's message for one recipient (the first in its audience when Email is empty). | yes | `bulkmail` | `campaign` (string), `email` (string) |
 | `bulkmail_test` | Sends a campaign's message to one address, marked as a test. |  | `bulkmail` | `campaign` (string), `to` (string) |
-| `bulkmail_trigger` | Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. |  | `bulkmail` | `template` (string), `key` (string), `vars` (json), `hold` (string) |
+| `bulkmail_send` | Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. |  | `bulkmail` | `template` (string), `to` (json), `key` (string), `vars` (json), `hold` (string) |
 
 ## cache.clear/v1
 
@@ -9307,7 +9310,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`api-tokens.verify/v1`](https://pocketone.dev/docs/contracts/api-tokens.verify/v1) | Another server checks an app's API token: who it acts as and what it may do. | api-tokens |  |  | @benallfree |
 | [`api-tokens/v1`](https://pocketone.dev/docs/contracts/api-tokens/v1) | An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API. | api-tokens |  | deploy, mcp, remotes | @benallfree |
 | [`billing/v1`](https://pocketone.dev/docs/contracts/billing/v1) | Sell subscriptions and one-time purchases from an app: checkout, who bought what, entitlements and item events, whatever processor takes the money. | billing (default) |  |  | @benallfree |
-| [`bulkmail/v1`](https://pocketone.dev/docs/contracts/bulkmail/v1) | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; fire a template. | bulkmail |  |  | @benallfree |
+| [`bulkmail/v1`](https://pocketone.dev/docs/contracts/bulkmail/v1) | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template. | bulkmail |  |  | @benallfree |
 | [`cache.clear/v1`](https://pocketone.dev/docs/contracts/cache.clear/v1) | Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent. | cache (default) |  |  | @benallfree |
 | [`cache/v1`](https://pocketone.dev/docs/contracts/cache/v1) | Named buckets of bytes an app keeps for a while, with limits and eviction; memory, disk or a shared cache behind it. | cache (default) | mothership | pages | @benallfree |
 | [`cli.commands/v1`](https://pocketone.dev/docs/contracts/cli.commands/v1) | The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands. | desktop |  |  | @benallfree |
@@ -10589,10 +10592,13 @@ A wire contract ([bulkmail.go](https://github.com/pocketonehq/pocketone/blob/mai
 | Pause, Resume, Cancel | `/api/_c/bulkmail/v1/pause` (`resume`, `cancel`) | `{"campaign": "<id>"}` | `bulkmail` |
 | Preview | `/api/_c/bulkmail/v1/preview` | `{"campaign": "<id>", "email": ""}` | `bulkmail:read` |
 | Test | `/api/_c/bulkmail/v1/test` | `{"campaign": "<id>", "to": ""}` | `bulkmail` |
-| Trigger | `/api/_c/bulkmail/v1/trigger` | `{"template": "<name or id>", "key": "", "vars": {}, "hold": "10m"}` | `bulkmail` |
+| Send | `/api/_c/bulkmail/v1/send` | `{"template": "<name or id>", "to": ..., "key": "", "vars": {}, "hold": "10m"}` | `bulkmail` |
 
-Trigger fires a template (a campaign with status `template`): a copy of it, with `vars` merged in, is scheduled `hold`
-from now. With a `key` it's once-only: the same template and key again returns the first run and sends nothing.
+Send queues a mail template (an email with no audience of its own) to `to`: an address, a record
+(`{"collection": "users", "id": "..."}`), a filter (`{"collection", "filter", "params", "email_field"}`, params bound)
+or a list of these. `vars` fill its placeholders over the template's own, and `hold` delays the sends so they can be
+canceled. With a `key` it's once per template, key and address; a repeat is skipped. It answers
+`{"queued": n, "skipped": n}`.
 
 Campaign actions answer `{"campaign": <the record>}`. The audience's shape is the provider's (see
 [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail)). Only superusers may call these. Agents get them as MCP tools
@@ -10600,7 +10606,7 @@ Campaign actions answer `{"campaign": <the record>}`. The audience's shape is th
 
 ## Provide
 
-Implement `bulkmailv1.Campaigns` and provide it in your extension's `Register`.
+Implement `bulkmailv1.BulkMail` and provide it in your extension's `Register`.
 
 ## Commands and APIs
 
@@ -10716,20 +10722,21 @@ Sends a campaign's message to one address, marked as a test.
 | `campaign` | `--campaign` | string |
 | `to` | `--to` | string |
 
-### trigger
+### send
 
-Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first run and sends nothing.
+Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
 
 | | |
 |---|---|
-| REST | `POST /api/_c/bulkmail/v1/trigger` |
-| CLI | `pocketone remote bulkmail trigger --template <value> --key <value> --vars <json> --hold <value>` |
-| MCP | `bulkmail_trigger` |
+| REST | `POST /api/_c/bulkmail/v1/send` |
+| CLI | `pocketone remote bulkmail send --template <value> --to <json> --key <value> --vars <json> --hold <value>` |
+| MCP | `bulkmail_send` |
 | Token scope | `bulkmail` |
 
 | Input field | Flag | Type |
 |---|---|---|
 | `template` | `--template` | string |
+| `to` | `--to` | json |
 | `key` | `--key` | string |
 | `vars` | `--vars` | json |
 | `hold` | `--hold` | string |
@@ -15388,7 +15395,7 @@ Its own API under `/api/_c/api-tokens/v1/`: see [api-tokens/v1](https://pocketon
 | `POST /api/_c/bulkmail/v1/cancel` | Stops a campaign for good; recipients not yet sent to are dropped. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/preview` | Renders a campaign's message for one recipient (the first in its audience when Email is empty). | `bulkmail` | `campaign` (string), `email` (string) |
 | `POST /api/_c/bulkmail/v1/test` | Sends a campaign's message to one address, marked as a test. | `bulkmail` | `campaign` (string), `to` (string) |
-| `POST /api/_c/bulkmail/v1/trigger` | Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. | `bulkmail` | `template` (string), `key` (string), `vars` (json), `hold` (string) |
+| `POST /api/_c/bulkmail/v1/send` | Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. | `bulkmail` | `template` (string), `to` (json), `key` (string), `vars` (json), `hold` (string) |
 
 ## cache.clear/v1
 
@@ -17739,7 +17746,7 @@ Campaigns send through the app's own mail server and sender, both set on **Setti
 own settings are on **Mail → Settings**, the last link in the Mail sidebar:
 
 - **Postal address**: shown in every campaign footer. Anti-spam laws require one, so until it's set no campaign
-  sends except [transactional](#transactional) ones: Start, test sends and triggers say so, and a campaign sending when
+  sends except [transactional](#transactional) ones: Start, test sends and mail template sends say so, and a campaign sending when
   it's cleared pauses until it's back.
 - **Footer**: the campaign footer as a template, over the built-in one and `bulkmail.footer` in `pocketone.yaml`. It
   starts as the default, marked **default**, and you edit it from there; **Reset to default** brings it back. It must
@@ -17758,7 +17765,7 @@ own settings are on **Mail → Settings**, the last link in the Mail sidebar:
 
 - **Bounce reporting**: a line saying whether bounces and complaints reach the app, from each
   [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1) provider's `Status`, with a link to where it's set up.
-  Campaigns that aren't transactional wait (Start, triggers, Resume, and mid-send, which pauses) until a provider that
+  Campaigns that aren't transactional wait (Start, mail template sends, Resume, and mid-send, which pauses) until a provider that
   carries the app's mail has verified its reports arrive: [Amazon SES](https://pocketone.dev/docs/extensions/ses) by a test bounce on Settings
   → Mail settings. Test sends don't wait. In dev mode with SMTP off (the mail trap) nothing waits.
 - **Send without bounce reporting**: off by default. On, campaigns send without it, for a mail server that doesn't
@@ -17883,39 +17890,48 @@ Unsubscribes from a topic are rows in `_bulkmail_unsubscribes` (`email`, `topic`
 `unsubscribed` suppression means every topic. A campaign without a topic (made over the API without one) works as
 before: its link unsubscribes from everything.
 
-### Templates and triggers
+### Mail templates
 
-A **template** is a campaign that never sends itself; code fires a copy of it when something happens. Write it like
-any campaign (topic, subject, body, audience), then click **Make template** (status `template`). Then fire it from a
-hook:
+A **mail template** is an email your code sends when something happens: a welcome email, a receipt, a "your talk was
+accepted". It has no audience or schedule; the code that sends it says who gets it. Write it under **Mail → Templates**
+(name, topic, subject, body, default vars), then send it from a hook:
 
 ```js
-// pb_hooks/speaker-added.pb.js
-const fire = (e) => {
-  const talk = e.record
-  if (talk.getString("status") === "accepted") {
-    $bulkmail.trigger("speaker-added", {
-      key: talk.id,                       // once per talk: approving it again sends nothing
-      vars: { name: talk.getString("speaker"), title: talk.getString("title") },
-      hold: "10m",                        // time to cancel a mistake under Mail → Campaigns
+// pb_hooks/welcome.pb.js
+onRecordAfterUpdateSuccess((e) => {
+  const user = e.record
+  if (user.getBool("verified")) {
+    $bulkmail.send("welcome", {
+      to: user,          // a record, "ann@example.com", {collection, filter, params}, or a list of these
+      key: user.id,      // once per user: verifying again sends nothing
+      hold: "10m",       // optional: time to cancel a mistake on the template's page
     })
   }
   e.next()
-}
-onRecordAfterCreateSuccess(fire, "talks")
-onRecordAfterUpdateSuccess(fire, "talks")
+}, "users")
 ```
 
-- Each trigger copies the template into a new campaign (a run): its vars merged with `vars`, status `scheduled`,
-  `hold` from now ("10m", "2h"; default now). Runs send once; the template's Repeat doesn't carry over.
-- `key` makes it once-only: a template sends once per key (`template_of` and `trigger_key` are unique together), and a
-  second trigger returns the first run. Without a key, every trigger sends.
-- The template's page shows how to fire it and its latest runs; a run links back to its template.
-- Edit the template's wording in the dashboard any time; the wiring stays in `pb_hooks`.
+- `to` is a record (its `email`, and `{{record.field}}` placeholders), an address, a filter
+  (`{collection: "users", filter: "team = {:t}", params: {t: team}}`; params are bound, never pasted into the
+  filter; `email_field` names another field), or a list of these. Each address gets one send.
+- `key` makes it once-only: a template sends once per key and address, and a repeat counts as skipped. Without a key,
+  every call sends.
+- `vars` fill `{{name}}` placeholders, over the template's default vars.
+- `hold` ("10m", "2h"; default now) holds the sends that long; until then **Cancel** on the template's page stops one.
+- `send` returns `{queued, skipped}`. Called inside a transaction (pass the transaction's app as `app`), it sends
+  nothing if the transaction rolls back.
+- It throws for an unknown template, a template that can't render, or a marketing template while the postal address
+  is missing. Suppressed addresses and addresses unsubscribed from the template's topic are skipped with a reason.
+- Template sends go out first, ahead of campaigns, under the same rate and daily limit. A template that isn't
+  transactional waits while bounce reporting is unverified, like campaigns.
+- **Pause** on the template's page holds its sends until you unpause; too many failures or complaints pause it too.
+- The template's page shows how to send it, previews it for a record or an address, sends a test, and lists its sends
+  (`_bulkmail_template_sends`) with their status and reason.
+- Edit the wording in the dashboard any time; the wiring stays in `pb_hooks`.
 
-From Go, `bulkmail.For(app).Trigger(name, bulkmail.TriggerInput{Key, Vars, Hold, App})` (set `App` to a transaction's
-app to trigger inside it). Over HTTP and MCP it's the `trigger` operation of
-[bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1).
+From Go, `bulkmail.For(app).Send(name, bulkmail.SendInput{To, Key, Vars, Hold, App})`; `To` takes a
+`*core.Record`, a string, a `bulkmail.SendFilter` or a slice of these. Superusers can send over HTTP and MCP with the
+`send` operation of [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1).
 
 ### Transactional
 
@@ -17968,7 +17984,7 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 | [cancel](https://pocketone.dev/docs/contracts/bulkmail/v1#cancel) | `pocketone remote bulkmail cancel --campaign <value>` | `POST /api/_c/bulkmail/v1/cancel` | `bulkmail_cancel` |
 | [preview](https://pocketone.dev/docs/contracts/bulkmail/v1#preview) | `pocketone remote bulkmail preview --campaign <value> --email <value>` | `POST /api/_c/bulkmail/v1/preview` | `bulkmail_preview` |
 | [test](https://pocketone.dev/docs/contracts/bulkmail/v1#test) | `pocketone remote bulkmail test --campaign <value> --to <value>` | `POST /api/_c/bulkmail/v1/test` | `bulkmail_test` |
-| [trigger](https://pocketone.dev/docs/contracts/bulkmail/v1#trigger) | `pocketone remote bulkmail trigger --template <value> --key <value> --vars <json> --hold <value>` | `POST /api/_c/bulkmail/v1/trigger` | `bulkmail_trigger` |
+| [send](https://pocketone.dev/docs/contracts/bulkmail/v1#send) | `pocketone remote bulkmail send --template <value> --to <json> --key <value> --vars <json> --hold <value>` | `POST /api/_c/bulkmail/v1/send` | `bulkmail_send` |
 
 ### [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1)
 
@@ -18014,9 +18030,11 @@ instances:
 `bulkmail.For(app)` returns the app's service: `Start`, `StartLimit`, `Pause`, `Resume`, `Cancel`, `Preview`, `Test`,
 `CountAudience`, `Suppress`, `Unsuppress`, `IsSuppressed`, `Unsubscribe`, `UnsubscribeURL`, `SettingsURL`, `Topics`,
 `CreateTopic`, `UnsubscribeFromTopic`, `ResubscribeToTopic`, `IsUnsubscribedFrom`, `UnsubscribedTopics`,
-`SetPreferences`, `Trigger`, `Limits`, and the hooks:
+`SetPreferences`, `Send`, `PreviewTemplate`, `TestTemplate`, `CancelTemplateSend`, `SetTemplatePaused`, `Limits`,
+and the hooks:
 
-- `OnSend` fires before every campaign message (not test sends). Change the message, or return an error to fail that
+- `OnSend` fires before every campaign and mail template message (not test sends); `e.Template` is set for a mail
+  template. Change the message, or return an error to fail that
   recipient.
 - `OnUnsubscribe` fires when someone unsubscribes through a link, the one-click header or the preferences page. For an
   unsubscribe from one topic, `e.Topic` holds its id and `e.Suppression` is nil.
@@ -18036,7 +18054,7 @@ $bulkmail.test(id, [to]); $bulkmail.preview(id, [email])
 $bulkmail.count({collection, filter, email_field} | {sql})   // {count, suppressed, sample}
 $bulkmail.suppress(email, [reason]); $bulkmail.unsuppress(email); $bulkmail.isSuppressed(email)
 $bulkmail.unsubscribe(email, [campaignId]); $bulkmail.unsubscribeURL(email, [campaignId]); $bulkmail.settingsURL(email)
-$bulkmail.trigger(template, {key, vars, hold})   // fire a template; returns the run's campaign record
+$bulkmail.send(template, {to, key, vars, hold, app})   // send a mail template; returns {queued, skipped}
 $bulkmail.limits()               // {rate, daily, sentToday}
 ```
 
@@ -18051,7 +18069,7 @@ secret is never returned):
 
 | Contract | What it covers |
 |---|---|
-| [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) | Count an audience; start, pause, resume, cancel, preview and test a campaign (superusers). |
+| [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) | Count an audience; start, pause, resume, cancel, preview and test a campaign; send a mail template (superusers). |
 | [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1) | The suppression list (check, suppress, unsuppress) and the unsubscribe link in every message (public, signed). Bulk Mail keeps it by default; when another extension provides it, Bulk Mail asks that one before queueing and before each send. |
 
 Its dashboard screens also call a few unpublished routes under `/api/_ext/bulkmail/` (superusers only), such as the
@@ -18118,11 +18136,14 @@ func main() {
 - The audience is resolved when sending starts and queued into a ledger first (one row per campaign and address,
   unique). A background sender then mails one message at a time through the app's mail client, at the lower of the
   app's rate and the campaign's.
+- `send` queues mail template sends in `_bulkmail_template_sends` (one row per address; with a key, unique per
+  template, key and address). The same sender takes due template sends before campaign rows, renders them at send time
+  (so a record recipient's fields are current) and checks suppressions and unsubscribes again.
 - SQL audiences and SQL vars run with SQLite's `query_only` on, inside a transaction that is always rolled back.
 - Unsubscribe links are signed with HMAC and a per-app secret, generated on first use.
 - Feedback: Bulk Mail binds [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1)'s `OnEvent`. A permanent
   bounce or a complaint goes on the suppression list (soft bounces are only logged), credited to its campaign: the
-  `X-Bulkmail-Campaign` header every campaign message carries, when the provider returns the original headers; else
+  `X-Bulkmail-Campaign` header every campaign message carries (`X-Bulkmail-Template` for a mail template), when the provider returns the original headers; else
   the send whose `Message-ID` the report names; else the campaign that last mailed the address in the past week. An
   unsubscribe event suppresses the address as unsubscribed.
 
@@ -18133,9 +18154,13 @@ func main() {
 | `_bulkmail_campaigns` | Content, audience, vars, status, counters, schedule, repeat. |
 | `_bulkmail_sends` | The ledger: campaign, email, status (`queued`, `sent`, `skipped`, `failed`), reason, attempts. |
 | `_bulkmail_suppressions` | Addresses that never receive campaign mail, with the reason. |
+| `_bulkmail_templates` | Mail templates: name, topic, subject, body, default vars, paused. |
+| `_bulkmail_template_sends` | Each mail template send: template, key, email, record, vars, status (`queued`, `held`, `sent`, `skipped`, `failed`, `canceled`), reason, due. |
 
 All are superuser-only system collections with fixed collection and field ids ([`schema.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/bulkmail/schema.go)). Fields a
-newer version adds are added to existing collections when the app starts.
+newer version adds are added to existing collections when the app starts; bigger changes are native migrations
+([`migrations.go`](https://github.com/pocketonehq/pocketone/blob/main/ext/bulkmail/migrations.go), recorded in `_extension_migrations`). `0001_mail_templates` creates the mail template
+collections and turns old triggered campaigns (status `template`) into mail templates with the same ids.
 `LegacyJSMigration()` emits a PocketBase JS migration that creates the same collections, for apps that move onto this
 schema before they run this extension.
 
@@ -29580,7 +29605,7 @@ Source: https://pocketone.dev/docs/reference/go/bulkmail/v1
 import bulkmailv1 "pocketone.dev/ext/contracts/bulkmail/v1"
 ```
 
-Package bulkmailv1 is the bulkmail/v1 contract: campaigns to many recipients, sent at a safe pace. Campaigns are records in the provider's collection (created and edited with PocketBase's records API); this contract runs them: count an audience, start, pause, resume, cancel, preview and test a campaign, and fire a template. Unsubscribes and bounces are mail.suppression/v1 and mail.feedback/v1.
+Package bulkmailv1 is the bulkmail/v1 contract: campaigns to many recipients, sent at a safe pace. Campaigns are records in the provider's collection (created and edited with PocketBase's records API); this contract runs them: count an audience; start, pause, resume, cancel, preview and test a campaign; and send a mail template. Unsubscribes and bounces are mail.suppression/v1 and mail.feedback/v1.
 
 A wire contract at /api/\_c/bulkmail/v1.
 
@@ -29591,7 +29616,7 @@ Source: [`ext/contracts/bulkmail/v1`](https://github.com/pocketonehq/pocketone/t
 <a id="contract"></a>
 
 ```go
-var Contract = extkit.NewContract[Campaigns]("bulkmail/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
+var Contract = extkit.NewContract[BulkMail]("bulkmail/v1", extkit.One).JS(extkit.JSHooks, nil).JSTypes(jsTypes)
 ```
 
 Contract is bulkmail/v1.
@@ -29599,10 +29624,10 @@ Contract is bulkmail/v1.
 <a id="w"></a>
 
 ```go
-var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Guard[Campaigns]) Campaigns {
-	return &guardCampaigns{inner, g}
+var W = extkit.NewWire(Contract, "bulkmail", func(inner BulkMail, g *extkit.Guard[BulkMail]) BulkMail {
+	return &guardBulkMail{inner, g}
 },
-	extkit.Op[Campaigns]{
+	extkit.Op[BulkMail]{
 		Name:   "count",
 		Desc:   "Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses.",
 		Method: "POST",
@@ -29610,7 +29635,7 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 		Read:   true,
 		In:     reflect.TypeOf(CountInput{}),
 		Out:    extkit.OutJSON,
-		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
+		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in CountInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
@@ -29618,14 +29643,14 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 			return impl.Count(ctx, a, in)
 		},
 	},
-	extkit.Op[Campaigns]{
+	extkit.Op[BulkMail]{
 		Name:   "start",
 		Desc:   "Queues a campaign's recipients and starts sending (Limit > 0: at most that many new recipients).",
 		Method: "POST",
 		Path:   "start",
 		In:     reflect.TypeOf(StartInput{}),
 		Out:    extkit.OutJSON,
-		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
+		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in StartInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
@@ -29633,14 +29658,14 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 			return impl.Start(ctx, a, in)
 		},
 	},
-	extkit.Op[Campaigns]{
+	extkit.Op[BulkMail]{
 		Name:   "pause",
 		Desc:   "Stops sending a campaign; Resume carries on.",
 		Method: "POST",
 		Path:   "pause",
 		In:     reflect.TypeOf(Ref{}),
 		Out:    extkit.OutJSON,
-		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
+		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in Ref
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
@@ -29648,14 +29673,14 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 			return impl.Pause(ctx, a, in)
 		},
 	},
-	extkit.Op[Campaigns]{
+	extkit.Op[BulkMail]{
 		Name:   "resume",
 		Desc:   "Carries on sending a paused campaign.",
 		Method: "POST",
 		Path:   "resume",
 		In:     reflect.TypeOf(Ref{}),
 		Out:    extkit.OutJSON,
-		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
+		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in Ref
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
@@ -29663,14 +29688,14 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 			return impl.Resume(ctx, a, in)
 		},
 	},
-	extkit.Op[Campaigns]{
+	extkit.Op[BulkMail]{
 		Name:   "cancel",
 		Desc:   "Stops a campaign for good; recipients not yet sent to are dropped.",
 		Method: "POST",
 		Path:   "cancel",
 		In:     reflect.TypeOf(Ref{}),
 		Out:    extkit.OutJSON,
-		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
+		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in Ref
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
@@ -29678,7 +29703,7 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 			return impl.Cancel(ctx, a, in)
 		},
 	},
-	extkit.Op[Campaigns]{
+	extkit.Op[BulkMail]{
 		Name:   "preview",
 		Desc:   "Renders a campaign's message for one recipient (the first in its audience when Email is empty).",
 		Method: "POST",
@@ -29686,7 +29711,7 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 		Read:   true,
 		In:     reflect.TypeOf(PreviewInput{}),
 		Out:    extkit.OutJSON,
-		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
+		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in PreviewInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
@@ -29694,14 +29719,14 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 			return impl.Preview(ctx, a, in)
 		},
 	},
-	extkit.Op[Campaigns]{
+	extkit.Op[BulkMail]{
 		Name:   "test",
 		Desc:   "Sends a campaign's message to one address, marked as a test.",
 		Method: "POST",
 		Path:   "test",
 		In:     reflect.TypeOf(TestInput{}),
 		Out:    extkit.OutJSON,
-		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
+		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			var in TestInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
@@ -29709,19 +29734,19 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 			return impl.Test(ctx, a, in)
 		},
 	},
-	extkit.Op[Campaigns]{
-		Name:   "trigger",
-		Desc:   "Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first run and sends nothing.",
+	extkit.Op[BulkMail]{
+		Name:   "send",
+		Desc:   "Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.",
 		Method: "POST",
-		Path:   "trigger",
-		In:     reflect.TypeOf(TriggerInput{}),
+		Path:   "send",
+		In:     reflect.TypeOf(SendInput{}),
 		Out:    extkit.OutJSON,
-		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
-			var in TriggerInput
+		Invoke: func(ctx context.Context, impl BulkMail, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in SendInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
 			}
-			return impl.Trigger(ctx, a, in)
+			return impl.Send(ctx, a, in)
 		},
 	},
 )
@@ -29771,6 +29796,14 @@ func OnResume(owner any, fn func(e *extkit.CallEvent, in *Ref) error)
 
 OnResume binds fn to resume calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
 
+### OnSend
+
+```go
+func OnSend(owner any, fn func(e *extkit.CallEvent, in *SendInput) error)
+```
+
+OnSend binds fn to send calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
 ### OnStart
 
 ```go
@@ -29787,30 +29820,12 @@ func OnTest(owner any, fn func(e *extkit.CallEvent, in *TestInput) error)
 
 OnTest binds fn to test calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
 
-### OnTrigger
-
-```go
-func OnTrigger(owner any, fn func(e *extkit.CallEvent, in *TriggerInput) error)
-```
-
-OnTrigger binds fn to trigger calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
-
 ## Types
 
-### Campaign
+### BulkMail
 
 ```go
-type Campaign struct {
-	Campaign json.RawMessage `json:"campaign"`
-}
-```
-
-Campaign is the campaign's record after the action, as PocketBase's records API returns it.
-
-### Campaigns
-
-```go
-type Campaigns interface {
+type BulkMail interface {
 	// Count says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses.
 	//
 	//op: POST count read
@@ -29846,16 +29861,25 @@ type Campaigns interface {
 	//op: POST test
 	Test(ctx context.Context, a extkit.Auth, in TestInput) (Sent, error)
 
-	// Trigger fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled
-	// Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first
-	// run and sends nothing.
+	// Send queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from
+	// now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
 	//
-	//op: POST trigger
-	Trigger(ctx context.Context, a extkit.Auth, in TriggerInput) (Campaign, error)
+	//op: POST send
+	Send(ctx context.Context, a extkit.Auth, in SendInput) (SendResult, error)
 }
 ```
 
-Campaigns runs an app's bulk mail campaigns.
+BulkMail runs an app's bulk mail: its campaigns, and the mail templates code sends.
+
+### Campaign
+
+```go
+type Campaign struct {
+	Campaign json.RawMessage `json:"campaign"`
+}
+```
+
+Campaign is the campaign's record after the action, as PocketBase's records API returns it.
 
 ### Client
 
@@ -29865,7 +29889,7 @@ type Client struct {
 }
 ```
 
-Client is bulkmail/v1's operations over HTTP, for the CLI and other apps. It implements Campaigns; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is bulkmail/v1's operations over HTTP, for the CLI and other apps. It implements BulkMail; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -29905,6 +29929,12 @@ func (c *Client) Preview(ctx context.Context, _ extkit.Auth, in PreviewInput) (P
 func (c *Client) Resume(ctx context.Context, _ extkit.Auth, in Ref) (Campaign, error)
 ```
 
+### Client.Send
+
+```go
+func (c *Client) Send(ctx context.Context, _ extkit.Auth, in SendInput) (SendResult, error)
+```
+
 ### Client.Start
 
 ```go
@@ -29915,12 +29945,6 @@ func (c *Client) Start(ctx context.Context, _ extkit.Auth, in StartInput) (Campa
 
 ```go
 func (c *Client) Test(ctx context.Context, _ extkit.Auth, in TestInput) (Sent, error)
-```
-
-### Client.Trigger
-
-```go
-func (c *Client) Trigger(ctx context.Context, _ extkit.Auth, in TriggerInput) (Campaign, error)
 ```
 
 ### CountInput
@@ -29983,6 +30007,33 @@ type Ref struct {
 
 Ref names a campaign (its record id).
 
+### SendInput
+
+```go
+type SendInput struct {
+	Template string `json:"template"` // the mail template's name or record id
+	// To is who gets it: an address, {"collection": "users", "id": "..."} (a record), {"collection": "users",
+	// "filter": "verified = true && team = {:team}", "params": {"team": "..."}} (params are bound), or an array of these.
+	To   json.RawMessage `json:"to"`
+	Key  string          `json:"key,omitempty"`  // once-only key, such as the id of the record the mail is about
+	Vars map[string]any  `json:"vars,omitempty"` // merged over the mail template's default vars
+	Hold string          `json:"hold,omitempty"` // how long to wait before sending, such as "10m" (default: none)
+}
+```
+
+SendInput sends a mail template.
+
+### SendResult
+
+```go
+type SendResult struct {
+	Queued  int `json:"queued"`
+	Skipped int `json:"skipped"`
+}
+```
+
+SendResult counts what a send did: sends queued (or held), and addresses skipped (suppressed, unsubscribed from the mail template's topic, or already sent with this key).
+
 ### Sent
 
 ```go
@@ -30014,19 +30065,6 @@ type TestInput struct {
 ```
 
 TestInput is where a test message goes.
-
-### TriggerInput
-
-```go
-type TriggerInput struct {
-	Template string         `json:"template"`       // the template's name or record id
-	Key      string         `json:"key,omitempty"`  // once-only key, such as the id of the record the mail is about
-	Vars     map[string]any `json:"vars,omitempty"` // merged over the template's vars
-	Hold     string         `json:"hold,omitempty"` // how long to wait before sending, such as "10m" (default: none)
-}
-```
-
-TriggerInput fires a template.
 
 
 ---
@@ -40912,7 +40950,7 @@ Everything the [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) exten
 
 ## $bulkmail
 
-Bulk mail campaigns. To react to its activity, use record hooks on its collections, e.g.
+Bulk mail: campaigns, and mail templates that code sends. To react to its activity, use record hooks on its collections, e.g.
 `onRecordAfterCreateSuccess(e => ..., "_bulkmail_suppressions")`.
 
 ### $bulkmail.start()
@@ -41097,22 +41135,25 @@ The address's email preferences link: every topic, to tick on or off.
 
 Returns `string`.
 
-### $bulkmail.trigger()
+### $bulkmail.send()
 
 ```ts
-$bulkmail.trigger(template: string, opts?: { key?: string; vars?: { [name: string]: any }; hold?: string | number }): core.Record
+$bulkmail.send(template: string, opts: { to: bulkmail.To; key?: string; vars?: { [name: string]: any }; hold?: string | number; app?: CoreApp; }): { queued: number; skipped: number }
 ```
 
-Fires a template (a campaign with status template, by name or id): a copy of it, with vars merged in, is
-scheduled hold from now ("10m", "2h"; default now). A key makes it once-only: the same template and key again
-returns the first run and sends nothing. Returns the run's campaign record.
+Sends a mail template (by name or id) to whoever `to` names: a record (its email field; `{{record.*}}` renders
+from it), an email address, a filter (`{ collection, filter, params }`, params bound as `{:name}`), or an array of
+these. A `key` makes it once per (template, key, address): a repeat queues nothing and counts as skipped. `vars`
+merge over the template's defaults; `hold` ("10m", "2h"; default none) delays the sends, cancelable under the
+template's Sends. It only writes rows: inside `$app.runInTransaction`, pass `app: txApp` and a rollback sends
+nothing. Throws when the template isn't transactional and the postal address isn't set.
 
 | Parameter | Type | |
 |---|---|---|
 | `template` | `string` |  |
-| `opts` | `{ key?: string; vars?: { [name: string]: any }; hold?: string \| number }` (optional) |  |
+| `opts` | `{ to: bulkmail.To; key?: string; vars?: { [name: string]: any }; hold?: string \| number; app?: CoreApp; }` |  |
 
-Returns `core.Record`.
+Returns `{ queued: number; skipped: number }`.
 
 ### $bulkmail.limits()
 
@@ -41133,6 +41174,10 @@ Who a campaign goes to: records of a collection, or a read-only SQL query.
 ```ts
 type bulkmail.Audience = { collection: string; filter?: string; email_field?: string } | { sql: string };
 ```
+
+### bulkmail.To
+
+Who a mail template goes to: a record, an address, a filter with bound params, or a list of these.
 
 ### bulkmail.Preview
 
@@ -43155,22 +43200,21 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.bulkmail.v1.TestInput>) => void` |  |
 
-### onBulkmailTrigger()
+### onBulkmailSend()
 
 ```ts
-onBulkmailTrigger(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.TriggerInput>) => void): void
+onBulkmailSend(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.SendInput>) => void): void
 ```
 
-Trigger fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled
-Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first
-run and sends nothing.
+Send queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from
+now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
 
-Runs on every trigger call to bulkmail/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+Runs on every send call to bulkmail/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
 
 | Parameter | Type | |
 |---|---|---|
-| `handler` | `(e: contracts.CallEvent<contracts.bulkmail.v1.TriggerInput>) => void` |  |
+| `handler` | `(e: contracts.CallEvent<contracts.bulkmail.v1.SendInput>) => void` |  |
 
 ### onLlmAlignAlign()
 
@@ -44407,15 +44451,16 @@ TestInput is where a test message goes.
 | `campaign` | `string` |  |
 | `to` | `string` |  |
 
-### contracts.bulkmail.v1.TriggerInput
+### contracts.bulkmail.v1.SendInput
 
-TriggerInput fires a template.
+SendInput sends a mail template.
 
 | Member | Type | |
 |---|---|---|
-| `template` | `string` | the template's name or record id |
+| `template` | `string` | the mail template's name or record id |
+| `to` | `any` | To is who gets it: an address, {"collection": "users", "id": "..."} (a record), {"collection": "users", "filter": "verified = true && team = {:team}", "params": {"team": "..."}} (params are bound), or an array of these. |
 | `key` | `string` | once-only key, such as the id of the record the mail is about |
-| `vars` | `Record<string, any>` | merged over the template's vars |
+| `vars` | `Record<string, any>` | merged over the mail template's default vars |
 | `hold` | `string` | how long to wait before sending, such as "10m" (default: none) |
 
 ### contracts.llm.align.v1.AlignInput

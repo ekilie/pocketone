@@ -5,7 +5,7 @@ Everything the [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) exten
 
 ## $bulkmail
 
-Bulk mail campaigns. To react to its activity, use record hooks on its collections, e.g.
+Bulk mail: campaigns, and mail templates that code sends. To react to its activity, use record hooks on its collections, e.g.
 `onRecordAfterCreateSuccess(e => ..., "_bulkmail_suppressions")`.
 
 ### $bulkmail.start()
@@ -190,22 +190,25 @@ The address's email preferences link: every topic, to tick on or off.
 
 Returns `string`.
 
-### $bulkmail.trigger()
+### $bulkmail.send()
 
 ```ts
-$bulkmail.trigger(template: string, opts?: { key?: string; vars?: { [name: string]: any }; hold?: string | number }): core.Record
+$bulkmail.send(template: string, opts: { to: bulkmail.To; key?: string; vars?: { [name: string]: any }; hold?: string | number; app?: CoreApp; }): { queued: number; skipped: number }
 ```
 
-Fires a template (a campaign with status template, by name or id): a copy of it, with vars merged in, is
-scheduled hold from now ("10m", "2h"; default now). A key makes it once-only: the same template and key again
-returns the first run and sends nothing. Returns the run's campaign record.
+Sends a mail template (by name or id) to whoever `to` names: a record (its email field; `{{record.*}}` renders
+from it), an email address, a filter (`{ collection, filter, params }`, params bound as `{:name}`), or an array of
+these. A `key` makes it once per (template, key, address): a repeat queues nothing and counts as skipped. `vars`
+merge over the template's defaults; `hold` ("10m", "2h"; default none) delays the sends, cancelable under the
+template's Sends. It only writes rows: inside `$app.runInTransaction`, pass `app: txApp` and a rollback sends
+nothing. Throws when the template isn't transactional and the postal address isn't set.
 
 | Parameter | Type | |
 |---|---|---|
 | `template` | `string` |  |
-| `opts` | `{ key?: string; vars?: { [name: string]: any }; hold?: string \| number }` (optional) |  |
+| `opts` | `{ to: bulkmail.To; key?: string; vars?: { [name: string]: any }; hold?: string \| number; app?: CoreApp; }` |  |
 
-Returns `core.Record`.
+Returns `{ queued: number; skipped: number }`.
 
 ### $bulkmail.limits()
 
@@ -226,6 +229,10 @@ Who a campaign goes to: records of a collection, or a read-only SQL query.
 ```ts
 type bulkmail.Audience = { collection: string; filter?: string; email_field?: string } | { sql: string };
 ```
+
+### bulkmail.To
+
+Who a mail template goes to: a record, an address, a filter with bound params, or a list of these.
 
 ### bulkmail.Preview
 

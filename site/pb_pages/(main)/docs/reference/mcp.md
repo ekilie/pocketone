@@ -29,7 +29,7 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | `bulkmail_cancel` | Stops a campaign for good; recipients not yet sent to are dropped. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_preview` | Renders a campaign's message for one recipient (the first in its audience when Email is empty). | yes | `bulkmail` | `campaign` (string), `email` (string) |
 | `bulkmail_test` | Sends a campaign's message to one address, marked as a test. |  | `bulkmail` | `campaign` (string), `to` (string) |
-| `bulkmail_trigger` | Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. |  | `bulkmail` | `template` (string), `key` (string), `vars` (json), `hold` (string) |
+| `bulkmail_send` | Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. |  | `bulkmail` | `template` (string), `to` (json), `key` (string), `vars` (json), `hold` (string) |
 
 ## cache.clear/v1
 
