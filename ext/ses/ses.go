@@ -107,7 +107,9 @@ type source struct{ s *SES }
 
 func (source) Name(context.Context) (string, error) { return Name, nil }
 
-func (x source) Status(ctx context.Context) (feedbackv1.Status, error) { return x.s.Status(ctx) }
+func (x source) Status(ctx context.Context, _ extkit.Auth) (feedbackv1.Status, error) {
+	return x.s.Status(ctx)
+}
 
 // --- mail.feedback.ses/v1 --------------------------------------------------------------------------------------
 

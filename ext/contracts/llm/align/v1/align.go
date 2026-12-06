@@ -18,7 +18,6 @@ import (
 // Align times the words of a recording.
 //
 //contract:id llm.align/v1
-//contract:kind wire
 //contract:perm llm
 //contract:js hooks
 type Align interface {

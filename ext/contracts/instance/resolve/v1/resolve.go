@@ -23,7 +23,6 @@ import (
 // whatever [Resolver.Touches] reports.
 //
 //contract:id instance.resolve/v1
-//contract:kind service
 type Resolver interface {
 	// Resolve answers what Host serves for Edge (an edge id). Not found is an answer (Instance nil), with deps too
 	// (at least Host(host)), so the record that later claims the name re-resolves it.

@@ -101,12 +101,16 @@ standard: deploy/v1 ← deploy (default)
   it, so `pocketone remote logs` works there too. The host's own parts are contracts as well: what runs instances
   (`runtime/v1`, Pocker or Docker), what admits requests (`gate/v1`), its TLS (`tls/v1`).
 
-## Three kinds
+## Operations, and what stays in Go
 
-- **Service:** a Go interface other extensions call in the same process (`mail.fallback/v1`, the chain mail goes
-  through when SMTP is off).
-- **Wire:** a service with an API: every operation is an HTTP endpoint, a command, an MCP tool and a hook, as above
-  (`restore/v1`, `remote/v1`).
+Every contract is a Go interface other extensions call in the same process. Each method the contract marks as an
+**operation** is also an HTTP endpoint, a command, an MCP tool and a hook, as above (`restore/v1`, `remote/v1`).
+Methods that aren't operations stay in Go: middleware, TLS settings, the chain mail goes through when SMTP is off
+(`mail.fallback/v1`). One contract can have both: `mail.feedback/v1`'s providers raise their reports as Go events, and
+its `status` operation tells any client whether bounces come back.
+
+- **Many providers:** when several extensions provide a contract, an operation asks each one and answers with one
+  entry per provider.
 - **Routed:** an API that a protocol shapes (`oauth/v1`), served as it is under `/api/_c/<id>/`, but still provided,
   chosen and listed like any other contract.
 

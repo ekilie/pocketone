@@ -29,7 +29,6 @@ import (
 // Store reads and changes the app's key-value store.
 //
 //contract:id kv/v1
-//contract:kind wire
 type Store interface {
 	// List returns the values whose names start with prefix (all of them when it's empty), sorted by name. Private names
 	// (starting with _) are left out.

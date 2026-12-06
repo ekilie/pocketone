@@ -15,7 +15,6 @@ import (
 // Transcribe turns audio into text.
 //
 //contract:id llm.transcribe/v1
-//contract:kind wire
 //contract:perm llm
 //contract:js hooks
 type Transcribe interface {

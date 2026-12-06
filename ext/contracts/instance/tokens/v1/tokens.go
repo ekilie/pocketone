@@ -20,7 +20,6 @@ import (
 // Tokens checks the API tokens a host's instances issued.
 //
 //contract:id instance.tokens/v1
-//contract:kind service
 type Tokens interface {
 	// Verify checks a token with the instance's own API tokens. A token the instance didn't issue (or revoked, or that
 	// expired) is an answer (Valid false), not an error. ErrNoInstance: the provider doesn't run that instance, or the

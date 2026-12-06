@@ -9,12 +9,13 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
+	"pocketone.dev/ext/extkit"
 )
 
 type fakeSource struct{ st *feedbackv1.Status }
 
 func (f fakeSource) Name(context.Context) (string, error) { return "fake", nil }
-func (f fakeSource) Status(context.Context) (feedbackv1.Status, error) {
+func (f fakeSource) Status(context.Context, extkit.Auth) (feedbackv1.Status, error) {
 	return *f.st, nil
 }
 

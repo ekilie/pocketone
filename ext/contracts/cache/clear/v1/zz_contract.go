@@ -20,7 +20,7 @@ var (
 // Contract is cache.clear/v1.
 var Contract = extkit.NewContract[Clearer]("cache.clear/v1", extkit.One)
 
-// W is cache.clear/v1's wire side: routes at /api/_c/cache.clear/v1/<op>, action hooks, MCP tools and the client.
+// W is cache.clear/v1's operations: routes at /api/_c/cache.clear/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "cache_clear", func(inner Clearer, g *extkit.Guard[Clearer]) Clearer {
 	return &guardClearer{inner, g}
 },
@@ -41,7 +41,8 @@ var W = extkit.NewWire(Contract, "cache_clear", func(inner Clearer, g *extkit.Gu
 	},
 )
 
-// guardClearer is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardClearer is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardClearer struct {
 	inner Clearer
 	g     *extkit.Guard[Clearer]
@@ -61,8 +62,8 @@ func OnClear(owner any, fn func(e *extkit.CallEvent, in *ClearInput) error) {
 	})
 }
 
-// Client is cache.clear/v1 over HTTP, for the CLI and other apps. It implements Clearer; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is cache.clear/v1's operations over HTTP, for the CLI and other apps. It implements Clearer; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls cache.clear/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

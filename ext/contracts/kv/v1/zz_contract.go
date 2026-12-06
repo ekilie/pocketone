@@ -20,7 +20,7 @@ var (
 // Contract is kv/v1.
 var Contract = extkit.NewContract[Store]("kv/v1", extkit.One)
 
-// W is kv/v1's wire side: routes at /api/_c/kv/v1/<op>, action hooks, MCP tools and the client.
+// W is kv/v1's operations: routes at /api/_c/kv/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store]) Store {
 	return &guardStore{inner, g}
 },
@@ -86,7 +86,8 @@ var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store])
 	},
 )
 
-// guardStore is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardStore is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardStore struct {
 	inner Store
 	g     *extkit.Guard[Store]
@@ -149,8 +150,8 @@ func OnDelete(owner any, fn func(e *extkit.CallEvent, in *Key) error) {
 	})
 }
 
-// Client is kv/v1 over HTTP, for the CLI and other apps. It implements Store; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is kv/v1's operations over HTTP, for the CLI and other apps. It implements Store; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls kv/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

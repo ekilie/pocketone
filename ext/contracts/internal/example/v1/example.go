@@ -13,14 +13,17 @@ import (
 // Deployer sends a project's code to an app.
 //
 //contract:id example/v1
-//contract:kind wire
 //contract:host
 //contract:js hooks
 type Deployer interface {
 	// Manifest lists the files currently deployed to the app, with sizes and hashes.
+	//
+	//op: POST manifest
 	Manifest(ctx context.Context, a extkit.Auth) (Manifest, error)
 
 	// Upload writes changed files to the app.
+	//
+	//op: POST upload
 	Upload(ctx context.Context, a extkit.Auth, in UploadInput) (UploadResult, error)
 }
 

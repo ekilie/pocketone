@@ -25,7 +25,6 @@ const Self = ""
 // Files gives each instance's code files.
 //
 //contract:id instance.fs/v1
-//contract:kind service
 type Files interface {
 	// Instance returns the instance's files ([Self] on a single app). ErrNoInstance when the provider has no such
 	// instance.

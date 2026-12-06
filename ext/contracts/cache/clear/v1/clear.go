@@ -16,7 +16,6 @@ import (
 // Clearer empties an app's cache buckets.
 //
 //contract:id cache.clear/v1
-//contract:kind wire
 type Clearer interface {
 	// Clear empties one of the app's cache buckets, or every bucket it has.
 	//

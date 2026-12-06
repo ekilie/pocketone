@@ -15,7 +15,6 @@ import (
 // Image makes pictures.
 //
 //contract:id llm.image/v1
-//contract:kind wire
 //contract:perm llm
 //contract:js hooks
 type Image interface {

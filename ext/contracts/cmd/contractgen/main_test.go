@@ -55,62 +55,54 @@ func TestBadContracts(t *testing.T) {
 type X interface{ A(ctx context.Context) error }`,
 		"contract:scope is gone": `//contract:id x/v1
 //contract:scope x
-//contract:kind wire
 type X interface{
 	// A does a.
+	//op:
 	A(ctx context.Context, a extkit.Auth) error
 }`,
 		"scope= is gone": `//contract:id x/v1
-//contract:kind wire
 type X interface{
 	// A does a.
 	//op: GET a scope=x:read
 	A(ctx context.Context, a extkit.Auth) error
 }`,
 		"access= is gone": `//contract:id x/v1
-//contract:kind wire
 type X interface{
 	// A does a.
 	//op: GET a access=anyone
 	A(ctx context.Context, a extkit.Auth) error
 }`,
 		"names how it proves the request": `//contract:id x/v1
-//contract:kind wire
 type X interface{
 	// A does a.
 	//op: POST a public
 	A(ctx context.Context, a extkit.Auth) error
 }`,
 		"proof \"maybe\"": `//contract:id x/v1
-//contract:kind wire
 type X interface{
 	// A does a.
 	//op: POST a public proof=maybe
 	A(ctx context.Context, a extkit.Auth) error
 }`,
 		"a public op has no scope or owner": `//contract:id x/v1
-//contract:kind wire
 type X interface{
 	// A does a.
 	//op: POST a public proof=none perm=x
 	A(ctx context.Context, a extkit.Auth) error
 }`,
 		"proof= and identity are for public ops": `//contract:id x/v1
-//contract:kind wire
 type X interface{
 	// A does a.
 	//op: POST a proof=link
 	A(ctx context.Context, a extkit.Auth) error
 }`,
 		"name a field of the op's input": `//contract:id x/v1
-//contract:kind wire
 type X interface{
 	// A does a.
 	//op: POST a owner=owner
 	A(ctx context.Context, a extkit.Auth) error
 }`,
 		"needs the interface to declare OwnerOf": `//contract:id x/v1
-//contract:kind wire
 type X interface{
 	// A does a.
 	//op: POST a owned=item
@@ -118,36 +110,49 @@ type X interface{
 }
 type In struct{ Item string }`,
 		"OwnerOf is only for contracts with owned= ops": `//contract:id x/v1
-//contract:kind wire
 type X interface{
 	// A does a.
+	//op: POST a
 	A(ctx context.Context, a extkit.Auth) error
 	OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error)
 }`,
 		"read halves come from the method": `//contract:id x/v1
-//contract:kind wire
 type X interface{
 	// A does a.
 	//op: GET a perm=a:read
 	A(ctx context.Context, a extkit.Auth) error
 }`,
 		"parameter 2 must be extkit.Auth": `//contract:id x/v1
-//contract:kind wire
 type X interface{
 	// A does a.
+	//op:
 	A(ctx context.Context, in string) error
 }`,
 		"the comment is the MCP tool's description": `//contract:id x/v1
-//contract:kind wire
-type X interface{ A(ctx context.Context, a extkit.Auth) error }`,
-		"wire contracts are one": `//contract:id x/v1
-//contract:kind wire
+type X interface{
+	//op:
+	A(ctx context.Context, a extkit.Auth) error
+}`,
+		"returns a value (one per provider)": `//contract:id x/v1
 //contract:cardinality many
 type X interface{
 	// A does a.
+	//op:
 	A(ctx context.Context, a extkit.Auth) error
 }`,
-		"only wire contracts can be host-provided": `//contract:id x/v1
+		"operations on keyed contracts": `//contract:id x/v1
+//contract:cardinality keyed
+//contract:key K
+type X interface{
+	K() string
+	// A does a.
+	//op:
+	A(ctx context.Context, a extkit.Auth) (int, error)
+}`,
+		"contract:kind is gone": `//contract:id x/v1
+//contract:kind service
+type X interface{ A(ctx context.Context) error }`,
+		"only a contract with operations and one provider can be host-provided": `//contract:id x/v1
 //contract:host
 type X interface{ A(ctx context.Context) error }`,
 		"returns error or (value, error)": `//contract:id x/v1
@@ -207,6 +212,65 @@ type Tool interface {
 	} {
 		if !strings.Contains(string(out), want) {
 			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+}
+
+// A contract mixes operations with in-process methods, and one with many providers fans its operations out.
+func TestMixedFanoutContractGenerates(t *testing.T) {
+	dir := t.TempDir()
+	src := `package feedbackv1
+
+import (
+	"context"
+
+	"pocketone.dev/ext/extkit"
+)
+
+// Source reports.
+//
+//contract:id mail.feedback/v1
+//contract:cardinality many
+type Source interface {
+	Name(ctx context.Context) (string, error)
+
+	// Status says how reporting stands.
+	//
+	//op: GET status read
+	Status(ctx context.Context, a extkit.Auth) (Status, error)
+}
+
+// Status is a status.
+type Status struct{ OK bool }
+`
+	if err := os.WriteFile(filepath.Join(dir, "f.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c, err := parse(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.Wire || c.AllOps || !c.Fanout || c.NS != "mail_feedback" {
+		t.Fatalf("contract: %+v", c)
+	}
+	out, err := render(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`func (d *guardSource) Name(ctx context.Context) (string, error) {`,
+		`return d.inner.Name(ctx)`,
+		`func (d *guardSource) Status(ctx context.Context, a extkit.Auth) (Status, error) {`,
+		`func (c *Client) Status(ctx context.Context, _ extkit.Auth) ([]extkit.Each[Status], error) {`,
+		`Name:   "status"`,
+	} {
+		if !strings.Contains(string(out), want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	for _, unwanted := range []string{`var _ Source = (*Client)(nil)`, `Name:   "name"`, `func OnName(`} {
+		if strings.Contains(string(out), unwanted) {
+			t.Errorf("unexpected %q", unwanted)
 		}
 	}
 }

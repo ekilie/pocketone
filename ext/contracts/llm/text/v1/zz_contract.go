@@ -27,7 +27,7 @@ var Contract = extkit.NewContract[Text]("llm.text/v1", extkit.One).JS(extkit.JSH
 //go:embed zz_contract.d.ts
 var jsTypes string
 
-// W is llm.text/v1's wire side: routes at /api/_c/llm.text/v1/<op>, action hooks, MCP tools and the client.
+// W is llm.text/v1's operations: routes at /api/_c/llm.text/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "llm", func(inner Text, g *extkit.Guard[Text]) Text {
 	return &guardText{inner, g}
 },
@@ -94,7 +94,8 @@ var W = extkit.NewWire(Contract, "llm", func(inner Text, g *extkit.Guard[Text]) 
 	},
 )
 
-// guardText is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardText is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardText struct {
 	inner Text
 	g     *extkit.Guard[Text]
@@ -156,8 +157,8 @@ func OnModels(owner any, fn func(e *extkit.CallEvent, in *llm.ModelsInput) error
 	})
 }
 
-// Client is llm.text/v1 over HTTP, for the CLI and other apps. It implements Text; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is llm.text/v1's operations over HTTP, for the CLI and other apps. It implements Text; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls llm.text/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

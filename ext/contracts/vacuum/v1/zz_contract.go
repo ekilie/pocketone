@@ -20,7 +20,7 @@ var (
 // Contract is vacuum/v1.
 var Contract = extkit.NewContract[Vacuum]("vacuum/v1", extkit.One).HostProvidable()
 
-// W is vacuum/v1's wire side: routes at /api/_c/vacuum/v1/<op>, action hooks, MCP tools and the client.
+// W is vacuum/v1's operations: routes at /api/_c/vacuum/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "vacuum", func(inner Vacuum, g *extkit.Guard[Vacuum]) Vacuum {
 	return &guardVacuum{inner, g}
 },
@@ -36,7 +36,8 @@ var W = extkit.NewWire(Contract, "vacuum", func(inner Vacuum, g *extkit.Guard[Va
 	},
 )
 
-// guardVacuum is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardVacuum is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardVacuum struct {
 	inner Vacuum
 	g     *extkit.Guard[Vacuum]
@@ -57,8 +58,8 @@ func OnStatus(owner any, fn func(e *extkit.CallEvent) error) {
 	})
 }
 
-// Client is vacuum/v1 over HTTP, for the CLI and other apps. It implements Vacuum; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is vacuum/v1's operations over HTTP, for the CLI and other apps. It implements Vacuum; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls vacuum/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

@@ -27,7 +27,7 @@ var Contract = extkit.NewContract[Music]("llm.music/v1", extkit.One).JS(extkit.J
 //go:embed zz_contract.d.ts
 var jsTypes string
 
-// W is llm.music/v1's wire side: routes at /api/_c/llm.music/v1/<op>, action hooks, MCP tools and the client.
+// W is llm.music/v1's operations: routes at /api/_c/llm.music/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "llm", func(inner Music, g *extkit.Guard[Music]) Music {
 	return &guardMusic{inner, g}
 },
@@ -95,7 +95,8 @@ var W = extkit.NewWire(Contract, "llm", func(inner Music, g *extkit.Guard[Music]
 	},
 )
 
-// guardMusic is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardMusic is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardMusic struct {
 	inner Music
 	g     *extkit.Guard[Music]
@@ -157,8 +158,8 @@ func OnModels(owner any, fn func(e *extkit.CallEvent, in *llm.ModelsInput) error
 	})
 }
 
-// Client is llm.music/v1 over HTTP, for the CLI and other apps. It implements Music; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is llm.music/v1's operations over HTTP, for the CLI and other apps. It implements Music; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls llm.music/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

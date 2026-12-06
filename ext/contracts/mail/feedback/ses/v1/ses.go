@@ -16,7 +16,6 @@ import (
 // Receiver takes Amazon SNS deliveries of SES notifications.
 //
 //contract:id mail.feedback.ses/v1
-//contract:kind wire
 //contract:js hooks
 type Receiver interface {
 	// SNS takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint

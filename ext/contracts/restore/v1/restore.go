@@ -19,7 +19,6 @@ import (
 // Restorer puts an app's data back as it was at a moment.
 //
 //contract:id restore/v1
-//contract:kind wire
 //contract:host
 //contract:js hooks
 type Restorer interface {

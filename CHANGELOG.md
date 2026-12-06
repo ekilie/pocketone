@@ -53,11 +53,14 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - **Contract token scopes are named for their contract.** Re-create API tokens that hold `chat`, `search`, `cache`, `suppression` or `fleet` (or their `:read` halves) with `llm_chat`, `llm_search`, `cache_clear`, `mail_suppression` or `instance_watch`. Unchanged: `remote`, `kv`, `bulkmail`, `restore`, `settings`, `vacuum`, `billing`, `llm`, `api_tokens_verify` ([Access and scopes](ext/contracts/ADDING.md#access-and-scopes)).
 - A contract of your own: `//contract:scope` and `//op: ... scope=` are gone. Write `perm=<group>`, `read`, `owner=<field>` or `owned=<field>`, or `public proof=...` on the `//op:` line, then `go generate ./...` ([Access and scopes](ext/contracts/ADDING.md#access-and-scopes)).
 - **Who may call a contract operation is the app's policy, in Settings → Access.** Superusers hold everything, as before. Anyone else holds what the policy's rows grant: Billing's default lets the owners collection manage their own billing, LLM's lets every account read its own usage. Billing's admin operations need `billing:admin` (refund: `billing:refunds`), LLM usage `llm:usage`; give them to a role with a row such as `users where role = 'billing_admin' => billing:refunds` ([Access](ext/access/README.md)).
+- A contract of your own: delete `//contract:kind`, give each method clients may call an `//op:` line (a bare `//op:` is `POST <op name>`), then `go generate ./...` ([Operations](ext/contracts/ADDING.md#operations)).
 - A `pb_hooks` file binding `onLlmSearchAddURL` or `onLlmSearchDetectURL`: they're now `onLlmSearchAddUrl` and `onLlmSearchDetectUrl`.
 
 ### Added
 
 - [Access](ext/access/README.md), a standard extension: the app's policy of who holds which contract scopes. Rows name an auth collection, an optional filter on the caller's record and the grants; extensions ship defaults, `pocketone.yaml` adds rows under `access: rows:`, and a superuser switches defaults off and adds rows in Settings → Access. The superusers row is fixed.
+- Any contract method marked `//op:` is an operation (HTTP, MCP tool, CLI, hooks); the rest stay in Go, so one contract can have both. Operations on a contract with many providers answer one entry per provider. `//contract:kind` is gone ([Operations](ext/contracts/ADDING.md#operations)).
+- mail.feedback/v1 `status` (`GET /api/_c/mail.feedback/v1/status`, MCP `mail_feedback_status`): whether each mail provider's bounces and complaints reach the app.
 - An extension's own dashboard screens can call its unpublished routes under `/api/_ext/<name>/` (`extkit.ExtRoutes`, superusers only): no contract, MCP tool or hooks, and no promise to other callers. Everything else stays a contract ([How contracts work](docs/contracts.md)).
 - Extension settings forms (settings/v1) have a `textarea` field type for several lines of text, such as the [llms.txt](ext/llms-txt/README.md) preamble.
 

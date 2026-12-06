@@ -19,7 +19,6 @@ import (
 // Page code calling through $llm.for(e) gets the request's own subject when it names none.
 //
 //contract:id llm.ledger/v1
-//contract:kind wire
 //contract:perm llm
 //contract:js hooks
 type Ledger interface {

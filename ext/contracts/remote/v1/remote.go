@@ -16,7 +16,6 @@ import (
 // Remote controls an app from afar.
 //
 //contract:id remote/v1
-//contract:kind wire
 //contract:host
 //contract:js hooks
 type Remote interface {

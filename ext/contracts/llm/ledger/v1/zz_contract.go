@@ -26,7 +26,7 @@ var Contract = extkit.NewContract[Ledger]("llm.ledger/v1", extkit.One).JS(extkit
 //go:embed zz_contract.d.ts
 var jsTypes string
 
-// W is llm.ledger/v1's wire side: routes at /api/_c/llm.ledger/v1/<op>, action hooks, MCP tools and the client.
+// W is llm.ledger/v1's operations: routes at /api/_c/llm.ledger/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledger]) Ledger {
 	return &guardLedger{inner, g}
 },
@@ -96,7 +96,8 @@ var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledge
 	},
 )
 
-// guardLedger is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardLedger is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardLedger struct {
 	inner Ledger
 	g     *extkit.Guard[Ledger]
@@ -163,8 +164,8 @@ func OnCalls(owner any, fn func(e *extkit.CallEvent, in *CallsInput) error) {
 	})
 }
 
-// Client is llm.ledger/v1 over HTTP, for the CLI and other apps. It implements Ledger; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is llm.ledger/v1's operations over HTTP, for the CLI and other apps. It implements Ledger; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls llm.ledger/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

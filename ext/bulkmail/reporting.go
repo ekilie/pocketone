@@ -8,6 +8,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
+	"pocketone.dev/ext/extkit"
 )
 
 // Bounce reporting: campaigns that aren't transactional send only once some mail.feedback/v1 source carries the app's
@@ -34,7 +35,7 @@ func (bm *BulkMail) Reporting(ctx context.Context) Reporting {
 	var lines []string
 	carrying := false
 	for _, src := range feedbackv1.Contract.All(bm.app) {
-		st, err := src.Status(ctx)
+		st, err := src.Status(ctx, extkit.Internal)
 		if err != nil {
 			lines = append(lines, err.Error())
 			continue

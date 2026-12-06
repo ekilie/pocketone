@@ -48,21 +48,29 @@ The catalogue table and each README's Extensions section are generated from the 
 `Contracts()`: run `go run ./.github/extensions contracts` (CI fails when they're stale, or when an extension names a
 contract that doesn't exist).
 
-## Pick its kind
+## Operations
 
-- **Service:** a Go interface, looked up in the same process (`fallbackv1.Contract.Of(app)`).
-- **Wire:** a service with an HTTP API under `/api/_c/<id>/`, generated from its interface: each method is an
-  operation with its own HTTP method and path (`//op: POST restart`), plus who may call it (see
-  [Access and scopes](#access-and-scopes)); inputs and results are
-  JSON, uploads (`extkit.RawIn`), downloads (`extkit.RawOut`) or streams (`extkit.Stream`, sent as server-sent events:
-  a GET or a POST, pushed as they happen with `Run` or polled with `Poll`). It gets action hooks (`remotev1.OnRestart`,
-  `onRemoteRestart` in `pb_hooks`), an MCP tool per JSON operation and a client. Every caller (HTTP, MCP, Go) passes
-  the same scope check and hooks.
+Every contract is a Go interface, looked up in the same process (`fallbackv1.Contract.Of(app)`). A method with an
+`//op:` line is also an **operation**: an HTTP endpoint under `/api/_c/<id>/` with its own method and path
+(`//op: POST restart`) and who may call it (see [Access and scopes](#access-and-scopes)), an MCP tool on apps with an
+MCP server, a `pocketone remote` command, action hooks (`remotev1.OnRestart`, `onRemoteRestart` in `pb_hooks`) and a
+client method. Inputs and results are JSON, uploads (`extkit.RawIn`), downloads (`extkit.RawOut`) or streams
+(`extkit.Stream`, sent as server-sent events: a GET or a POST, pushed as they happen with `Run` or polled with `Poll`).
+Every caller (HTTP, MCP, Go) passes the same scope check and hooks. Methods without `//op:` stay in-process: Go types
+that can't cross the wire (middleware, `*tls.Config`, readers), or plumbing no client should reach.
+
+Mark a method as an operation when a client, an agent or the dashboard would want to call it. One contract can mix
+both: mail.feedback/v1's `Status` is an operation, its `Name` and its events are Go only. A contract without
+operations is called a service contract; one with them, a wire contract.
+
+- **Many providers:** an operation on a contract with many providers asks each one and answers one entry per provider,
+  `{"providers": [{"provider": "ses", "result": {...}}, {"provider": "x", "error": "..."}]}` (`extkit.Fanout`). Such
+  operations take JSON and return a value. Keyed contracts can't have operations yet.
 - **Routed:** a contract whose provider is an `http.Handler` serving everything under `/api/_c/<id>/` as it is, for an
-  API a protocol shapes (OAuth) or an existing API moved under a contract (deploy/v1).
+  API a protocol shapes (OAuth) or an existing API moved under a contract (deploy/v1). It has no generated code.
 
-A multisite host can provide a wire or routed contract for its instances, so it works for instances that run stock
-PocketBase.
+A multisite host can provide a contract with operations (one provider) or a routed one for its instances, so it works
+for instances that run stock PocketBase.
 
 ## Write the interface
 
@@ -75,17 +83,18 @@ A contract is an interface with `//contract:` directives; [`contractgen`](cmd/co
 // Deployer sends a project's code to an app.
 //
 //contract:id deploy/v1
-//contract:kind wire
 //contract:host
 //contract:js hooks
 type Deployer interface {
 	// Upload writes changed files to the app.
+	//
+	//op: POST upload
 	Upload(ctx context.Context, a extkit.Auth, in UploadInput) (UploadResult, error)
 }
 ```
 
-Methods take `ctx`, then (wire) `extkit.Auth`, then at most one input; they return `error` or one value and `error`.
-The doc comment of a wire method is its MCP tool's description.
+Methods take `ctx`, then (operations) `extkit.Auth`, then at most one input; they return `error` or one value and
+`error`. An operation's doc comment is its MCP tool's description. A bare `//op:` means `POST <op name>`.
 
 A contract `pb_hooks` can touch (`//contract:js hooks` or `open`) also gets `zz_contract.d.ts`, its TypeScript for
 `types.d.ts`: each action hook typed with its operation's input (`onExampleUpload(handler: (e:
@@ -141,4 +150,4 @@ way.
 ## Next
 
 - [Writing an extension](../../docs/extensions.md#working-together-contracts): declare, provide and use your contract.
-- [`internal/example/v1`](internal/example/v1/example.go): a test-only wire contract that exercises the generated code.
+- [`internal/example/v1`](internal/example/v1/example.go): a test-only contract with operations that exercises the generated code.

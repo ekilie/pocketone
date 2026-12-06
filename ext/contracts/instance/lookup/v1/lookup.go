@@ -16,7 +16,6 @@ import (
 // Lookup answers what a hostname serves.
 //
 //contract:id instance.lookup/v1
-//contract:kind service
 type Lookup interface {
 	// Lookup returns the instance host routes to. Found false (with a nil error) means no instance has the name; an
 	// error means the answer isn't known (the control plane can't be reached), so the host answers 503, not 404.

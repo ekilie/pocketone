@@ -7,35 +7,39 @@
 //	// Deployer sends a project's code to an app.
 //	//
 //	//contract:id deploy/v1
-//	//contract:kind wire
 //	//contract:host
 //	//contract:js hooks
 //	type Deployer interface {
 //		// Upload writes changed files. (becomes the MCP tool description)
+//		//
+//		//op: POST upload
 //		Upload(ctx context.Context, a extkit.Auth, in UploadInput) (UploadResult, error)
 //	}
 //
 // Directives:
 //
 //	contract:id <name>/v<N>           required
-//	contract:kind wire|service        wire: an HTTP API at /api/_c/<id>/, action hooks, MCP tools, a client (default service)
-//	contract:cardinality one|many|keyed   default one; wire contracts are always one
+//	contract:cardinality one|many|keyed   default one
 //	contract:key <Method>             keyed: the method returning each value's key (not an operation)
-//	contract:perm <namespace>         wire: the namespace of its token scopes (default: the id's name, dots and dashes
-//	                                  as "_": mail.suppression/v1 is mail_suppression); name one to share it on purpose
-//	contract:host                     a multisite host may provide it for its instances
+//	contract:perm <namespace>         the namespace of its operations' token scopes (default: the id's name, dots and
+//	                                  dashes as "_": mail.suppression/v1 is mail_suppression); name one to share it
+//	contract:host                     a multisite host may provide it for its instances (one provider, with operations)
 //	contract:js closed|hooks|open     what an app's pb_hooks may do with it (default closed)
 //
-// A wire method's //op: line is `METHOD [path] [perm=<group>] [read] [owner=<field>|owned=<field>]` or
+// Every method is callable in-process by Go code. A method with an //op: line is also an operation: an HTTP API at
+// /api/_c/<id>/<path>, an MCP tool (on apps with an MCP server), a CLI command, action hooks and a client method. On a
+// contract with many providers, an operation asks each one and returns one entry per provider ([extkit.Fanout]).
+//
+// An //op: line is `[METHOD] [path] [perm=<group>] [read] [owner=<field>|owned=<field>]` or
 // `METHOD [path] public proof=signature|link|none [identity]`. Contracts speak only scopes and owners (ext/extkit's
 // access.go): an op's token scope is the namespace, or "<namespace>:<group>" with perm; read marks a POST that only
 // reads (a GET always does), so the scope's ":read" half also passes. owner= names the input field holding the owner's
 // record id, owned= the one holding a thing's id, making it an owned op: a caller acting on another owner needs a grant
 // reaching @all. An interface with owned= ops declares `OwnerOf(ctx context.Context, field, id string)
 // (extkit.Principal, error)`, which reports who owns a thing. public ops need no caller and name how they prove the
-// request; identity keeps a token scoped elsewhere visible to a discovery op.
+// request; identity keeps a token scoped elsewhere visible to a discovery op. A bare //op: is POST <op name>.
 //
-// Methods take ctx first; a wire contract's take extkit.Auth second; then at most one input value. They return error,
+// Methods take ctx first; an operation takes extkit.Auth second; then at most one input value. They return error,
 // or one value and error. The generated files are zz_contract.go and, for a contract pb_hooks can touch (contract:js
 // hooks or open), zz_contract.d.ts: its TypeScript declarations (ts.go), which zz_contract.go embeds for ext/extkit to
 // add to the app's types.d.ts.
@@ -65,8 +69,9 @@ type method struct {
 	In      string // input type, "" when none
 	Out     string // result type, "" when only error
 	HookArg string // "in *UploadInput" or ""
+	IsOp    bool   // it has an //op: line: an operation clients can call
 
-	// wire operations
+	// operations
 	HTTPMethod string // GET, POST, PUT, DELETE
 	Path       string // under the contract's prefix ("" = the prefix)
 	Perm       string // "" = the namespace itself
@@ -85,7 +90,9 @@ type contract struct {
 	Package     string
 	Iface       string
 	ID          string
-	Wire        bool
+	Wire        bool   // it has operations
+	AllOps      bool   // every method is an operation
+	Fanout      bool   // operations on a contract with many providers: one entry per provider
 	Cardinality string // One, Many, Keyed
 	Key         string
 	NS          string // wire: the namespace of its token scopes
@@ -238,12 +245,8 @@ func build(pkg, iface string, d map[string]string, it *ast.InterfaceType) (*cont
 	if !strings.Contains(c.ID, "/v") {
 		return nil, fmt.Errorf("contract:id %q must be <name>/v<N>", c.ID)
 	}
-	switch d["kind"] {
-	case "", "service":
-	case "wire":
-		c.Wire = true
-	default:
-		return nil, fmt.Errorf("contract:kind %q: want wire or service", d["kind"])
+	if d["kind"] != "" {
+		return nil, fmt.Errorf("contract:kind is gone: mark the methods clients may call with //op:")
 	}
 	switch d["cardinality"] {
 	case "", "one":
@@ -268,26 +271,6 @@ func build(pkg, iface string, d map[string]string, it *ast.InterfaceType) (*cont
 	default:
 		return nil, fmt.Errorf("contract:js %q: want closed, hooks or open", d["js"])
 	}
-	if c.Wire {
-		if c.Cardinality != "One" {
-			return nil, fmt.Errorf("wire contracts are one: there'd be no single provider to answer")
-		}
-		if d["scope"] != "" {
-			return nil, fmt.Errorf("contract:scope is gone: ops say perm=; the namespace is the id's name or //contract:perm")
-		}
-		if c.NS == "" {
-			c.NS = strings.NewReplacer(".", "_", "-", "_").Replace(strings.SplitN(c.ID, "/", 2)[0])
-		}
-		if !validScope(c.NS) {
-			return nil, fmt.Errorf("contract:perm %q: API token scopes are lower-case letters, digits, \":\" and \"_\" (no dots)", c.NS)
-		}
-	} else if c.Host {
-		return nil, fmt.Errorf("only wire contracts can be host-provided (the host answers them over HTTP)")
-	}
-	if c.JS == "JSHooks" && !c.Wire {
-		return nil, fmt.Errorf("contract:js hooks needs a wire contract: service contracts have no action hooks")
-	}
-
 	for _, f := range it.Methods.List {
 		ft, ok := f.Type.(*ast.FuncType)
 		if !ok || len(f.Names) != 1 {
@@ -297,28 +280,28 @@ func build(pkg, iface string, d map[string]string, it *ast.InterfaceType) (*cont
 		if name == c.Key {
 			continue
 		}
-		if c.Wire && name == "OwnerOf" {
+		if name == "OwnerOf" {
 			if len(ft.Params.List) != 2 || ft.Results == nil || len(ft.Results.List) != 2 {
 				return nil, fmt.Errorf("OwnerOf is OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error)")
 			}
 			c.OwnerOf = true
 			continue
 		}
-		m, err := buildMethod(name, ft, c.Wire)
+		desc, op, isOp := splitOp(f.Doc)
+		m, err := buildMethod(name, ft, isOp)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
-		desc, op := splitOp(f.Doc)
 		m.Desc = describe(name, desc)
-		if c.Wire {
+		if isOp {
+			m.IsOp = true
+			c.Wire = true
 			if err := wireOp(&m, op); err != nil {
 				return nil, fmt.Errorf("%s: %w", name, err)
 			}
-		} else if op != "" {
-			return nil, fmt.Errorf("%s: //op: is for wire contracts", name)
-		}
-		if c.Wire && m.Desc == "" {
-			return nil, fmt.Errorf("%s: document it; the comment is the MCP tool's description", name)
+			if m.Desc == "" {
+				return nil, fmt.Errorf("%s: document it; the comment is the MCP tool's description", name)
+			}
 		}
 		c.Methods = append(c.Methods, m)
 	}
@@ -335,27 +318,59 @@ func build(pkg, iface string, d map[string]string, it *ast.InterfaceType) (*cont
 	if c.OwnerOf && !owned {
 		return nil, fmt.Errorf("OwnerOf is only for contracts with owned= ops")
 	}
+	c.AllOps = true
+	for _, m := range c.Methods {
+		c.AllOps = c.AllOps && m.IsOp
+	}
+	if c.Wire {
+		if d["scope"] != "" {
+			return nil, fmt.Errorf("contract:scope is gone: ops say perm=; the namespace is the id's name or //contract:perm")
+		}
+		switch c.Cardinality {
+		case "Keyed":
+			return nil, fmt.Errorf("operations on keyed contracts aren't supported yet")
+		case "Many":
+			c.Fanout = true
+			for _, m := range c.Methods {
+				if m.IsOp && (m.RawIn || m.OutKind != "OutJSON" || m.Out == "") {
+					return nil, fmt.Errorf("%s: an operation on a contract with many providers takes JSON and returns a value (one per provider)", m.Name)
+				}
+			}
+		}
+		if c.NS == "" {
+			c.NS = strings.NewReplacer(".", "_", "-", "_").Replace(strings.SplitN(c.ID, "/", 2)[0])
+		}
+		if !validScope(c.NS) {
+			return nil, fmt.Errorf("contract:perm %q: API token scopes are lower-case letters, digits, \":\" and \"_\" (no dots)", c.NS)
+		}
+	}
+	if c.Host && (!c.Wire || c.Cardinality != "One") {
+		return nil, fmt.Errorf("only a contract with operations and one provider can be host-provided (the host answers them over HTTP)")
+	}
+	if c.JS == "JSHooks" && !c.Wire {
+		return nil, fmt.Errorf("contract:js hooks needs operations: methods without //op: have no action hooks")
+	}
 	c.NeedsJSON = c.Wire || c.JS == "JSOpen"
 	return c, nil
 }
 
-// splitOp separates a method's doc comment from its `//op: METHOD path [scope=x]` line.
-func splitOp(doc *ast.CommentGroup) (text, op string) {
+// splitOp separates a method's doc comment from its `//op: METHOD path ...` line; isOp says whether it has one.
+func splitOp(doc *ast.CommentGroup) (text, op string, isOp bool) {
 	if doc == nil {
-		return "", ""
+		return "", "", false
 	}
 	var lines []string
 	for _, c := range doc.List {
 		if rest, ok := strings.CutPrefix(c.Text, "//op:"); ok {
-			op = strings.TrimSpace(rest)
+			op, isOp = strings.TrimSpace(rest), true
 			continue
 		}
 		lines = append(lines, strings.TrimSpace(strings.TrimPrefix(c.Text, "//")))
 	}
-	return strings.Join(lines, "\n"), op
+	return strings.Join(lines, "\n"), op, isOp
 }
 
-// wireOp fills a wire method's HTTP side: its //op: line (default POST <op>), and the input and result kinds its types
+// wireOp fills an operation's HTTP side: its //op: line (default POST <op>), and the input and result kinds its types
 // imply (extkit.RawIn, extkit.RawOut, extkit.Stream).
 func wireOp(m *method, op string) error {
 	m.HTTPMethod, m.Path, m.OutKind = "POST", m.Op, "OutJSON"
@@ -434,7 +449,7 @@ func wireOp(m *method, op string) error {
 	return nil
 }
 
-func buildMethod(name string, ft *ast.FuncType, wire bool) (method, error) {
+func buildMethod(name string, ft *ast.FuncType, isOp bool) (method, error) {
 	m := method{Name: name, Op: snake(name), JSName: lowerFirst(name)}
 	var params []string
 	for _, p := range ft.Params.List {
@@ -448,7 +463,7 @@ func buildMethod(name string, ft *ast.FuncType, wire bool) (method, error) {
 		}
 	}
 	want := []string{"context.Context"}
-	if wire {
+	if isOp {
 		want = append(want, "extkit.Auth")
 	}
 	if len(params) < len(want) || len(params) > len(want)+1 {
@@ -572,11 +587,13 @@ var jsTypes string
 
 {{- if .Wire}}
 
-// W is {{.ID}}'s wire side: routes at /api/_c/{{.ID}}/<op>, action hooks, MCP tools and the client.
+// W is {{.ID}}'s operations: routes at /api/_c/{{.ID}}/<op>, action hooks, MCP tools and the client.
+{{- if .Fanout}}
+// Each call asks every provider and answers one entry per provider.{{end}}
 var W = extkit.NewWire(Contract, "{{.NS}}", func(inner {{.Iface}}, g *extkit.Guard[{{.Iface}}]) {{.Iface}} {
 	return &guard{{.Iface}}{inner, g}
 },
-{{- range .Methods}}
+{{- range .Methods}}{{if .IsOp}}
 	extkit.Op[{{$.Iface}}]{
 		Name:   "{{.Op}}",
 		Desc:   {{printf "%q" .Desc}},
@@ -628,10 +645,11 @@ var W = extkit.NewWire(Contract, "{{.NS}}", func(inner {{.Iface}}, g *extkit.Gua
 		{{- end}}
 		},
 	},
-{{- end}}
+{{- end}}{{end}}
 )
 
-// guard{{.Iface}} is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guard{{.Iface}} is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.{{if not .AllOps}} Methods that aren't operations pass straight through.{{end}}
 type guard{{.Iface}} struct {
 	inner {{.Iface}}
 	g     *extkit.Guard[{{.Iface}}]
@@ -643,7 +661,11 @@ func (d *guard{{.Iface}}) OwnerOf(ctx context.Context, field, id string) (extkit
 	return d.inner.OwnerOf(ctx, field, id)
 }
 {{- end}}
-{{range .Methods}}
+{{range .Methods}}{{if not .IsOp}}
+func (d *guard{{$.Iface}}) {{.Name}}(ctx context.Context{{if .In}}, in {{.In}}{{end}}) ({{if .Out}}{{.Out}}, {{end}}error) {
+	return d.inner.{{.Name}}(ctx{{if .In}}, in{{end}})
+}
+{{else}}
 func (d *guard{{$.Iface}}) {{.Name}}(ctx context.Context, a extkit.Auth{{if .In}}, in {{.In}}{{end}}) ({{if .Out}}{{.Out}}, {{end}}error) {
 {{- if not .In}}
 	in := struct{}{}
@@ -663,15 +685,18 @@ func On{{.Name}}(owner any, fn func(e *extkit.CallEvent{{if .In}}, in *{{.In}}{{
 		return fn(e{{if .In}}, e.Input.(*{{.In}}){{end}})
 	})
 }
-{{end}}
-// Client is {{.ID}} over HTTP, for the CLI and other apps. It implements {{.Iface}}; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+{{end}}{{end}}
+// Client is {{.ID}}'s operations over HTTP, for the CLI and other apps.{{if and .AllOps (not .Fanout)}} It implements {{.Iface}}; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.{{else}} The token it was made with is the
+// credential, so the extkit.Auth argument is ignored.{{end}}{{if .Fanout}} Each operation answers one entry per provider.{{end}}
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls {{.ID}} on the app at baseURL with token (a PocketBase auth token or an API token).
 func NewClient(baseURL, token string, hc *http.Client) *Client {
 	return &Client{W.Client(baseURL, token, hc)}
 }
+
+{{- if and .AllOps (not .Fanout)}}
 
 var _ {{.Iface}} = (*Client)(nil)
 {{- if .OwnerOf}}
@@ -681,7 +706,13 @@ func (c *Client) OwnerOf(context.Context, string, string) (extkit.Principal, err
 	return extkit.Principal{}, &extkit.Error{Code: "server_only", Message: "OwnerOf is the server's access check"}
 }
 {{- end}}
-{{range .Methods}}
+{{- end}}
+{{range .Methods}}{{if .IsOp}}{{if $.Fanout}}
+func (c *Client) {{.Name}}(ctx context.Context, _ extkit.Auth{{if .In}}, in {{.In}}{{end}}) ([]extkit.Each[{{.Out}}], error) {
+	var out extkit.Fanout[{{.Out}}]
+	return out.Providers, c.c.Call(ctx, "{{.HTTPMethod}}", "{{.Path}}", {{if .In}}in{{else}}struct{}{}{{end}}, &out)
+}
+{{else}}
 func (c *Client) {{.Name}}(ctx context.Context, _ extkit.Auth{{if .In}}, in {{.In}}{{end}}) ({{if .Out}}{{.Out}}, {{end}}error) {
 {{- if eq .OutKind "OutRaw"}}
 	return c.c.CallRawOut(ctx, "{{.HTTPMethod}}", "{{.Path}}", {{if .In}}in{{else}}nil{{end}})
@@ -701,12 +732,12 @@ func (c *Client) {{.Name}}(ctx context.Context, _ extkit.Auth{{if .In}}, in {{.I
 	return c.c.Call(ctx, "{{.HTTPMethod}}", "{{.Path}}", {{if .In}}in{{else}}struct{}{}{{end}}, nil)
 {{- end}}
 }
-{{end}}
+{{end}}{{end}}{{end}}
 {{- end}}
 
 {{- if eq .JS "JSOpen"}}
 
-// js{{.Iface}} is a provider written in pb_hooks: onContracts((e) => e.provide("{{.ID}}", { {{range $i, $m := .Methods}}{{if $i}}, {{end}}{{.JSName}}({{if .In}}in{{end}}{{if $.Wire}}{{if .In}}, {{end}}auth{{end}}) {...}{{end}} })).
+// js{{.Iface}} is a provider written in pb_hooks: onContracts((e) => e.provide("{{.ID}}", { {{range $i, $m := .Methods}}{{if $i}}, {{end}}{{.JSName}}({{if .In}}in{{end}}{{if .IsOp}}{{if .In}}, {{end}}auth{{end}}) {...}{{end}} })).
 // Inputs and results cross as JSON, so JS sees their json field names.
 type js{{.Iface}} struct{ o *extkit.JSObject }
 {{if eq .Cardinality "Keyed"}}
@@ -717,12 +748,12 @@ func (j js{{.Iface}}) {{.Key}}() string {
 	return k
 }
 {{end}}{{range .Methods}}
-func (j js{{$.Iface}}) {{.Name}}(ctx context.Context{{if $.Wire}}, a extkit.Auth{{end}}{{if .In}}, in {{.In}}{{end}}) ({{if .Out}}{{.Out}}, {{end}}error) {
+func (j js{{$.Iface}}) {{.Name}}(ctx context.Context{{if .IsOp}}, a extkit.Auth{{end}}{{if .In}}, in {{.In}}{{end}}) ({{if .Out}}{{.Out}}, {{end}}error) {
 {{- if .Out}}
 	var out {{.Out}}
-	return out, j.o.CallJSON(ctx, "{{.JSName}}", &out{{if .In}}, in{{end}}{{if $.Wire}}, a{{end}})
+	return out, j.o.CallJSON(ctx, "{{.JSName}}", &out{{if .In}}, in{{end}}{{if .IsOp}}, a{{end}})
 {{- else}}
-	return j.o.CallJSON(ctx, "{{.JSName}}", nil{{if .In}}, in{{end}}{{if $.Wire}}, a{{end}})
+	return j.o.CallJSON(ctx, "{{.JSName}}", nil{{if .In}}, in{{end}}{{if .IsOp}}, a{{end}})
 {{- end}}
 }
 {{end}}

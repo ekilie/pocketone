@@ -168,7 +168,8 @@ func (op *Op[T]) method() string {
 	return op.Method
 }
 
-// Wire is a contract with an HTTP API, action hooks, MCP tools and a client, all from one list of ops.
+// Wire is a contract's operations: an HTTP API, action hooks, MCP tools and a client, all from one list of ops. On a
+// contract with many providers, each call asks every provider and answers a [Fanout].
 type Wire[T any] struct {
 	C   *Contract[T]
 	NS  string // the namespace of its token scopes: the contract id's name ("mail_suppression"), or one contracts share
@@ -189,8 +190,8 @@ type CallEvent struct {
 
 // NewWire declares a wire contract. guarded builds the outermost layer: a T whose methods call [Run].
 func NewWire[T any](c *Contract[T], ns string, guarded func(inner T, g *Guard[T]) T, ops ...Op[T]) *Wire[T] {
-	if c.card != One {
-		panic("extkit: wire contracts are One")
+	if c.card == Keyed {
+		panic("extkit: operations on keyed contracts aren't supported yet")
 	}
 	for _, op := range ops {
 		if err := op.checkOwned(); err != nil {
@@ -357,7 +358,7 @@ func (w *Wire[T]) info() WireInfo {
 	for i := range w.Ops {
 		op := &w.Ops[i]
 		wi.Ops[i] = OpInfo{Name: op.Name, Desc: op.Desc, Method: op.method(), Path: op.Path, Public: op.Public,
-			Proof: op.Proof, Owner: op.Owner, Owned: op.Owned, Read: op.reads(), RawIn: op.RawIn, In: op.In, Out: op.Out}
+			Proof: op.Proof, Owner: op.Owner, Owned: op.Owned, Read: op.reads(), RawIn: op.RawIn, In: op.In, Out: op.Out, Fanout: w.C.card == Many}
 		if !op.Public {
 			wi.Ops[i].Scope = w.scopeOf(op)
 		}
@@ -386,6 +387,7 @@ type OpInfo struct {
 	RawIn  bool
 	In     reflect.Type // nil: no input (or RawIn)
 	Out    OutKind
+	Fanout bool // the contract has many providers: the result is a Fanout, one entry per provider
 }
 
 // Wires describes every wire contract linked into the binary, by id. Routed contracts (their own API shape) aren't
@@ -688,19 +690,29 @@ func holdsNamespace(scopes []string, ns string) bool {
 	return false
 }
 
-// check is the access check of a non-public operation.
-func (g *Guard[T]) check(ctx context.Context, a Auth, o *Op[T], in any) error {
+// scope is the first half of a non-public operation's access check: a caller whose grants hold its scope. all says
+// whether a grant reaches @all (anyone's records, so owner checks are skipped).
+func (w *Wire[T]) scope(ctx context.Context, app core.App, a Auth, o *Op[T]) (all bool, err error) {
 	if a.Kind == "" {
-		return ErrUnauthorized
+		return false, ErrUnauthorized
 	}
-	app, _ := g.owner.(core.App)
 	gs, err := GrantsOf(ctx, app, a)
 	if err != nil {
-		return err
+		return false, err
 	}
-	ok, all := gs.Allows(g.w.scopeOf(o), o.reads())
+	ok, all := gs.Allows(w.scopeOf(o), o.reads())
 	if !ok {
-		return &Error{Code: "forbidden", Message: "this credential lacks the scope " + g.w.scopeOf(o), Status: http.StatusForbidden}
+		return false, &Error{Code: "forbidden", Message: "this credential lacks the scope " + w.scopeOf(o), Status: http.StatusForbidden}
+	}
+	return all, nil
+}
+
+// check is the access check of a non-public operation.
+func (g *Guard[T]) check(ctx context.Context, a Auth, o *Op[T], in any) error {
+	app, _ := g.owner.(core.App)
+	all, err := g.w.scope(ctx, app, a, o)
+	if err != nil {
+		return err
 	}
 	if all || (o.Owner == "" && o.Owned == "") {
 		return nil
@@ -749,15 +761,10 @@ func (w *Wire[T]) Mount(app core.App, se *core.ServeEvent) {
 	for _, op := range w.Ops {
 		op := op
 		route := se.Router.Route(op.method(), opPath(w.C.id, op.Path), func(e *core.RequestEvent) error {
-			impl, ok := w.C.Of(app)
-			if !ok {
-				return e.NotFoundError(fmt.Sprintf("this app doesn't provide %s", w.C.id), nil)
-			}
-			a := authOf(e)
 			req, err := readOpRequest(e.Request, op.RawIn)
 			if err == nil {
 				var out any
-				out, err = op.Invoke(e.Request.Context(), impl, a, req)
+				out, err = w.call(e.Request.Context(), app, &op, authOf(e), req)
 				if err == nil {
 					return writeOut(e.Response, e.Request, op.Name, op.Out, out)
 				}
@@ -768,6 +775,49 @@ func (w *Wire[T]) Mount(app core.App, se *core.ServeEvent) {
 			route.Unbind("pbBodyLimit") // uploads set their own limits
 		}
 	}
+}
+
+// call runs op on app's provider, or on every provider of a contract with many (a [Fanout], one entry each).
+func (w *Wire[T]) call(ctx context.Context, app core.App, op *Op[T], a Auth, req OpRequest) (any, error) {
+	if w.C.card != Many {
+		impl, ok := w.C.Of(app)
+		if !ok {
+			return nil, &Error{Code: "unavailable", Message: string(w.C.id) + " isn't provided on this app", Status: http.StatusNotFound}
+		}
+		return op.Invoke(ctx, impl, a, req)
+	}
+	if !op.Public { // a caller without the scope is refused once for the whole call, not once per provider; each
+		// provider's guard still runs the full check (owners included) on its own call
+		if _, err := w.scope(ctx, app, a, op); err != nil {
+			return nil, err
+		}
+	}
+	out := Fanout[any]{Providers: []Each[any]{}}
+	for _, p := range w.C.named(app) {
+		res, err := op.Invoke(ctx, p.value, a, req)
+		e := Each[any]{Provider: p.ext, Result: res}
+		if err != nil {
+			e.Result, e.Error = nil, err.Error()
+			var ce *Error
+			if errors.As(err, &ce) {
+				e.Error = ce.Message
+			}
+		}
+		out.Providers = append(out.Providers, e)
+	}
+	return out, nil
+}
+
+// Fanout is an operation's answer on a contract with many providers: one entry per provider, in order.
+type Fanout[T any] struct {
+	Providers []Each[T] `json:"providers"`
+}
+
+// Each is one provider's answer in a [Fanout]: its result, or why it failed.
+type Each[T any] struct {
+	Provider string `json:"provider"` // the extension that provides it ("pb_hooks" for the app's own JS)
+	Result   T      `json:"result,omitempty"`
+	Error    string `json:"error,omitempty"`
 }
 
 func readOpRequest(r *http.Request, rawIn bool) (OpRequest, error) {
@@ -1186,10 +1236,6 @@ func (w *Wire[T]) Tools(app core.App) []Tool {
 			ReadOnly:    op.reads(),
 			InputSchema: SchemaOf(op.In),
 			Call: func(ctx context.Context, a Auth, args json.RawMessage) (any, error) {
-				impl, ok := w.C.Of(app)
-				if !ok {
-					return nil, &Error{Code: "unavailable", Message: string(w.C.id) + " isn't provided on this app"}
-				}
 				a.Via = "mcp"
 				req := OpRequest{JSON: args, Query: url.Values{}}
 				if op.method() == http.MethodGet || op.method() == http.MethodDelete {
@@ -1199,7 +1245,7 @@ func (w *Wire[T]) Tools(app core.App) []Tool {
 						req.Query.Set(k, fmt.Sprint(v))
 					}
 				}
-				res, err := op.Invoke(ctx, impl, a, req)
+				res, err := w.call(ctx, app, &op, a, req)
 				if s, isStream := res.(Stream); isStream && err == nil {
 					if s.Close != nil {
 						defer s.Close()

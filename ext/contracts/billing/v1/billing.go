@@ -28,7 +28,6 @@ import (
 // own price (payments/v1 SetSKU).
 //
 //contract:id billing/v1
-//contract:kind wire
 //contract:js hooks
 type Billing interface {
 	// Checkout starts a purchase of a SKU. Signed in, it's for the caller; signed out, it's pay-first when the

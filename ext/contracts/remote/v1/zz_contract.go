@@ -26,7 +26,7 @@ var Contract = extkit.NewContract[Remote]("remote/v1", extkit.One).HostProvidabl
 //go:embed zz_contract.d.ts
 var jsTypes string
 
-// W is remote/v1's wire side: routes at /api/_c/remote/v1/<op>, action hooks, MCP tools and the client.
+// W is remote/v1's operations: routes at /api/_c/remote/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "remote", func(inner Remote, g *extkit.Guard[Remote]) Remote {
 	return &guardRemote{inner, g}
 },
@@ -80,7 +80,8 @@ var W = extkit.NewWire(Contract, "remote", func(inner Remote, g *extkit.Guard[Re
 	},
 )
 
-// guardRemote is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardRemote is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardRemote struct {
 	inner Remote
 	g     *extkit.Guard[Remote]
@@ -145,8 +146,8 @@ func OnLogs(owner any, fn func(e *extkit.CallEvent, in *LogsInput) error) {
 	})
 }
 
-// Client is remote/v1 over HTTP, for the CLI and other apps. It implements Remote; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is remote/v1's operations over HTTP, for the CLI and other apps. It implements Remote; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls remote/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

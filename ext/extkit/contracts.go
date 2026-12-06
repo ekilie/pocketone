@@ -228,6 +228,29 @@ func (c *Contract[T]) All(app core.App) []T {
 	return out
 }
 
+type namedValue[T any] struct {
+	ext   string
+	value T
+}
+
+// named returns every provider with the extension that provides it, after the seal, in order (guarded like All).
+func (c *Contract[T]) named(app core.App) []namedValue[T] {
+	s := scopeOf(app)
+	lazySeal(app, s)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.mustBeSealed("All", c.id)
+	sl := s.slots[c.id]
+	if sl == nil {
+		return nil
+	}
+	out := make([]namedValue[T], 0, len(sl.sealed))
+	for _, p := range sl.sealed {
+		out = append(out, namedValue[T]{ext: p.ext, value: c.outer(app, p.value.(T))})
+	}
+	return out
+}
+
 // Get returns the provider of one key (Keyed), after the seal.
 func (c *Contract[T]) Get(app core.App, key string) (T, bool) {
 	var zero T

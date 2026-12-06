@@ -26,7 +26,7 @@ var Contract = extkit.NewContract[Settings]("settings/v1", extkit.One).HostProvi
 //go:embed zz_contract.d.ts
 var jsTypes string
 
-// W is settings/v1's wire side: routes at /api/_c/settings/v1/<op>, action hooks, MCP tools and the client.
+// W is settings/v1's operations: routes at /api/_c/settings/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "settings", func(inner Settings, g *extkit.Guard[Settings]) Settings {
 	return &guardSettings{inner, g}
 },
@@ -87,7 +87,8 @@ var W = extkit.NewWire(Contract, "settings", func(inner Settings, g *extkit.Guar
 	},
 )
 
-// guardSettings is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardSettings is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardSettings struct {
 	inner Settings
 	g     *extkit.Guard[Settings]
@@ -150,8 +151,8 @@ func OnTest(owner any, fn func(e *extkit.CallEvent, in *Change) error) {
 	})
 }
 
-// Client is settings/v1 over HTTP, for the CLI and other apps. It implements Settings; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is settings/v1's operations over HTTP, for the CLI and other apps. It implements Settings; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls settings/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

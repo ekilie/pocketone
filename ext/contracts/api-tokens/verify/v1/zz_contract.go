@@ -20,7 +20,7 @@ var (
 // Contract is api-tokens.verify/v1.
 var Contract = extkit.NewContract[Verifier]("api-tokens.verify/v1", extkit.One)
 
-// W is api-tokens.verify/v1's wire side: routes at /api/_c/api-tokens.verify/v1/<op>, action hooks, MCP tools and the client.
+// W is api-tokens.verify/v1's operations: routes at /api/_c/api-tokens.verify/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "api_tokens_verify", func(inner Verifier, g *extkit.Guard[Verifier]) Verifier {
 	return &guardVerifier{inner, g}
 },
@@ -41,7 +41,8 @@ var W = extkit.NewWire(Contract, "api_tokens_verify", func(inner Verifier, g *ex
 	},
 )
 
-// guardVerifier is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardVerifier is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardVerifier struct {
 	inner Verifier
 	g     *extkit.Guard[Verifier]
@@ -61,8 +62,8 @@ func OnVerify(owner any, fn func(e *extkit.CallEvent, in *Input) error) {
 	})
 }
 
-// Client is api-tokens.verify/v1 over HTTP, for the CLI and other apps. It implements Verifier; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is api-tokens.verify/v1's operations over HTTP, for the CLI and other apps. It implements Verifier; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls api-tokens.verify/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

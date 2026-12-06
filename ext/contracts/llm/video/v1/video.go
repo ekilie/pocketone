@@ -16,7 +16,6 @@ import (
 // Video makes videos.
 //
 //contract:id llm.video/v1
-//contract:kind wire
 //contract:perm llm
 //contract:js hooks
 type Video interface {

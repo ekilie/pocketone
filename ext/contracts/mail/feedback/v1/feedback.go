@@ -16,6 +16,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
+	"pocketone.dev/ext/extkit"
 )
 
 // Source is a mail provider whose reports reach the app.
@@ -27,8 +28,10 @@ type Source interface {
 	Name(ctx context.Context) (string, error)
 
 	// Status says whether the app's mail goes through this provider and whether its reports are known to arrive, so
-	// a sender (Bulk Mail) can refuse bulk mail it would get no bounces for.
-	Status(ctx context.Context) (Status, error)
+	// a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. Each provider answers for itself.
+	//
+	//op: GET status read
+	Status(ctx context.Context, a extkit.Auth) (Status, error)
 }
 
 // Status is how a provider's reporting stands on this app.
@@ -37,9 +40,9 @@ type Status struct {
 	Carries bool `json:"carries"`
 	// Verified is the last proof that its reports reach the app, for the mail the app sends now: a test bounce that
 	// came back, or a real report. Zero: never, or not since the app changed how it sends.
-	Verified time.Time `json:"verified"`
+	Verified time.Time `json:"verified,omitzero"`
 	// LastReport is when its last report arrived (zero: never).
-	LastReport time.Time `json:"lastReport"`
+	LastReport time.Time `json:"lastReport,omitzero"`
 	// Summary is one line for a dashboard ("Amazon SES · subscription confirmed · verified Dec 5").
 	Summary string `json:"summary"`
 	// SetupURL is the dashboard page where it's set up and tested ("#/settings/mail").

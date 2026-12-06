@@ -10,7 +10,16 @@ extension receives its reports and raises one event per address; any number of e
 hook. A suppression list adds the address, a CRM marks the contact. The contract names no provider: Amazon SES's
 reports arrive through [mail.feedback.ses/v1](../ses/v1/README.md), another provider's through its own extension.
 
-A service contract: Go only, no HTTP API of its own.
+`Status` is an operation: `GET /api/_c/mail.feedback/v1/status` (superusers, or a token with `mail_feedback` or
+`mail_feedback:read`), the MCP tool `mail_feedback_status`, and `pocketone remote`. Every provider answers, one entry
+each:
+
+```json
+{"providers": [{"provider": "ses", "result": {"carries": true, "verified": "2026-12-05T21:04:11Z",
+  "lastReport": "2026-12-05T21:04:11Z", "summary": "Amazon SES · verified Dec 5, 2026 21:04 UTC", "setupUrl": "#/settings/mail"}}]}
+```
+
+The events (`Raise`, `OnEvent`) and `Name` are Go only.
 
 ## Use
 
@@ -28,7 +37,7 @@ Soft and undetermined bounces are raised with `Permanent: false`; each handler d
 suppresses only permanent ones). To tie a report to something the app sent, put a header on the message and read it
 back with `e.Header`, or match `e.MessageID`.
 
-List the providers reporting to the app with `feedbackv1.Contract.All(app)`. Each one's `Status(ctx)` says whether
+List the providers reporting to the app with `feedbackv1.Contract.All(app)`. Each one's `Status(ctx, auth)` says whether
 the app's mail goes through it (`Carries`), when its reports were last proved to arrive (`Verified`, zero when never
 or when the app now sends another way), its last report, a one-line `Summary` and the dashboard page where it's set up
 (`SetupURL`). Bulk Mail holds campaigns until some provider both carries and is verified.

@@ -27,7 +27,7 @@ var Contract = extkit.NewContract[Video]("llm.video/v1", extkit.One).JS(extkit.J
 //go:embed zz_contract.d.ts
 var jsTypes string
 
-// W is llm.video/v1's wire side: routes at /api/_c/llm.video/v1/<op>, action hooks, MCP tools and the client.
+// W is llm.video/v1's operations: routes at /api/_c/llm.video/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "llm", func(inner Video, g *extkit.Guard[Video]) Video {
 	return &guardVideo{inner, g}
 },
@@ -95,7 +95,8 @@ var W = extkit.NewWire(Contract, "llm", func(inner Video, g *extkit.Guard[Video]
 	},
 )
 
-// guardVideo is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardVideo is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardVideo struct {
 	inner Video
 	g     *extkit.Guard[Video]
@@ -157,8 +158,8 @@ func OnModels(owner any, fn func(e *extkit.CallEvent, in *llm.ModelsInput) error
 	})
 }
 
-// Client is llm.video/v1 over HTTP, for the CLI and other apps. It implements Video; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is llm.video/v1's operations over HTTP, for the CLI and other apps. It implements Video; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls llm.video/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

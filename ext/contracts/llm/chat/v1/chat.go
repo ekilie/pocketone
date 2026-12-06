@@ -22,7 +22,6 @@ import (
 // Chats stores an app's conversations with its language model.
 //
 //contract:id llm.chat/v1
-//contract:kind wire
 //contract:js hooks
 type Chats interface {
 	// New starts a chat and returns it; its id is how the app finds it again.

@@ -20,7 +20,7 @@ var (
 // Contract is instance.watch/v1.
 var Contract = extkit.NewContract[Watcher]("instance.watch/v1", extkit.One)
 
-// W is instance.watch/v1's wire side: routes at /api/_c/instance.watch/v1/<op>, action hooks, MCP tools and the client.
+// W is instance.watch/v1's operations: routes at /api/_c/instance.watch/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "instance_watch", func(inner Watcher, g *extkit.Guard[Watcher]) Watcher {
 	return &guardWatcher{inner, g}
 },
@@ -71,7 +71,8 @@ var W = extkit.NewWire(Contract, "instance_watch", func(inner Watcher, g *extkit
 	},
 )
 
-// guardWatcher is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardWatcher is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardWatcher struct {
 	inner Watcher
 	g     *extkit.Guard[Watcher]
@@ -119,8 +120,8 @@ func OnUnwatch(owner any, fn func(e *extkit.CallEvent, in *UnwatchInput) error) 
 	})
 }
 
-// Client is instance.watch/v1 over HTTP, for the CLI and other apps. It implements Watcher; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is instance.watch/v1's operations over HTTP, for the CLI and other apps. It implements Watcher; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls instance.watch/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

@@ -119,6 +119,9 @@ func renderTS(dir string, c *contract) (string, error) {
 	var hooks strings.Builder
 	if c.Wire {
 		for _, m := range c.Methods {
+			if !m.IsOp {
+				continue
+			}
 			in := "{}"
 			if m.In != "" {
 				sig := sigs[m.Name]
@@ -154,7 +157,7 @@ func renderTS(dir string, c *contract) (string, error) {
 				}
 				params = append(params, name+": "+g.ref(deref(p.Type()), viewJSON))
 			}
-			if c.Wire {
+			if m.IsOp {
 				params = append(params, "auth: contracts.Auth")
 			}
 			ret := "void"

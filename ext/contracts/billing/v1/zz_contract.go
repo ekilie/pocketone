@@ -26,7 +26,7 @@ var Contract = extkit.NewContract[Billing]("billing/v1", extkit.One).JS(extkit.J
 //go:embed zz_contract.d.ts
 var jsTypes string
 
-// W is billing/v1's wire side: routes at /api/_c/billing/v1/<op>, action hooks, MCP tools and the client.
+// W is billing/v1's operations: routes at /api/_c/billing/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[Billing]) Billing {
 	return &guardBilling{inner, g}
 },
@@ -300,7 +300,8 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 	},
 )
 
-// guardBilling is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardBilling is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardBilling struct {
 	inner Billing
 	g     *extkit.Guard[Billing]
@@ -550,8 +551,8 @@ func OnProcessors(owner any, fn func(e *extkit.CallEvent) error) {
 	})
 }
 
-// Client is billing/v1 over HTTP, for the CLI and other apps. It implements Billing; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is billing/v1's operations over HTTP, for the CLI and other apps. It implements Billing; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls billing/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

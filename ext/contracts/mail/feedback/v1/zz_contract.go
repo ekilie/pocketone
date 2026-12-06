@@ -4,13 +4,76 @@ package feedbackv1
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"reflect"
 
 	"pocketone.dev/ext/extkit"
 )
 
 var (
 	_ context.Context
+	_ reflect.Type
+	_ json.RawMessage
 )
 
 // Contract is mail.feedback/v1.
 var Contract = extkit.NewContract[Source]("mail.feedback/v1", extkit.Many)
+
+// W is mail.feedback/v1's operations: routes at /api/_c/mail.feedback/v1/<op>, action hooks, MCP tools and the client.
+// Each call asks every provider and answers one entry per provider.
+var W = extkit.NewWire(Contract, "mail_feedback", func(inner Source, g *extkit.Guard[Source]) Source {
+	return &guardSource{inner, g}
+},
+	extkit.Op[Source]{
+		Name:   "status",
+		Desc:   "Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. Each provider answers for itself.",
+		Method: "GET",
+		Path:   "status",
+		Read:   true,
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Source, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			return impl.Status(ctx, a)
+		},
+	},
+)
+
+// guardSource is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks. Methods that aren't operations pass straight through.
+type guardSource struct {
+	inner Source
+	g     *extkit.Guard[Source]
+}
+
+func (d *guardSource) Name(ctx context.Context) (string, error) {
+	return d.inner.Name(ctx)
+}
+
+func (d *guardSource) Status(ctx context.Context, a extkit.Auth) (Status, error) {
+	in := struct{}{}
+	return extkit.Run(ctx, d.g, a, "status", &in, func(in *struct{}) (Status, error) {
+		return d.inner.Status(ctx, a)
+	})
+}
+
+// OnStatus binds fn to status calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// to continue; return an error to refuse.
+func OnStatus(owner any, fn func(e *extkit.CallEvent) error) {
+	W.On(owner, "status").BindFunc(func(e *extkit.CallEvent) error {
+		return fn(e)
+	})
+}
+
+// Client is mail.feedback/v1's operations over HTTP, for the CLI and other apps. The token it was made with is the
+// credential, so the extkit.Auth argument is ignored. Each operation answers one entry per provider.
+type Client struct{ c *extkit.Caller }
+
+// NewClient calls mail.feedback/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+func NewClient(baseURL, token string, hc *http.Client) *Client {
+	return &Client{W.Client(baseURL, token, hc)}
+}
+
+func (c *Client) Status(ctx context.Context, _ extkit.Auth) ([]extkit.Each[Status], error) {
+	var out extkit.Fanout[Status]
+	return out.Providers, c.c.Call(ctx, "GET", "status", struct{}{}, &out)
+}

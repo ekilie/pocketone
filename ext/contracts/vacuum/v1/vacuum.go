@@ -18,7 +18,6 @@ import (
 // Vacuum reports on compacting the app's databases.
 //
 //contract:id vacuum/v1
-//contract:kind wire
 //contract:host
 type Vacuum interface {
 	// Status says who compacts the app's databases, whether and how often, and how the last run went.

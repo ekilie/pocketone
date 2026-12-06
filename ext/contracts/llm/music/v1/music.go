@@ -16,7 +16,6 @@ import (
 // Music makes music.
 //
 //contract:id llm.music/v1
-//contract:kind wire
 //contract:perm llm
 //contract:js hooks
 type Music interface {

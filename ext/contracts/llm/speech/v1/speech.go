@@ -15,7 +15,6 @@ import (
 // Speech turns text into audio.
 //
 //contract:id llm.speech/v1
-//contract:kind wire
 //contract:perm llm
 //contract:js hooks
 type Speech interface {

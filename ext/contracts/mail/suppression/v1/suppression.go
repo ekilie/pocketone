@@ -19,7 +19,6 @@ import (
 // List is an app's suppression list.
 //
 //contract:id mail.suppression/v1
-//contract:kind wire
 //contract:js hooks
 type List interface {
 	// Check says whether an address is suppressed, and why.

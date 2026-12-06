@@ -17,7 +17,6 @@ import (
 // Text answers prompts with a language model.
 //
 //contract:id llm.text/v1
-//contract:kind wire
 //contract:perm llm
 //contract:js hooks
 type Text interface {

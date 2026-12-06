@@ -24,7 +24,6 @@ import (
 // Search keeps an app's search buckets and searches them.
 //
 //contract:id llm.search/v1
-//contract:kind wire
 //contract:js hooks
 type Search interface {
 	// Status is the app's embedding model and how far embedding has got across every bucket.

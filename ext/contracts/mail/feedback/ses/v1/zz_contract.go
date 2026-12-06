@@ -26,7 +26,7 @@ var Contract = extkit.NewContract[Receiver]("mail.feedback.ses/v1", extkit.One).
 //go:embed zz_contract.d.ts
 var jsTypes string
 
-// W is mail.feedback.ses/v1's wire side: routes at /api/_c/mail.feedback.ses/v1/<op>, action hooks, MCP tools and the client.
+// W is mail.feedback.ses/v1's operations: routes at /api/_c/mail.feedback.ses/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "mail_feedback_ses", func(inner Receiver, g *extkit.Guard[Receiver]) Receiver {
 	return &guardReceiver{inner, g}
 },
@@ -46,7 +46,8 @@ var W = extkit.NewWire(Contract, "mail_feedback_ses", func(inner Receiver, g *ex
 	},
 )
 
-// guardReceiver is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardReceiver is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardReceiver struct {
 	inner Receiver
 	g     *extkit.Guard[Receiver]
@@ -66,8 +67,8 @@ func OnSNS(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error) {
 	})
 }
 
-// Client is mail.feedback.ses/v1 over HTTP, for the CLI and other apps. It implements Receiver; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is mail.feedback.ses/v1's operations over HTTP, for the CLI and other apps. It implements Receiver; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls mail.feedback.ses/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

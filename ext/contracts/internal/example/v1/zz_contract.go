@@ -26,7 +26,7 @@ var Contract = extkit.NewContract[Deployer]("example/v1", extkit.One).HostProvid
 //go:embed zz_contract.d.ts
 var jsTypes string
 
-// W is example/v1's wire side: routes at /api/_c/example/v1/<op>, action hooks, MCP tools and the client.
+// W is example/v1's operations: routes at /api/_c/example/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "example", func(inner Deployer, g *extkit.Guard[Deployer]) Deployer {
 	return &guardDeployer{inner, g}
 },
@@ -57,7 +57,8 @@ var W = extkit.NewWire(Contract, "example", func(inner Deployer, g *extkit.Guard
 	},
 )
 
-// guardDeployer is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardDeployer is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardDeployer struct {
 	inner Deployer
 	g     *extkit.Guard[Deployer]
@@ -92,8 +93,8 @@ func OnUpload(owner any, fn func(e *extkit.CallEvent, in *UploadInput) error) {
 	})
 }
 
-// Client is example/v1 over HTTP, for the CLI and other apps. It implements Deployer; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is example/v1's operations over HTTP, for the CLI and other apps. It implements Deployer; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls example/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

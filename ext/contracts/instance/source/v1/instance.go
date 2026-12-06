@@ -104,7 +104,6 @@ type Change struct {
 // Source provides the instances a host serves.
 //
 //contract:id instance.source/v1
-//contract:kind service
 type Source interface {
 	// Snapshot returns the full current list of instances.
 	Snapshot(ctx context.Context) ([]Instance, error)

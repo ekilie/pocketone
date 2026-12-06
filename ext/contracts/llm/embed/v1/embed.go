@@ -15,7 +15,6 @@ import (
 // Embed turns texts into vectors.
 //
 //contract:id llm.embed/v1
-//contract:kind wire
 //contract:perm llm
 //contract:js hooks
 type Embed interface {

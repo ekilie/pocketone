@@ -21,7 +21,6 @@ import (
 // Settings reads and changes the app's extension settings.
 //
 //contract:id settings/v1
-//contract:kind wire
 //contract:host
 //contract:js hooks
 type Settings interface {

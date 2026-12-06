@@ -26,7 +26,7 @@ var Contract = extkit.NewContract[Restorer]("restore/v1", extkit.One).HostProvid
 //go:embed zz_contract.d.ts
 var jsTypes string
 
-// W is restore/v1's wire side: routes at /api/_c/restore/v1/<op>, action hooks, MCP tools and the client.
+// W is restore/v1's operations: routes at /api/_c/restore/v1/<op>, action hooks, MCP tools and the client.
 var W = extkit.NewWire(Contract, "restore", func(inner Restorer, g *extkit.Guard[Restorer]) Restorer {
 	return &guardRestorer{inner, g}
 },
@@ -57,7 +57,8 @@ var W = extkit.NewWire(Contract, "restore", func(inner Restorer, g *extkit.Guard
 	},
 )
 
-// guardRestorer is the outermost layer: every call, from any surface, passes the scope check and the action hooks.
+// guardRestorer is the outermost layer: every operation call, from any surface, passes the scope check and the
+// action hooks.
 type guardRestorer struct {
 	inner Restorer
 	g     *extkit.Guard[Restorer]
@@ -92,8 +93,8 @@ func OnRestoreTo(owner any, fn func(e *extkit.CallEvent, in *RestoreInput) error
 	})
 }
 
-// Client is restore/v1 over HTTP, for the CLI and other apps. It implements Restorer; the token it was made with is
-// the credential, so the extkit.Auth argument is ignored.
+// Client is restore/v1's operations over HTTP, for the CLI and other apps. It implements Restorer; the token it was
+// made with is the credential, so the extkit.Auth argument is ignored.
 type Client struct{ c *extkit.Caller }
 
 // NewClient calls restore/v1 on the app at baseURL with token (a PocketBase auth token or an API token).

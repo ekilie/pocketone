@@ -18,7 +18,6 @@ import (
 // Campaigns runs an app's bulk mail campaigns.
 //
 //contract:id bulkmail/v1
-//contract:kind wire
 //contract:js hooks
 type Campaigns interface {
 	// Count says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses.
