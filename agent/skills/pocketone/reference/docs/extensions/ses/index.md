@@ -18,7 +18,7 @@ them (Bulk Mail's suppression list, a CRM, your own hooks) never needs to know t
 extkit.Setup(app, []extkit.Extension{settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
 ```
 
-A community extension: it isn't in the `pocketone` binary. Add it to a custom build of an app that sends through SES.
+A standard extension: every PocketOne app has it, and it stays idle until the app's mail goes through SES.
 
 ## Configure
 
@@ -37,6 +37,13 @@ In AWS:
    message (Bulk Mail reads its campaign from them).
 3. Subscribe the SNS endpoint to the topic (HTTPS). The extension confirms the subscription itself.
 
+Below the settings, **Amazon SES bounce reporting** is a checklist of those steps, each marked done, to do, waiting
+or failed. The app sees whether its SMTP server is SES's and whether the subscription was confirmed; the AWS console
+steps are ticked by hand. **Send test bounce** sends a message through the app's mail settings to SES's mailbox
+simulator (`bounce@simulator.amazonses.com`, which doesn't count against your reputation); when its bounce comes back
+through SNS, bounce reporting is verified. A real bounce or complaint verifies it too. Changing the SMTP host, or SNS
+unsubscribing the endpoint, needs a new proof.
+
 `Config.HTTPClient` fetches SNS signing certificates and confirms subscriptions (default: a 10 s timeout).
 
 ## Use
@@ -49,14 +56,34 @@ Each SES notification becomes one event per recipient:
 | Bounce, `Transient` or `Undetermined` | `bounce`, `Permanent: false` |
 | Complaint | `complaint` |
 
+The test's own bounce isn't raised. `Status` (mail.feedback/v1) says whether the app sends through SES (an
+`email-smtp.<region>.amazonaws.com` SMTP host) and when reporting was last verified; Bulk Mail holds campaigns until it
+is.
+
 `Source` is `ses`, `Time` is SES's timestamp, and `MessageID` and `Header(...)` are the original message's, when SES
 includes them. Identity notifications and configuration-set event publishing (`eventType`) are both read.
+
+## Commands and APIs
+
+Generated from the `pocketone` binary and the contracts this extension provides.
+
+### [mail.feedback.ses/v1](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1)
+
+| Operation | CLI | REST | MCP |
+|---|---|---|---|
+| [sns](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1#sns) | – | `POST /api/_c/mail.feedback.ses/v1/sns` | – |
+
+### [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1)
+
+| Operation | CLI | REST | MCP |
+|---|---|---|---|
+| [status](https://pocketone.dev/docs/contracts/mail.feedback/v1#status) | `pocketone remote mail feedback status` | `GET /api/_c/mail.feedback/v1/status` | `mail_feedback_status` |
 
 ## Integrations
 
 | Extension | How they fit |
 |---|---|
-| [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message. |
+| [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
 | [Settings](https://pocketone.dev/docs/extensions/settings) | The settings are a section on Settings → Mail settings. |
 | [KV](https://pocketone.dev/docs/extensions/kv) | The settings are stored in the key-value store. |
 
@@ -107,7 +134,11 @@ func main() {
 The endpoint is the wire contract [mail.feedback.ses/v1](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1). A delivery is
 accepted only when its signature checks out against a certificate fetched over HTTPS from an
 `sns.<region>.amazonaws.com` host (cached per URL), and, when topics are set, its topic is one of them. Subscription
-confirmations are confirmed by fetching their `SubscribeURL`, which must be an SNS host too.
+confirmations are confirmed by fetching their `SubscribeURL`, which must be an SNS host too. What the extension saw
+(the confirmed subscription, the last report, the last proof and the SMTP host it was for, the pending test, the
+ticked steps) is kept in the key-value store as `_ses/state`. The checklist calls the extension's own unpublished routes under
+`/api/_ext/ses/` (`setup`, `test`, `tick`; superusers only), which change with the checklist and aren't for other
+callers.
 
 ## License
 

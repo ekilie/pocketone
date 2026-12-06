@@ -12,11 +12,15 @@ A wire contract ([bulkmail.go](https://github.com/pocketonehq/pocketone/blob/mai
 
 | Operation | HTTP (`POST`) | Body | Token scope |
 |---|---|---|---|
-| Count | `/api/_c/bulkmail/v1/count` | `{"audience": {...}}` | `bulkmail:read` |
+| Count | `/api/_c/bulkmail/v1/count` | `{"audience": {...}, "transactional": false, "topic": ""}` | `bulkmail:read` |
 | Start | `/api/_c/bulkmail/v1/start` | `{"campaign": "<id>", "limit": 0}` | `bulkmail` |
 | Pause, Resume, Cancel | `/api/_c/bulkmail/v1/pause` (`resume`, `cancel`) | `{"campaign": "<id>"}` | `bulkmail` |
 | Preview | `/api/_c/bulkmail/v1/preview` | `{"campaign": "<id>", "email": ""}` | `bulkmail:read` |
 | Test | `/api/_c/bulkmail/v1/test` | `{"campaign": "<id>", "to": ""}` | `bulkmail` |
+| Trigger | `/api/_c/bulkmail/v1/trigger` | `{"template": "<name or id>", "key": "", "vars": {}, "hold": "10m"}` | `bulkmail` |
+
+Trigger fires a template (a campaign with status `template`): a copy of it, with `vars` merged in, is scheduled `hold`
+from now. With a `key` it's once-only: the same template and key again returns the first run and sends nothing.
 
 Campaign actions answer `{"campaign": <the record>}`. The audience's shape is the provider's (see
 [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail)). Only superusers may call these. Agents get them as MCP tools
@@ -37,7 +41,7 @@ Says how many recipients an audience reaches, how many of them are suppressed, a
 | | |
 |---|---|
 | REST | `POST /api/_c/bulkmail/v1/count` |
-| CLI | `pocketone remote bulkmail count --audience <json> --transactional true` |
+| CLI | `pocketone remote bulkmail count --audience <json> --transactional true --topic <value>` |
 | MCP | `bulkmail_count` |
 | Token scope | `bulkmail` |
 
@@ -45,6 +49,7 @@ Says how many recipients an audience reaches, how many of them are suppressed, a
 |---|---|---|
 | `audience` | `--audience` | json |
 | `transactional` | `--transactional` | bool |
+| `topic` | `--topic` | string |
 
 ### start
 
@@ -138,6 +143,24 @@ Sends a campaign's message to one address, marked as a test.
 |---|---|---|
 | `campaign` | `--campaign` | string |
 | `to` | `--to` | string |
+
+### trigger
+
+Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first run and sends nothing.
+
+| | |
+|---|---|
+| REST | `POST /api/_c/bulkmail/v1/trigger` |
+| CLI | `pocketone remote bulkmail trigger --template <value> --key <value> --vars <json> --hold <value>` |
+| MCP | `bulkmail_trigger` |
+| Token scope | `bulkmail` |
+
+| Input field | Flag | Type |
+|---|---|---|
+| `template` | `--template` | string |
+| `key` | `--key` | string |
+| `vars` | `--vars` | json |
+| `hold` | `--hold` | string |
 
 ## Extensions
 

@@ -46,7 +46,8 @@ Every extension has its own README (its page in the catalogue), a version, a cha
 | A dashboard screen | the contract's `UI` | the dashboard's sidebar |
 | Disposable files | caches it can rebuild | `pb_cache/<name>/` |
 
-An extension has no HTTP routes of its own. Everything a client can call is a contract.
+Everything a client can call is a contract. The only other routes an extension serves are for its own dashboard
+screens, under `/api/_ext/<name>/`, for superusers and with no promise to keep them.
 
 ## Contracts
 

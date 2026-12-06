@@ -3,6 +3,17 @@
 
 Every section the `pocketone` binary understands, from `pocketone config --json`. Each extension owns its own section. `pocketone config check` checks a file. How the file works (where it's found, `.env` secrets) is on the [Config](https://pocketone.dev/docs/extensions/config) page.
 
+#### `access:`
+
+The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Access adds rows and switches these off.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Access. |
+
+Owned by [Access](https://pocketone.dev/docs/extensions/access).
+
 #### `api-tokens:`
 
 Turns the api-tokens extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.api-tokens`.
@@ -62,13 +73,13 @@ Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 
 #### `bulkmail:`
 
-Turns the bulkmail extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.bulkmail`.
+Bulk mail: the campaign footer. Mail → Settings overrides it.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Mail → Settings is used instead. |
 
-Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+Owned by [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail).
 
 #### `cache:`
 
@@ -400,6 +411,16 @@ The serve command: http, https and CORS origins, and for a single app its static
 | `pages_dir` | string |  | Single app only: the pages folder, served when it exists. Default: pb_pages next to pb_data. The --pagesDir flag wins. |
 | `hooks_watch` | bool |  | Single app only: restart the app when a pb_hooks file changes. On unless false. The --hooksWatch flag wins. |
 | `automigrate` | bool |  | Single app only: write a migration file when you change collections in the dashboard. On unless false. The --automigrate flag wins. |
+
+#### `ses:`
+
+Turns the ses extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.ses`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 
 #### `settings:`
 

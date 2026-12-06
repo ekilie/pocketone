@@ -15,6 +15,8 @@
 
 # Standard extensions
 
+- [Access](/docs/extensions/access)
+- [Amazon SES](/docs/extensions/ses)
 - [API Tokens](/docs/extensions/api-tokens)
 - [API Tokens: OAuth](/docs/extensions/api-tokens/oauth)
 - [Auto TLS](/docs/extensions/autotls)
@@ -76,7 +78,6 @@
 
 # For extension authors
 
-- [Amazon SES](/docs/extensions/ses)
 - [Bundle](/docs/extensions/bundle)
 - [Contracts](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/README.md)
 - [Dev Users](https://github.com/pocketonehq/pocketone/blob/main/ext/devusers/devusers.go)

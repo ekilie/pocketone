@@ -193,11 +193,13 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 - **Defaults, conflicts, choices.** A default steps aside for any other provider. Two other providers of a contract that
   allows one fail the start until `pocketone.yaml` picks one (`providers: { mail.fallback/v1: mailrelay }`).
 - **Wrappers** decorate whatever provides a contract (`Contract.Wrap`), in registration order.
-- **Wire contracts** have an HTTP API at `/api/_c/<id>/<op>`, action hooks in Go (`deployv1.OnUpload`) and JS
-  (`onDeployUpload`), an MCP tool per operation and a client. Every caller passes the same scope check and hooks.
+- **Operations:** a contract method marked `//op:` has an HTTP API at `/api/_c/<id>/<op>`, action hooks in Go
+  (`deployv1.OnUpload`) and JS (`onDeployUpload`), an MCP tool and a client method; unmarked methods stay in Go.
+  Every caller passes the same scope check and hooks. On a contract with many providers, an operation answers one
+  entry per provider.
 - **From pb_hooks:** an app's own JS can provide and require contracts too (`onContracts`), so your extension may
   find its contract provided by JS: [From JavaScript](/docs/extensions#from-javascript).
-- **CLI:** every operation of a wire contract is a `pocketone remote ...` command with no code (`remote restore to
+- **CLI:** every contract operation is a `pocketone remote ...` command with no code (`remote restore to
   --at -2h`), flags from its input. Provide [cli.commands/v1](../ext/contracts/cli/commands/v1/README.md) to replace
   one with your own, or to add one (`remote rehash`).
 - **No imports between extensions.** An extension imports `extkit` and contract packages, never another extension's

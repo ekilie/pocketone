@@ -71,7 +71,7 @@ Is, for each limit in Settings → LLM that counts the subject's calls, how much
 | REST | `GET /api/_c/llm.ledger/v1/remaining` |
 | CLI | `pocketone remote llm ledger remaining --subject <value>` |
 | MCP | `llm_ledger_remaining` |
-| Token scope | public |
+| Token scope | `llm:usage` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -86,7 +86,7 @@ Is what the subject's calls used in a window.
 | REST | `GET /api/_c/llm.ledger/v1/spent` |
 | CLI | `pocketone remote llm ledger spent --subject <value> --window <value> --since <value> --until <value> --kind <value> --model <value>` |
 | MCP | `llm_ledger_spent` |
-| Token scope | public |
+| Token scope | `llm:usage` |
 
 | Input field | Flag | Type |
 |---|---|---|

@@ -127,6 +127,23 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.bulkmail.v1.TestInput>) => void` |  |
 
+### onBulkmailTrigger()
+
+```ts
+onBulkmailTrigger(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.TriggerInput>) => void): void
+```
+
+Trigger fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled
+Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first
+run and sends nothing.
+
+Runs on every trigger call to bulkmail/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+refuse.
+
+| Parameter | Type | |
+|---|---|---|
+| `handler` | `(e: contracts.CallEvent<contracts.bulkmail.v1.TriggerInput>) => void` |  |
+
 ### onLlmAlignAlign()
 
 ```ts
@@ -1002,6 +1019,22 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.llm.video.v1.LlmModelsInput>) => void` |  |
 
+### onMailFeedbackSesSns()
+
+```ts
+onMailFeedbackSesSns(handler: (e: contracts.CallEvent<contracts.mail.feedback.ses.v1.ExtkitRawIn>) => void): void
+```
+
+SNS takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint
+notification (raised as mail.feedback/v1 events). Point an SNS HTTPS subscription here.
+
+Runs on every sns call to mail.feedback.ses/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+refuse.
+
+| Parameter | Type | |
+|---|---|---|
+| `handler` | `(e: contracts.CallEvent<contracts.mail.feedback.ses.v1.ExtkitRawIn>) => void` |  |
+
 ### onMailSuppressionCheck()
 
 ```ts
@@ -1072,6 +1105,37 @@ onMailSuppressionUnsubscribe(handler: (e: contracts.CallEvent<contracts.mail.sup
 Unsubscribe confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click).
 
 Runs on every unsubscribe call to mail.suppression/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+refuse.
+
+| Parameter | Type | |
+|---|---|---|
+| `handler` | `(e: contracts.CallEvent<contracts.mail.suppression.v1.ExtkitRawIn>) => void` |  |
+
+### onMailSuppressionManagePage()
+
+```ts
+onMailSuppressionManagePage(handler: (e: contracts.CallEvent<contracts.mail.suppression.v1.Link>) => void): void
+```
+
+ManagePage is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed.
+Opening it changes nothing.
+
+Runs on every manage_page call to mail.suppression/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+refuse.
+
+| Parameter | Type | |
+|---|---|---|
+| `handler` | `(e: contracts.CallEvent<contracts.mail.suppression.v1.Link>) => void` |  |
+
+### onMailSuppressionManage()
+
+```ts
+onMailSuppressionManage(handler: (e: contracts.CallEvent<contracts.mail.suppression.v1.ExtkitRawIn>) => void): void
+```
+
+Manage saves the preferences page's form: the topics kept, or unsubscribe from everything.
+
+Runs on every manage call to mail.suppression/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
 
 | Parameter | Type | |
@@ -1278,6 +1342,7 @@ CountInput is an audience, in the provider's audience shape (see its README).
 |---|---|---|
 | `audience` | `any` |  |
 | `transactional` | `boolean` | count as a transactional campaign would: unsubscribed addresses still count |
+| `topic` | `string` | count as a campaign about this topic would: its unsubscribes don't count |
 
 ### contracts.bulkmail.v1.StartInput
 
@@ -1313,6 +1378,17 @@ TestInput is where a test message goes.
 |---|---|---|
 | `campaign` | `string` |  |
 | `to` | `string` |  |
+
+### contracts.bulkmail.v1.TriggerInput
+
+TriggerInput fires a template.
+
+| Member | Type | |
+|---|---|---|
+| `template` | `string` | the template's name or record id |
+| `key` | `string` | once-only key, such as the id of the record the mail is about |
+| `vars` | `Record<string, any>` | merged over the template's vars |
+| `hold` | `string` | how long to wait before sending, such as "10m" (default: none) |
 
 ### contracts.llm.align.v1.AlignInput
 
@@ -1961,13 +2037,23 @@ What e.provide("mail.fallback/v1", impl) takes in pb_hooks: methods may be async
 
 ### contracts.Providers
 
+### contracts.mail.feedback.ses.v1.ExtkitRawIn
+
+| Member | Type | |
+|---|---|---|
+| `query` | `Record<string, Array<string>>` |  |
+| `body` | `any` |  |
+| `contentType` | `string` |  |
+| `header` | `Record<string, Array<string>>` |  |
+
 ### contracts.mail.suppression.v1.Address
 
-Address is one email address.
+Address is one email address; with Topic, the operation is about that topic only.
 
 | Member | Type | |
 |---|---|---|
 | `email` | `string` |  |
+| `topic` | `string` |  |
 
 ### contracts.mail.suppression.v1.SuppressInput
 
@@ -1979,6 +2065,7 @@ SuppressInput suppresses an address.
 | `reason` | `string` | Unsubscribed, Bounced, Complained or Manual |
 | `source` | `string` | where it came from: link, one-click, ses, webhook, ... |
 | `campaign` | `string` | the campaign that caused it, if any |
+| `topic` | `string` | unsubscribe from this topic only (Reason must be Unsubscribed) |
 
 ### contracts.mail.suppression.v1.Link
 

@@ -31,13 +31,14 @@ Its own API under `/api/_c/api-tokens/v1/`: see [api-tokens/v1](/docs/contracts/
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
-| `POST /api/_c/bulkmail/v1/count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | `bulkmail` | `audience` (json), `transactional` (bool) |
+| `POST /api/_c/bulkmail/v1/count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | `bulkmail` | `audience` (json), `transactional` (bool), `topic` (string) |
 | `POST /api/_c/bulkmail/v1/start` | Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients). | `bulkmail` | `campaign` (string), `limit` (int) |
 | `POST /api/_c/bulkmail/v1/pause` | Stops sending a campaign; Resume carries on. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/resume` | Carries on sending a paused campaign. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/cancel` | Stops a campaign for good; recipients not yet sent to are dropped. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/preview` | Renders a campaign's message for one recipient (the first in its audience when Email is empty). | `bulkmail` | `campaign` (string), `email` (string) |
 | `POST /api/_c/bulkmail/v1/test` | Sends a campaign's message to one address, marked as a test. | `bulkmail` | `campaign` (string), `to` (string) |
+| `POST /api/_c/bulkmail/v1/trigger` | Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. | `bulkmail` | `template` (string), `key` (string), `vars` (json), `hold` (string) |
 
 ## cache.clear/v1
 
@@ -121,8 +122,8 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
-| `GET /api/_c/llm.ledger/v1/remaining` | Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | public | `subject` (string) |
-| `GET /api/_c/llm.ledger/v1/spent` | Is what the subject's calls used in a window. | public | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
+| `GET /api/_c/llm.ledger/v1/remaining` | Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | `llm:usage` | `subject` (string) |
+| `GET /api/_c/llm.ledger/v1/spent` | Is what the subject's calls used in a window. | `llm:usage` | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
 | `GET /api/_c/llm.ledger/v1/summary` | Is what calls used, grouped by model, kind, subject or day. | `llm` | `by` (string), `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `limit` (int) |
 | `GET /api/_c/llm.ledger/v1/calls` | Lists the ledger's rows, newest first. | `llm` | `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `status` (string), `limit` (int), `offset` (int) |
 
@@ -206,17 +207,35 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](/docs/contracts/deploy/v
 | `POST /api/_c/llm.video/v1/content` | Fetches one of a done job's files. | `llm` | `id` (string), `index` (int) |
 | `GET /api/_c/llm.video/v1/models` | Lists the video models of every provider in Settings → LLM. | `llm` | `provider` (string) |
 
+## mail.feedback.ses/v1
+
+[Contract page](/docs/contracts/mail.feedback.ses/v1). Answered by [Amazon SES](/docs/extensions/ses) in the standard set.
+
+| Endpoint | What it does | Token scope | Input |
+|---|---|---|---|
+| `POST /api/_c/mail.feedback.ses/v1/sns` | Takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint notification (raised as mail.feedback/v1 events). | public | raw body |
+
+## mail.feedback/v1
+
+[Contract page](/docs/contracts/mail.feedback/v1). Answered by [Amazon SES](/docs/extensions/ses) in the standard set.
+
+| Endpoint | What it does | Token scope | Input |
+|---|---|---|---|
+| `GET /api/_c/mail.feedback/v1/status` | Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. | `mail_feedback` |  |
+
 ## mail.suppression/v1
 
 [Contract page](/docs/contracts/mail.suppression/v1). Answered by [Bulk Mail](/docs/extensions/bulkmail) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
-| `GET /api/_c/mail.suppression/v1/check` | Says whether an address is suppressed, and why. | `mail_suppression` | `email` (string) |
-| `POST /api/_c/mail.suppression/v1/suppress` | Adds an address (or changes its reason). | `mail_suppression` | `email` (string), `reason` (string), `source` (string), `campaign` (string) |
-| `POST /api/_c/mail.suppression/v1/unsuppress` | Removes an address, so it receives bulk mail again. | `mail_suppression` | `email` (string) |
+| `GET /api/_c/mail.suppression/v1/check` | Says whether an address is suppressed, and why. | `mail_suppression` | `email` (string), `topic` (string) |
+| `POST /api/_c/mail.suppression/v1/suppress` | Adds an address (or changes its reason). | `mail_suppression` | `email` (string), `reason` (string), `source` (string), `campaign` (string), `topic` (string) |
+| `POST /api/_c/mail.suppression/v1/unsuppress` | Removes an address, so it receives bulk mail again. | `mail_suppression` | `email` (string), `topic` (string) |
 | `GET /api/_c/mail.suppression/v1/unsubscribe` | Is the page an unsubscribe link opens (?t=&lt;signed token&gt;). | public | `t` (string) |
 | `POST /api/_c/mail.suppression/v1/unsubscribe` | Confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click). | public | raw body |
+| `GET /api/_c/mail.suppression/v1/manage` | Is the address's email preferences (?t=&lt;signed token&gt;): every topic, ticked unless it unsubscribed. | public | `t` (string) |
+| `POST /api/_c/mail.suppression/v1/manage` | Saves the preferences page's form: the topics kept, or unsubscribe from everything. | public | raw body |
 
 ## oauth/v1
 

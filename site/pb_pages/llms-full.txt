@@ -3184,8 +3184,8 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
 
 1. Sign in to the dashboard as a superuser and open **Settings → Mail settings**. Set up your mail server and sender
    there, as you would for any PocketBase app. Campaigns send through them.
-2. Below that form, in the **Bulk mail** section, fill in **Postal address**. It's shown in every campaign footer, and
-   anti-spam laws require one. Click **Save bulk mail settings**.
+2. Open **Mail** in the dashboard menu, then **Settings** in its sidebar, and fill in **Postal address**. It's shown
+   in every campaign footer, and anti-spam laws require one: no campaign sends without it. Click **Save changes**.
 3. Open **Settings → Application** and check that **Application URL** is the address people reach your app on.
    Unsubscribe links are built from it.
 
@@ -3194,7 +3194,8 @@ This is on for every PocketOne app. Nothing is sent until a superuser starts a c
 1. Open **Mail** in the dashboard menu and click **New campaign**. It starts as a draft for the verified users of
    `users`.
 2. Fill in **Name**, **Subject** and **Body**. Use `{{record.name}}` (any field of the user's record), `{{email}}` and
-   `{{campaign.name}}` to fill in each message.
+   `{{campaign.name}}` to fill in each message. Pick a **Topic**, or **+ New topic** to add one (see
+   [Topics](#topics)).
 3. Under **Audience**, pick who gets it. With **Filter**, choose the **Collection**, an optional **Filter** in the same
    syntax as API rules (such as `verified = true`), and the **Email field**. Click **Count recipients** to see how
    many match, how many are suppressed, and a few sample addresses.
@@ -3224,6 +3225,42 @@ To mail the same campaign every week (a reminder, a digest), set **Repeat** to *
 and settings, a week after this run's scheduled time. Each run looks up its audience again when it starts, so whoever
 matches then gets it, including people the last run already mailed, and people who stopped matching (say, they did what
 the reminder asked) don't. **Next run** on the campaign page opens it. To stop the series, cancel the scheduled run.
+
+## Topics
+
+Every campaign has a topic, such as "New speakers" or "Announcements", so people can stop one kind of email and keep
+the rest. Its footer has two links: **Unsubscribe**, which stops that topic only, and **Settings**, a page where they
+tick the topics they want or unsubscribe from everything.
+
+**Mail → Topics** lists your topics. Rename or describe one (the description shows on the preferences page), move it up
+or down to set the order people see, or delete one no campaign uses.
+
+An account notice, such as a billing change, isn't about a topic: pick **Transactional (account notice)** instead. It
+has no unsubscribe link and still reaches people who unsubscribed, so keep it to the notice itself.
+
+## Send one when something happens
+
+To mail everyone when, say, a speaker is added, write the email once as a template and fire it from a hook:
+
+1. Write the campaign (topic, subject, body, audience) and click **Make template**. Use vars for what changes each
+   time, such as `{{name}}`.
+2. Fire it from `pb_hooks`:
+
+```js
+onRecordAfterUpdateSuccess((e) => {
+  if (e.record.getString("status") === "accepted") {
+    $bulkmail.trigger("speaker-added", {
+      key: e.record.id,                         // once per speaker
+      vars: { name: e.record.getString("name") },
+      hold: "10m",                              // time to cancel a mistake
+    })
+  }
+  e.next()
+}, "speakers")
+```
+
+Each trigger sends a copy of the template ten minutes later. The `key` makes it once-only: triggering it again for the
+same speaker sends nothing. The template's page lists its runs, and you can change its wording there any time.
 
 ## From your terminal
 
@@ -3257,21 +3294,26 @@ $bulkmail.suppress("someone@example.com")
 ## From an agent
 
 An agent connected to your app over [MCP](https://pocketone.dev/docs/reference/mcp) has a tool for each step: `bulkmail_count`,
-`bulkmail_preview`, `bulkmail_test`, `bulkmail_start`, `bulkmail_pause`, `bulkmail_resume` and `bulkmail_cancel`.
+`bulkmail_preview`, `bulkmail_test`, `bulkmail_start`, `bulkmail_pause`, `bulkmail_resume`, `bulkmail_cancel` and
+`bulkmail_trigger`.
 Count and preview need a token with the `bulkmail:read` scope, the rest the `bulkmail` scope. Only superusers can run
 campaigns.
 
 ## Unsubscribes, bounces and complaints
 
-- **Unsubscribe:** every message ends with a footer holding your postal address and an unsubscribe link. It also
-  carries the one-click unsubscribe headers that Gmail and Yahoo require from bulk senders. Opening the link shows a
-  confirm button, so link scanners can't unsubscribe anyone.
+- **Unsubscribe:** every message ends with a footer holding an **Unsubscribe** link (for its topic), a **Settings**
+  link (every topic) and your postal address. It also carries the one-click unsubscribe headers that Gmail and Yahoo require from
+  bulk senders. Opening the link shows a confirm button, so link scanners can't unsubscribe anyone.
 - **Suppressions:** **Mail → Suppressions** lists the addresses that never get campaign mail, whatever the audience
   says. Unsubscribes are added automatically. Click **Add address** to add one by hand, or **Export CSV** to download
   the list.
-- **Bounces and complaints:** to add those to the list too, add your mail provider's extension. For Amazon SES that's
-  [Amazon SES](https://pocketone.dev/docs/extensions/ses): subscribe your SNS topic to the endpoint shown in its section of **Settings →
-  Mail**. Permanent bounces and complaints are suppressed and credited to the campaign that sent the message.
+- **Bounces and complaints:** your mail provider reports them; permanent bounces and complaints are suppressed and
+  credited to the campaign that sent the message. For Amazon SES, set it up and send a test bounce on **Settings →
+  Mail settings** ([Amazon SES](https://pocketone.dev/docs/ses)).
+- **Campaigns wait for bounce reporting.** Until a bounce has come back from your provider, campaigns don't send (test
+  sends do): **Mail → Settings** says why, with a link to the setup. If your mail server can't report bounces, tick
+  **Send without bounce reporting** there; addresses that bounce or complain then keep getting mail, which can get
+  your mail blocked.
 
 ## Limits
 
@@ -3292,7 +3334,20 @@ pocketone serve --dev
 
 ## Change it
 
-There's no `pocketone.yaml` section for bulk mail; the [pocketone.yaml reference](https://pocketone.dev/docs/config-reference) lists none.
+Every campaign ends with a footer of two links, **Unsubscribe** and **Settings**, then your postal address. To word it
+your way, edit **Footer** on **Mail → Settings**: HTML with
+`{{unsubscribe_url}}` and `{{postal_address}}` (both required) and `{{settings_url}}`. **Preview** shows it as you type,
+and **Reset to default** puts the default back. To set it for the app in code instead,
+put it in `pocketone.yaml`; the setting wins over it:
+
+```yaml
+bulkmail:
+  footer: |
+    <div style="color:#999;font-size:11px;line-height:1.5">
+    <a href="{{unsubscribe_url}}" style="color:#999">Unsubscribe</a> &middot;
+    <a href="{{settings_url}}" style="color:#999">Settings</a><br>{{postal_address}}</div>
+```
+
 Sending uses your **Settings → Mail settings** server and sender, and you lower the pace per campaign with **Max per second**.
 
 ## How it works
@@ -3314,7 +3369,7 @@ When your app sends mail through Amazon SES, some messages bounce and some peopl
 one. This extension receives those reports, so your app knows which addresses to stop mailing. With
 [Bulk mail](https://pocketone.dev/docs/bulk-mail), an address that bounced for good or complained is never sent another campaign.
 
-It isn't in the `pocketone` binary: add `pocketone.dev/ext/ses` to a custom build of your app. Sending itself goes
+Every PocketOne app has it; it waits until your app sends through SES. Sending itself goes
 through SES's SMTP server, set on **Settings → Mail settings** ([Setting up email with AWS SES](https://pocketone.dev/docs/guides/ses)).
 
 ## Where the settings are
@@ -3342,6 +3397,17 @@ In the AWS console:
    app's settings. Your app confirms the subscription itself; its status turns **Confirmed** in a few seconds.
 
 AWS has to reach the endpoint, so this works on your live app, not on `localhost`.
+
+## Check that it works
+
+Below the settings, **Amazon SES bounce reporting** lists these steps with a mark for each: done, to do, waiting or
+failed. Tick the ones done in the AWS console yourself; your app sees the others. Then click **Send test bounce**: your
+app mails SES's bounce simulator, which bounces every message without hurting your sending reputation. Within a minute
+or so the bounce comes back and the last step turns done. If it doesn't within five minutes, the step says what to
+check.
+
+Bulk mail holds campaigns until this works (see [Bulk mail](https://pocketone.dev/docs/bulk-mail)). A real bounce or complaint counts too.
+If you change the SMTP server, test again.
 
 ## What happens to a report
 
@@ -5312,7 +5378,7 @@ Each PocketOne extension adds to that: a global such as `$llm`, functions to bin
 | [llms.txt](https://pocketone.dev/docs/reference/javascript/llms-txt) | `llmsTxt`, `$llmsTxt` |
 | [robots.txt](https://pocketone.dev/docs/reference/javascript/robots-txt) | `$robotsTxt` |
 | [sitemap.xml](https://pocketone.dev/docs/reference/javascript/sitemap-xml) | `sitemapXml`, `$sitemapXml` |
-| [Contract hooks](https://pocketone.dev/docs/reference/javascript/contracts) | `contracts`, `onContracts`, `ContractError`, `contracts.bulkmail.v1`, `onBulkmailCount`, `onBulkmailStart`, `onBulkmailPause`, `onBulkmailResume`, and 91 more |
+| [Contract hooks](https://pocketone.dev/docs/reference/javascript/contracts) | `contracts`, `onContracts`, `ContractError`, `contracts.bulkmail.v1`, `onBulkmailCount`, `onBulkmailStart`, `onBulkmailPause`, `onBulkmailResume`, and 96 more |
 
 
 ---
@@ -5327,6 +5393,7 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 
 | Package | |
 |---|---|
+| [`access/v1`](https://pocketone.dev/docs/reference/go/access/v1) | Package accessv1 is the access/v1 contract: the app's policy, which says who holds which grants. |
 | [`api-tokens/v1`](https://pocketone.dev/docs/reference/go/api-tokens/v1) | Package apitokensv1 is the api-tokens/v1 contract: an app's API tokens. |
 | [`api-tokens/verify/v1`](https://pocketone.dev/docs/reference/go/api-tokens/verify/v1) | Package verifyv1 is the api-tokens.verify/v1 contract: another server checks an app's API token. |
 | [`billing/v1`](https://pocketone.dev/docs/reference/go/billing/v1) | Package billingv1 is the billing/v1 contract: selling subscriptions and one-time purchases from an app, whatever processor takes the money. |
@@ -5362,7 +5429,7 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 | [`mail/fallback/v1`](https://pocketone.dev/docs/reference/go/mail/fallback/v1) | Package fallbackv1 is the mail.fallback/v1 contract: where an app's mail goes when its SMTP is off. |
 | [`mail/feedback/ses/v1`](https://pocketone.dev/docs/reference/go/mail/feedback/ses/v1) | Package sesv1 is the mail.feedback.ses/v1 contract: where Amazon SNS delivers SES bounce and complaint notifications for an app. |
 | [`mail/feedback/v1`](https://pocketone.dev/docs/reference/go/mail/feedback/v1) | Package feedbackv1 is the mail.feedback/v1 contract: what mail providers report back about mail an app sent (bounces, complaints, unsubscribes), raised as [Event]s that any extension can act on. |
-| [`mail/suppression/v1`](https://pocketone.dev/docs/reference/go/mail/suppression/v1) | Package suppressionv1 is the mail.suppression/v1 contract: addresses an app must not send bulk mail to (unsubscribed, bounced, complained), and the unsubscribe link every bulk message carries. |
+| [`mail/suppression/v1`](https://pocketone.dev/docs/reference/go/mail/suppression/v1) | Package suppressionv1 is the mail.suppression/v1 contract: addresses an app must not send bulk mail to (unsubscribed, bounced, complained), the topics each address unsubscribed from, and the unsubscribe and preferences links every bulk message carries. |
 | [`mcp/v1`](https://pocketone.dev/docs/reference/go/mcp/v1) | Package mcpv1 is the mcp/v1 contract: the app's Model Context Protocol endpoint, so agents (any MCP client that speaks Streamable HTTP) can work with it. |
 | [`oauth/v1`](https://pocketone.dev/docs/reference/go/oauth/v1) | Package oauthv1 is the oauth/v1 contract: an OAuth 2.1 authorization server for the app (authorization code with PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP clients can sign in. |
 | [`payments/v1`](https://pocketone.dev/docs/reference/go/payments/v1) | Package paymentsv1 is the payments/v1 contract: what a payment processor (Stripe, Paddle, Creem, ...) does for an app, behind one interface. |
@@ -6123,6 +6190,7 @@ Calls POST /api/\_c/bulkmail/v1/count on the remote (token scope: bulkmail or bu
 | `--audience` | string | – | a JSON value (@file reads a file) |
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--topic` | string | – |  |
 | `--transactional` | bool | – |  |
 
 From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
@@ -6227,6 +6295,29 @@ Calls POST /api/\_c/bulkmail/v1/test on the remote (token scope: bulkmail).
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--to` | string | – |  |
+
+From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
+
+### pocketone remote bulkmail trigger
+
+Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now (bulkmail/v1)
+
+```
+pocketone remote bulkmail trigger
+```
+
+Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first run and sends nothing.
+
+Calls POST /api/\_c/bulkmail/v1/trigger on the remote (token scope: bulkmail).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--hold` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--key` | string | – |  |
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--template` | string | – |  |
+| `--vars` | string | – | a JSON value (@file reads a file) |
 
 From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
 
@@ -6809,7 +6900,7 @@ pocketone remote llm ledger remaining
 
 Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first.
 
-Calls GET /api/\_c/llm.ledger/v1/remaining on the remote (anyone may call it).
+Calls GET /api/\_c/llm.ledger/v1/remaining on the remote (token scope: llm:usage or llm:usage:read; acts on one owner's data: another owner's needs llm:usage@all).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -6829,7 +6920,7 @@ pocketone remote llm ledger spent
 
 Is what the subject's calls used in a window.
 
-Calls GET /api/\_c/llm.ledger/v1/spent on the remote (anyone may call it).
+Calls GET /api/\_c/llm.ledger/v1/spent on the remote (token scope: llm:usage or llm:usage:read; acts on one owner's data: another owner's needs llm:usage@all).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -7735,6 +7826,28 @@ From [remote/v1](https://pocketone.dev/docs/contracts/remote/v1) (generated).
 
 Commands under remote mail
 
+### pocketone remote mail feedback
+
+Calls mail.feedback/v1 on a remote
+
+### pocketone remote mail feedback status
+
+Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for (mail.feedback/v1)
+
+```
+pocketone remote mail feedback status
+```
+
+Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. Each provider answers for itself.
+
+Calls GET /api/\_c/mail.feedback/v1/status on the remote (token scope: mail\_feedback or mail\_feedback:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+
+From [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1) (generated).
+
 ### pocketone remote mail suppression
 
 Calls mail.suppression/v1 on a remote
@@ -7756,6 +7869,7 @@ Calls GET /api/\_c/mail.suppression/v1/check on the remote (token scope: mail\_s
 | `--email` | string | – |  |
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--topic` | string | – |  |
 
 From [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1) (generated).
 
@@ -7779,6 +7893,7 @@ Calls POST /api/\_c/mail.suppression/v1/suppress on the remote (token scope: mai
 | `--reason` | string | – |  |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--source` | string | – |  |
+| `--topic` | string | – |  |
 
 From [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1) (generated).
 
@@ -7799,6 +7914,7 @@ Calls POST /api/\_c/mail.suppression/v1/unsuppress on the remote (token scope: m
 | `--email` | string | – |  |
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--topic` | string | – |  |
 
 From [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1) (generated).
 
@@ -8305,13 +8421,14 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `bulkmail_count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | yes | `bulkmail` | `audience` (json), `transactional` (bool) |
+| `bulkmail_count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | yes | `bulkmail` | `audience` (json), `transactional` (bool), `topic` (string) |
 | `bulkmail_start` | Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients). |  | `bulkmail` | `campaign` (string), `limit` (int) |
 | `bulkmail_pause` | Stops sending a campaign; Resume carries on. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_resume` | Carries on sending a paused campaign. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_cancel` | Stops a campaign for good; recipients not yet sent to are dropped. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_preview` | Renders a campaign's message for one recipient (the first in its audience when Email is empty). | yes | `bulkmail` | `campaign` (string), `email` (string) |
 | `bulkmail_test` | Sends a campaign's message to one address, marked as a test. |  | `bulkmail` | `campaign` (string), `to` (string) |
+| `bulkmail_trigger` | Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. |  | `bulkmail` | `template` (string), `key` (string), `vars` (json), `hold` (string) |
 
 ## cache.clear/v1
 
@@ -8391,8 +8508,8 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `llm_ledger_remaining` | Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | yes | public | `subject` (string) |
-| `llm_ledger_spent` | Is what the subject's calls used in a window. | yes | public | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
+| `llm_ledger_remaining` | Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | yes | `llm:usage` | `subject` (string) |
+| `llm_ledger_spent` | Is what the subject's calls used in a window. | yes | `llm:usage` | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
 | `llm_ledger_summary` | Is what calls used, grouped by model, kind, subject or day. | yes | `llm` | `by` (string), `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `limit` (int) |
 | `llm_ledger_calls` | Lists the ledger's rows, newest first. | yes | `llm` | `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `status` (string), `limit` (int), `offset` (int) |
 
@@ -8475,15 +8592,23 @@ A PocketOne app serves MCP at `/mcp` ([MCP](https://pocketone.dev/docs/extension
 | `llm_video_content` | Fetches one of a done job's files. | yes | `llm` | `id` (string), `index` (int) |
 | `llm_video_models` | Lists the video models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
 
+## mail.feedback/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/mail.feedback/v1). Answered by [Amazon SES](https://pocketone.dev/docs/extensions/ses) in the standard set.
+
+| Tool | What it does | Reads only | Token scope | Arguments |
+|---|---|---|---|---|
+| `mail_feedback_status` | Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. | yes | `mail_feedback` |  |
+
 ## mail.suppression/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/mail.suppression/v1). Answered by [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) in the standard set.
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `mail_suppression_check` | Says whether an address is suppressed, and why. | yes | `mail_suppression` | `email` (string) |
-| `mail_suppression_suppress` | Adds an address (or changes its reason). |  | `mail_suppression` | `email` (string), `reason` (string), `source` (string), `campaign` (string) |
-| `mail_suppression_unsuppress` | Removes an address, so it receives bulk mail again. |  | `mail_suppression` | `email` (string) |
+| `mail_suppression_check` | Says whether an address is suppressed, and why. | yes | `mail_suppression` | `email` (string), `topic` (string) |
+| `mail_suppression_suppress` | Adds an address (or changes its reason). |  | `mail_suppression` | `email` (string), `reason` (string), `source` (string), `campaign` (string), `topic` (string) |
+| `mail_suppression_unsuppress` | Removes an address, so it receives bulk mail again. |  | `mail_suppression` | `email` (string), `topic` (string) |
 
 ## remote/v1
 
@@ -8532,6 +8657,17 @@ Source: https://pocketone.dev/docs/config-reference
 # pocketone.yaml reference
 
 Every section the `pocketone` binary understands, from `pocketone config --json`. Each extension owns its own section. `pocketone config check` checks a file. How the file works (where it's found, `.env` secrets) is on the [Config](https://pocketone.dev/docs/extensions/config) page.
+
+#### `access:`
+
+The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Access adds rows and switches these off.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Access. |
+
+Owned by [Access](https://pocketone.dev/docs/extensions/access).
 
 #### `api-tokens:`
 
@@ -8592,13 +8728,13 @@ Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
 
 #### `bulkmail:`
 
-Turns the bulkmail extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.bulkmail`.
+Bulk mail: the campaign footer. Mail → Settings overrides it.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Mail → Settings is used instead. |
 
-Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+Owned by [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail).
 
 #### `cache:`
 
@@ -8931,6 +9067,16 @@ The serve command: http, https and CORS origins, and for a single app its static
 | `hooks_watch` | bool |  | Single app only: restart the app when a pb_hooks file changes. On unless false. The --hooksWatch flag wins. |
 | `automigrate` | bool |  | Single app only: write a migration file when you change collections in the dashboard. On unless false. The --automigrate flag wins. |
 
+#### `ses:`
+
+Turns the ses extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.ses`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
+Owned by [Standard Set](https://pocketone.dev/docs/extensions/standard).
+
 #### `settings:`
 
 Turns the settings extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.settings`.
@@ -9065,7 +9211,8 @@ Every extension has its own README (its page in the catalogue), a version, a cha
 | A dashboard screen | the contract's `UI` | the dashboard's sidebar |
 | Disposable files | caches it can rebuild | `pb_cache/<name>/` |
 
-An extension has no HTTP routes of its own. Everything a client can call is a contract.
+Everything a client can call is a contract. The only other routes an extension serves are for its own dashboard
+screens, under `/api/_ext/<name>/`, for superusers and with no promise to keep them.
 
 ## Contracts
 
@@ -9156,10 +9303,11 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 
 | Contract | What it promises | Provided by | Required by | Works with | Owners |
 |---|---|---|---|---|---|
+| [`access/v1`](https://pocketone.dev/docs/contracts/access/v1) | The app's policy: which auth collections, and which of their records, hold which contract scopes; the gate in extkit.Run asks it on every call. | access (default) |  |  | @benallfree |
 | [`api-tokens.verify/v1`](https://pocketone.dev/docs/contracts/api-tokens.verify/v1) | Another server checks an app's API token: who it acts as and what it may do. | api-tokens |  |  | @benallfree |
 | [`api-tokens/v1`](https://pocketone.dev/docs/contracts/api-tokens/v1) | An app's API tokens: check one, register scopes, read a request's token, limit in-process requests; the token API. | api-tokens |  | deploy, mcp, remotes | @benallfree |
 | [`billing/v1`](https://pocketone.dev/docs/contracts/billing/v1) | Sell subscriptions and one-time purchases from an app: checkout, who bought what, entitlements and item events, whatever processor takes the money. | billing (default) |  |  | @benallfree |
-| [`bulkmail/v1`](https://pocketone.dev/docs/contracts/bulkmail/v1) | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign. | bulkmail |  |  | @benallfree |
+| [`bulkmail/v1`](https://pocketone.dev/docs/contracts/bulkmail/v1) | Run bulk mail campaigns: count an audience; start, pause, resume, cancel, preview and test a campaign; fire a template. | bulkmail |  |  | @benallfree |
 | [`cache.clear/v1`](https://pocketone.dev/docs/contracts/cache.clear/v1) | Emptying an app's cache buckets, one or all, from the dashboard, the CLI or an agent. | cache (default) |  |  | @benallfree |
 | [`cache/v1`](https://pocketone.dev/docs/contracts/cache/v1) | Named buckets of bytes an app keeps for a while, with limits and eviction; memory, disk or a shared cache behind it. | cache (default) | mothership | pages | @benallfree |
 | [`cli.commands/v1`](https://pocketone.dev/docs/contracts/cli.commands/v1) | The pocketone command tree: every contract operation as a remote command by default; extensions replace or add commands. | desktop |  |  | @benallfree |
@@ -9173,7 +9321,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`instance.status/v1`](https://pocketone.dev/docs/contracts/instance.status/v1) | A multisite host reports each instance's state (starting, running, idle, failed) as it changes. |  |  |  | @benallfree |
 | [`instance.tokens/v1`](https://pocketone.dev/docs/contracts/instance.tokens/v1) | A multisite host checks an API token one of its instances issued, to accept it on the routes it answers. | pocker |  |  | @benallfree |
 | [`instance.watch/v1`](https://pocketone.dev/docs/contracts/instance.watch/v1) | An edge follows a control plane lazily: one stream, hostnames watched as requests name them. | mothership |  |  | @benallfree |
-| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | api-tokens, billing, bulkmail, creem, llm, llm-search, llms-txt, paddle, robots-txt, ses, sitemap-xml, stripe | @benallfree |
+| [`kv/v1`](https://pocketone.dev/docs/contracts/kv/v1) | An app's key-value store: named JSON values with no collection or migration, kept in PocketBase's _params. | kv (default) |  | access, api-tokens, billing, bulkmail, creem, llm, llm-search, llms-txt, paddle, robots-txt, ses, sitemap-xml, stripe | @benallfree |
 | [`llm.align/v1`](https://pocketone.dev/docs/contracts/llm.align/v1) | Forced alignment: audio and the exact words spoken in it in, the time of every line and word out. | llm |  |  | @benallfree |
 | [`llm.chat/v1`](https://pocketone.dev/docs/contracts/llm.chat/v1) | Stored conversations with a language model: start a chat, send to it, read its history, find and forget chats by the app's own meta. | llm-chat |  |  | @benallfree |
 | [`llm.embed/v1`](https://pocketone.dev/docs/contracts/llm.embed/v1) | Turn texts into vectors for search by meaning: texts in, one vector each out. | llm |  | llm-search | @benallfree |
@@ -9189,7 +9337,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`mail.fallback/v1`](https://pocketone.dev/docs/contracts/mail.fallback/v1) | Where an app's mail goes when SMTP is off: a chain of providers that send it or pass it on. | mailrelay, mailtrap |  |  | @benallfree |
 | [`mail.feedback.ses/v1`](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1) | Where Amazon SNS delivers SES bounce and complaint notifications; raised as mail.feedback/v1 events. | ses |  |  | @benallfree |
 | [`mail.feedback/v1`](https://pocketone.dev/docs/contracts/mail.feedback/v1) | Mail providers' reports (bounces, complaints, unsubscribes) raised as events any extension can act on, whichever provider sent them. | ses |  | bulkmail | @benallfree |
-| [`mail.suppression/v1`](https://pocketone.dev/docs/contracts/mail.suppression/v1) | Addresses an app must not send bulk mail to, and the unsubscribe link every bulk message carries. | bulkmail (default) |  |  | @benallfree |
+| [`mail.suppression/v1`](https://pocketone.dev/docs/contracts/mail.suppression/v1) | Addresses an app must not send bulk mail to, the topics each unsubscribed from, and the unsubscribe and preferences links in every bulk message. | bulkmail (default) |  |  | @benallfree |
 | [`mcp/v1`](https://pocketone.dev/docs/contracts/mcp/v1) | The app's MCP endpoint at /mcp, with every provided contract's operations as tools. | mcp (default) |  | wasm | @benallfree |
 | [`oauth/v1`](https://pocketone.dev/docs/contracts/oauth/v1) | The app's OAuth 2.1 authorization server, so the CLI and MCP clients can sign in. | api-tokens |  | mcp | @benallfree |
 | [`payments/v1`](https://pocketone.dev/docs/contracts/payments/v1) | What a payment processor does for an app (checkout, portal, subscriptions, refunds, webhooks), one interface for Stripe, Paddle, Creem and the rest. | creem, paddle, stripe |  | billing | @benallfree |
@@ -9197,7 +9345,7 @@ Each contract is a package named for its id and major version: `deploy/v1` is `p
 | [`restore/v1`](https://pocketone.dev/docs/contracts/restore/v1) | Put an app's data back as it was at a moment: from continuous history, or the latest backup before it. | backups (default), pitr |  |  | @benallfree |
 | [`robotstxt/v1`](https://pocketone.dev/docs/contracts/robotstxt/v1) | The app's /robots.txt, built from rules any extension or pb_hooks file adds, plus the app's private paths and whether it may be indexed at all. | robots-txt (default) |  | mcp, pages, sitemap-xml | @benallfree |
 | [`runtime/v1`](https://pocketone.dev/docs/contracts/runtime/v1) | What runs a multisite host's instances (as isolates, in containers): one per host. | docker, pocker |  |  | @benallfree |
-| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | billing, bulkmail, creem, llm, llms-txt, mailrelay, paddle, pitr, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
+| [`settings/v1`](https://pocketone.dev/docs/contracts/settings/v1) | The settings an app's admins change for its extensions, one API for all of them. | settings (default) |  | access, billing, bulkmail, creem, llm, llms-txt, mailrelay, paddle, pitr, robots-txt, ses, sitemap-xml, stripe, vacuum | @benallfree |
 | [`sitemapxml/v1`](https://pocketone.dev/docs/contracts/sitemapxml/v1) | The app's /sitemap.xml, built from URL sources any extension or pb_hooks file adds. | sitemap-xml (default) |  | pages | @benallfree |
 | [`templates/v1`](https://pocketone.dev/docs/contracts/templates/v1) | An extension's own pages as Go templates a project can eject and edit. | templates |  | api-tokens | @benallfree |
 | [`tls/v1`](https://pocketone.dev/docs/contracts/tls/v1) | The TLS of a multisite host's listener: automatic certificates instead of certificate files. | autotls |  |  | @benallfree |
@@ -10036,21 +10184,29 @@ The catalogue table and each README's Extensions section are generated from the 
 `Contracts()`: run `go run ./.github/extensions contracts` (CI fails when they're stale, or when an extension names a
 contract that doesn't exist).
 
-## Pick its kind
+## Operations
 
-- **Service:** a Go interface, looked up in the same process (`fallbackv1.Contract.Of(app)`).
-- **Wire:** a service with an HTTP API under `/api/_c/<id>/`, generated from its interface: each method is an
-  operation with its own HTTP method and path (`//op: POST restart`), plus who may call it (see
-  [Access and scopes](#access-and-scopes)); inputs and results are
-  JSON, uploads (`extkit.RawIn`), downloads (`extkit.RawOut`) or streams (`extkit.Stream`, sent as server-sent events:
-  a GET or a POST, pushed as they happen with `Run` or polled with `Poll`). It gets action hooks (`remotev1.OnRestart`,
-  `onRemoteRestart` in `pb_hooks`), an MCP tool per JSON operation and a client. Every caller (HTTP, MCP, Go) passes
-  the same scope check and hooks.
+Every contract is a Go interface, looked up in the same process (`fallbackv1.Contract.Of(app)`). A method with an
+`//op:` line is also an **operation**: an HTTP endpoint under `/api/_c/<id>/` with its own method and path
+(`//op: POST restart`) and who may call it (see [Access and scopes](#access-and-scopes)), an MCP tool on apps with an
+MCP server, a `pocketone remote` command, action hooks (`remotev1.OnRestart`, `onRemoteRestart` in `pb_hooks`) and a
+client method. Inputs and results are JSON, uploads (`extkit.RawIn`), downloads (`extkit.RawOut`) or streams
+(`extkit.Stream`, sent as server-sent events: a GET or a POST, pushed as they happen with `Run` or polled with `Poll`).
+Every caller (HTTP, MCP, Go) passes the same scope check and hooks. Methods without `//op:` stay in-process: Go types
+that can't cross the wire (middleware, `*tls.Config`, readers), or plumbing no client should reach.
+
+Mark a method as an operation when a client, an agent or the dashboard would want to call it. One contract can mix
+both: mail.feedback/v1's `Status` is an operation, its `Name` and its events are Go only. A contract without
+operations is called a service contract; one with them, a wire contract.
+
+- **Many providers:** an operation on a contract with many providers asks each one and answers one entry per provider,
+  `{"providers": [{"provider": "ses", "result": {...}}, {"provider": "x", "error": "..."}]}` (`extkit.Fanout`). Such
+  operations take JSON and return a value. Keyed contracts can't have operations yet.
 - **Routed:** a contract whose provider is an `http.Handler` serving everything under `/api/_c/<id>/` as it is, for an
-  API a protocol shapes (OAuth) or an existing API moved under a contract (deploy/v1).
+  API a protocol shapes (OAuth) or an existing API moved under a contract (deploy/v1). It has no generated code.
 
-A multisite host can provide a wire or routed contract for its instances, so it works for instances that run stock
-PocketBase.
+A multisite host can provide a contract with operations (one provider) or a routed one for its instances, so it works
+for instances that run stock PocketBase.
 
 ## Write the interface
 
@@ -10063,17 +10219,18 @@ A contract is an interface with `//contract:` directives; [`contractgen`](https:
 // Deployer sends a project's code to an app.
 //
 //contract:id deploy/v1
-//contract:kind wire
 //contract:host
 //contract:js hooks
 type Deployer interface {
 	// Upload writes changed files to the app.
+	//
+	//op: POST upload
 	Upload(ctx context.Context, a extkit.Auth, in UploadInput) (UploadResult, error)
 }
 ```
 
-Methods take `ctx`, then (wire) `extkit.Auth`, then at most one input; they return `error` or one value and `error`.
-The doc comment of a wire method is its MCP tool's description.
+Methods take `ctx`, then (operations) `extkit.Auth`, then at most one input; they return `error` or one value and
+`error`. An operation's doc comment is its MCP tool's description. A bare `//op:` means `POST <op name>`.
 
 A contract `pb_hooks` can touch (`//contract:js hooks` or `open`) also gets `zz_contract.d.ts`, its TypeScript for
 `types.d.ts`: each action hook typed with its operation's input (`onExampleUpload(handler: (e:
@@ -10083,19 +10240,39 @@ lowered (`maxTokens`); a JS provider gets JSON, so fields carry their json names
 
 ## Access and scopes
 
-A wire operation says what its API allows, nothing about MCP, OAuth or consent screens. Its `//op:` line is
-`METHOD [path] [access=...] [perm=...] [read]`:
+A contract speaks only **scopes** and **owners**. It never names a role, a collection or "superuser": who holds a
+scope is the app's policy ([access/v1](https://pocketone.dev/docs/contracts/access/v1), provided by [Access](https://pocketone.dev/docs/extensions/access)). Every
+operation's `//op:` line is one of:
 
-- `access=` is who may call it at all: `superuser` (the default), `signed-in` (any auth record or token; the operation
-  checks whose data it touches) or `anyone` (no credential, no scope: webhooks, unsubscribe links, checkout).
-- Its token scope is the contract's namespace: the id's name with dots and dashes as `_` (`mail.suppression/v1` →
-  `mail_suppression`). `perm=<group>` gives it a group of its own (`perm=refunds` → `billing:refunds`).
+```
+//op: METHOD [path] [perm=<group>] [read] [owner=<field> | owned=<field>]
+//op: METHOD [path] public proof=signature|link|none [identity]
+```
+
+- **Its scope** is the contract's namespace: the id's name with dots and dashes as `_` (`mail.suppression/v1` →
+  `mail_suppression`). `perm=<group>` gives it a group of its own (`perm=refunds` → `billing:refunds`): put admin
+  operations in their own group so a default that gives owners the namespace doesn't reach them.
   `//contract:perm <namespace>` shares one namespace on purpose (the `llm.*` contracts share `llm`).
-- A GET only reads; `read` marks a POST that only reads. A read operation also passes with the scope's `:read` half
-  (`mail_suppression:read`), a write operation only with the scope itself, which covers its reads too.
+- **Reads.** A GET only reads; `read` marks a POST that only reads. A read operation also passes with the scope's
+  `:read` half, a write operation only with the scope itself, which covers its reads too.
+- **Owners.** An operation that acts on one owner's data says where the owner is: `owner=<field>` when an input field
+  holds the owner's record id, `owned=<field>` when it holds the id of a thing the provider looks up
+  (`OwnerOf(ctx, field, id)`, which the contract then declares). When that owner isn't the caller, the caller's grant
+  must reach every owner (`billing@all`). Without either, the operation isn't about anyone's data, and the scope is
+  enough.
+- **Public** operations take no credential and prove the request another way, which the provider checks:
+  `proof=signature` (a webhook signed by a processor or AWS), `proof=link` (a signed link from an email or page) or
+  `proof=none` (only public facts, such as a checkout page by id). A scoped token that holds nothing in the contract's
+  namespace calls a public operation as anonymous; `identity` lets it through as itself (whoami).
+
+The gate in `extkit.Run` enforces all of this before the provider runs: a provider may check more (a signature, a
+state), never less. Superusers hold `*@all`, fixed. A token never does more than its scopes: its principal's grants,
+narrowed to the scopes the token was given.
 
 Token services register the scopes from these declarations (`<scope>`, and `<scope>:read` when the group has reads);
-MCP names the tools (`<namespace>_<op>`) and decides who sees them. Neither is declared in the contract.
+MCP names the tools (`<namespace>_<op>`) and lists a caller only the ones its grants allow. Neither is declared in
+the contract. An extension that wants its users to hold a scope out of the box ships a default row
+(`accessv1.AddDefault`); a superuser may switch it off.
 
 After changing a contract interface, run `go generate ./...` in `ext/contracts`, then
 `go run ./.github/extensions contracts` and `go run ./.github/extensions check`.
@@ -10109,7 +10286,52 @@ way.
 ## Next
 
 - [Writing an extension](https://pocketone.dev/docs/writing-an-extension#working-together-contracts): declare, provide and use your contract.
-- [`internal/example/v1`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/internal/example/v1/example.go): a test-only wire contract that exercises the generated code.
+- [`internal/example/v1`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/internal/example/v1/example.go): a test-only contract with operations that exercises the generated code.
+
+
+---
+
+Source: https://pocketone.dev/docs/contracts/access/v1
+
+# access/v1
+
+Contracts speak only scopes and owners. This contract is the one place auth collections and roles turn into grants:
+an ordered list of rows, each an auth collection (or `*`), an optional PocketBase filter on the caller's own record,
+and the grants it gives (`billing`, `billing:read@all`). A caller holds the union of every enabled row it matches.
+
+Three layers: extension defaults ([`AddDefault`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go)), `pocketone.yaml`, and Settings. A superuser may switch
+off any default or yaml row. The superusers row ([`SuperuserRow`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go), `*@all`) is fixed.
+
+A Go-only service ([access.go](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/access/v1/access.go)), one provider per app: [Access](https://pocketone.dev/docs/extensions/access).
+
+## Use
+
+```go
+accessv1.AddDefault(app, "billing", accessv1.Default{Name: "owners", Who: "users", Grant: []string{"billing"}})
+
+p, _ := accessv1.Contract.Of(app)
+rows, _ := p.Rows(ctx)              // every row, in layer order, switched-off ones with Enabled false
+gs, _ := extkit.GrantsOf(ctx, app, a) // what a caller holds, narrowed to its token's scopes
+```
+
+## Provide
+
+Implement `Policy`: `Grants(ctx, auth)` (what the policy gives a non-superuser principal, before a token narrows it)
+and `Rows(ctx)`. Providing the contract makes the provider the gate's grant source.
+
+## Extensions
+
+<!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
+
+| Extension | |
+|---|---|
+| [access](https://pocketone.dev/docs/extensions/access) | provides (default) |
+
+<!-- /contracts:index -->
+
+## License
+
+MIT
 
 
 ---
@@ -10284,17 +10506,22 @@ collections, edited with PocketBase's records API or the dashboard's Billing pag
 
 ## Use
 
-| Operation | HTTP | Who |
+| Operation | HTTP | Needs |
 |---|---|---|
-| Checkout | `POST /api/_c/billing/v1/checkout` `{"sku": "pro", "quantity": 1}` | anyone; signed out only when the app allows pay-first |
-| Pay | `GET /api/_c/billing/v1/pay?checkout=<id>` | anyone (the page some processors need) |
-| Portal | `POST /api/_c/billing/v1/portal` `{"item": ""}` | the owner, or a superuser |
-| Items | `GET /api/_c/billing/v1/items` | the owner (their own), or a superuser (`?owner=`) |
-| Entitlements | `GET /api/_c/billing/v1/entitlements` | the owner, or a superuser |
-| Cancel, Resume, Quantity, Plan | `POST /api/_c/billing/v1/cancel` (`resume`, `quantity`, `plan`) | the owner, or a superuser |
-| Webhook | `POST /api/_c/billing/v1/webhook?provider=stripe` | the processor (checked by its signature) |
-| Refund, Grant, Revoke, Sync, Reconcile | `POST /api/_c/billing/v1/refund` (`grant`, `revoke`, `sync`, `reconcile`) | superusers (`billing` scope) |
-| Check, Processors | `POST check`, `GET processors` | superusers (`billing:read`) |
+| Checkout | `POST /api/_c/billing/v1/checkout` `{"sku": "pro", "quantity": 1}` | public (signed out only when the app allows pay-first) |
+| Pay | `GET /api/_c/billing/v1/pay?checkout=<id>` | public (the page some processors need) |
+| Portal | `POST /api/_c/billing/v1/portal` `{"item": ""}` | `billing`, on the caller's own item |
+| Items | `GET /api/_c/billing/v1/items` | `billing:read`, the caller's own (`?owner=` someone else's) |
+| Entitlements | `GET /api/_c/billing/v1/entitlements` | `billing:read`, the caller's own |
+| Cancel, Resume, Quantity, Plan | `POST /api/_c/billing/v1/cancel` (`resume`, `quantity`, `plan`) | `billing`, on the caller's own item |
+| Webhook | `POST /api/_c/billing/v1/webhook?provider=stripe` | public, checked by the processor's signature |
+| Refund | `POST /api/_c/billing/v1/refund` | `billing:refunds` |
+| Grant, Revoke, Sync, Reconcile, Processors | `POST /api/_c/billing/v1/grant` (`revoke`, `sync`, `reconcile`), `GET processors` | `billing:admin` |
+| Check | `POST /api/_c/billing/v1/check` | `billing:admin:read` |
+
+Who holds those scopes is the app's policy ([Access](https://pocketone.dev/docs/extensions/access)): out of the box the owners
+collection holds `billing` (each owner on their own items) and superusers hold everything. Acting on another owner's
+items needs a grant reaching every owner, such as `billing@all` or `billing:read@all`.
 
 A signed-out checkout returns `claim`; keep it in the browser. When the purchase completes, the provider finds the
 owner by the checkout email; when none has it, it raises `OnOwnerNeeded`, where the app may make the account (inside
@@ -10357,11 +10584,15 @@ A wire contract ([bulkmail.go](https://github.com/pocketonehq/pocketone/blob/mai
 
 | Operation | HTTP (`POST`) | Body | Token scope |
 |---|---|---|---|
-| Count | `/api/_c/bulkmail/v1/count` | `{"audience": {...}}` | `bulkmail:read` |
+| Count | `/api/_c/bulkmail/v1/count` | `{"audience": {...}, "transactional": false, "topic": ""}` | `bulkmail:read` |
 | Start | `/api/_c/bulkmail/v1/start` | `{"campaign": "<id>", "limit": 0}` | `bulkmail` |
 | Pause, Resume, Cancel | `/api/_c/bulkmail/v1/pause` (`resume`, `cancel`) | `{"campaign": "<id>"}` | `bulkmail` |
 | Preview | `/api/_c/bulkmail/v1/preview` | `{"campaign": "<id>", "email": ""}` | `bulkmail:read` |
 | Test | `/api/_c/bulkmail/v1/test` | `{"campaign": "<id>", "to": ""}` | `bulkmail` |
+| Trigger | `/api/_c/bulkmail/v1/trigger` | `{"template": "<name or id>", "key": "", "vars": {}, "hold": "10m"}` | `bulkmail` |
+
+Trigger fires a template (a campaign with status `template`): a copy of it, with `vars` merged in, is scheduled `hold`
+from now. With a `key` it's once-only: the same template and key again returns the first run and sends nothing.
 
 Campaign actions answer `{"campaign": <the record>}`. The audience's shape is the provider's (see
 [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail)). Only superusers may call these. Agents get them as MCP tools
@@ -10382,7 +10613,7 @@ Says how many recipients an audience reaches, how many of them are suppressed, a
 | | |
 |---|---|
 | REST | `POST /api/_c/bulkmail/v1/count` |
-| CLI | `pocketone remote bulkmail count --audience <json> --transactional true` |
+| CLI | `pocketone remote bulkmail count --audience <json> --transactional true --topic <value>` |
 | MCP | `bulkmail_count` |
 | Token scope | `bulkmail` |
 
@@ -10390,6 +10621,7 @@ Says how many recipients an audience reaches, how many of them are suppressed, a
 |---|---|---|
 | `audience` | `--audience` | json |
 | `transactional` | `--transactional` | bool |
+| `topic` | `--topic` | string |
 
 ### start
 
@@ -10483,6 +10715,24 @@ Sends a campaign's message to one address, marked as a test.
 |---|---|---|
 | `campaign` | `--campaign` | string |
 | `to` | `--to` | string |
+
+### trigger
+
+Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first run and sends nothing.
+
+| | |
+|---|---|
+| REST | `POST /api/_c/bulkmail/v1/trigger` |
+| CLI | `pocketone remote bulkmail trigger --template <value> --key <value> --vars <json> --hold <value>` |
+| MCP | `bulkmail_trigger` |
+| Token scope | `bulkmail` |
+
+| Input field | Flag | Type |
+|---|---|---|
+| `template` | `--template` | string |
+| `key` | `--key` | string |
+| `vars` | `--vars` | json |
+| `hold` | `--hold` | string |
 
 ## Extensions
 
@@ -11486,6 +11736,7 @@ Removes a value. Deleting a name with no value is not an error.
 | Extension | |
 |---|---|
 | [kv](https://pocketone.dev/docs/extensions/kv) | provides (default) |
+| [access](https://pocketone.dev/docs/extensions/access) | works with |
 | [api-tokens](https://pocketone.dev/docs/extensions/api-tokens) | works with |
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
@@ -12144,7 +12395,7 @@ Is, for each limit in Settings → LLM that counts the subject's calls, how much
 | REST | `GET /api/_c/llm.ledger/v1/remaining` |
 | CLI | `pocketone remote llm ledger remaining --subject <value>` |
 | MCP | `llm_ledger_remaining` |
-| Token scope | public |
+| Token scope | `llm:usage` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -12159,7 +12410,7 @@ Is what the subject's calls used in a window.
 | REST | `GET /api/_c/llm.ledger/v1/spent` |
 | CLI | `pocketone remote llm ledger spent --subject <value> --window <value> --since <value> --until <value> --kind <value> --model <value>` |
 | MCP | `llm_ledger_spent` |
-| Token scope | public |
+| Token scope | `llm:usage` |
 
 | Input field | Flag | Type |
 |---|---|---|
@@ -13482,6 +13733,20 @@ the headers the app put on the message.
 Implement `sesv1.Receiver`: verify the SNS signature (its certificate from an `sns.<region>.amazonaws.com` host over
 HTTPS), confirm subscriptions, and call `feedbackv1.Raise` for each bounced or complained recipient.
 
+## Commands and APIs
+
+Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
+
+### sns
+
+Takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint notification (raised as mail.feedback/v1 events). Point an SNS HTTPS subscription here.
+
+| | |
+|---|---|
+| REST | `POST /api/_c/mail.feedback.ses/v1/sns` |
+| Token scope | public |
+| Body | the raw upload, not JSON |
+
 ## Extensions
 
 <!-- contracts:index (generated by `go run ./.github/extensions contracts` from each extension's Contracts(); don't edit) -->
@@ -13508,7 +13773,16 @@ extension receives its reports and raises one event per address; any number of e
 hook. A suppression list adds the address, a CRM marks the contact. The contract names no provider: Amazon SES's
 reports arrive through [mail.feedback.ses/v1](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1), another provider's through its own extension.
 
-A service contract: Go only, no HTTP API of its own.
+`Status` is an operation: `GET /api/_c/mail.feedback/v1/status` (superusers, or a token with `mail_feedback` or
+`mail_feedback:read`), the MCP tool `mail_feedback_status`, and `pocketone remote`. Every provider answers, one entry
+each:
+
+```json
+{"providers": [{"provider": "ses", "result": {"carries": true, "verified": "2026-12-05T21:04:11Z",
+  "lastReport": "2026-12-05T21:04:11Z", "summary": "Amazon SES · verified Dec 5, 2026 21:04 UTC", "setupUrl": "#/settings/mail"}}]}
+```
+
+The events (`Raise`, `OnEvent`) and `Name` are Go only.
 
 ## Use
 
@@ -13526,14 +13800,33 @@ Soft and undetermined bounces are raised with `Permanent: false`; each handler d
 suppresses only permanent ones). To tie a report to something the app sent, put a header on the message and read it
 back with `e.Header`, or match `e.MessageID`.
 
-List the providers reporting to the app with `feedbackv1.Contract.All(app)`.
+List the providers reporting to the app with `feedbackv1.Contract.All(app)`. Each one's `Status(ctx, auth)` says whether
+the app's mail goes through it (`Carries`), when its reports were last proved to arrive (`Verified`, zero when never
+or when the app now sends another way), its last report, a one-line `Summary` and the dashboard page where it's set up
+(`SetupURL`). Bulk Mail holds campaigns until some provider both carries and is verified.
 
 ## Provide
 
-Implement `feedbackv1.Source` (`Name` is the label put in `Event.Source`) and provide it (many may). Receive the
+Implement `feedbackv1.Source` (`Name` is the label put in `Event.Source`; `Status` as above) and provide it (many
+may). How a provider proves its reports arrive is its own business: SES sends a test bounce to its mailbox simulator. Receive the
 provider's reports however it sends them (usually a wire contract of your own), check them, then call
 `feedbackv1.Raise(app, &feedbackv1.Event{...})` for each address, with whatever original headers the report carries
 (`ev.SetHeader`).
+
+## Commands and APIs
+
+Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](https://pocketone.dev/docs/remote), or the full [CLI](https://pocketone.dev/docs/reference/cli), [Extension APIs](https://pocketone.dev/docs/extensions/apis) and [MCP](https://pocketone.dev/docs/reference/mcp) references.
+
+### status
+
+Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. Each provider answers for itself.
+
+| | |
+|---|---|
+| REST | `GET /api/_c/mail.feedback/v1/status` |
+| CLI | `pocketone remote mail feedback status` |
+| MCP | `mail_feedback_status` |
+| Token scope | `mail_feedback` |
 
 ## Extensions
 
@@ -13566,11 +13859,18 @@ A wire contract ([suppression.go](https://github.com/pocketonehq/pocketone/blob/
 
 | Operation | HTTP | Who |
 |---|---|---|
-| Check | `GET /api/_c/mail.suppression/v1/check?email=` | superusers (`mail_suppression:read`) |
-| Suppress | `POST /api/_c/mail.suppression/v1/suppress` `{"email", "reason", "source", "campaign"}` | superusers (`mail_suppression`) |
-| Unsuppress | `POST /api/_c/mail.suppression/v1/unsuppress` `{"email"}` | superusers (`mail_suppression`) |
+| Check | `GET /api/_c/mail.suppression/v1/check?email=&topic=` | superusers (`mail_suppression:read`) |
+| Suppress | `POST /api/_c/mail.suppression/v1/suppress` `{"email", "reason", "source", "campaign", "topic"}` | superusers (`mail_suppression`) |
+| Unsuppress | `POST /api/_c/mail.suppression/v1/unsuppress` `{"email", "topic"}` | superusers (`mail_suppression`) |
 | UnsubscribePage | `GET /api/_c/mail.suppression/v1/unsubscribe?t=<signed token>` | public: the link in a message |
 | Unsubscribe | `POST /api/_c/mail.suppression/v1/unsubscribe` | public: the page's form, or a mail provider's one-click POST |
+| ManagePage | `GET /api/_c/mail.suppression/v1/manage?t=<signed token>` | public: the preferences link in a message |
+| Manage | `POST /api/_c/mail.suppression/v1/manage` | public: the preferences page's form |
+
+With a `topic`, check, suppress and unsuppress are about that topic only: suppress records an unsubscribe from it
+(reason `unsubscribed`), check reports the address suppressed if it unsubscribed from it or from everything, and every
+status lists the `topics` the address unsubscribed from. A message's unsubscribe link removes the reader from its
+campaign's topic only; the preferences page lists every topic to tick on or off, or unsubscribe from everything.
 
 Reasons: `unsubscribed`, `bounced`, `complained`, `manual`. The page never unsubscribes on a `GET` (link scanners
 open every URL in a message); one-click unsubscribes follow RFC 8058 (`List-Unsubscribe=One-Click`). The token is
@@ -13592,13 +13892,14 @@ Says whether an address is suppressed, and why.
 | | |
 |---|---|
 | REST | `GET /api/_c/mail.suppression/v1/check` |
-| CLI | `pocketone remote mail suppression check --email <value>` |
+| CLI | `pocketone remote mail suppression check --email <value> --topic <value>` |
 | MCP | `mail_suppression_check` |
 | Token scope | `mail_suppression` |
 
 | Input field | Flag | Type |
 |---|---|---|
 | `email` | `--email` | string |
+| `topic` | `--topic` | string |
 
 ### suppress
 
@@ -13607,7 +13908,7 @@ Adds an address (or changes its reason).
 | | |
 |---|---|
 | REST | `POST /api/_c/mail.suppression/v1/suppress` |
-| CLI | `pocketone remote mail suppression suppress --email <value> --reason <value> --source <value> --campaign <value>` |
+| CLI | `pocketone remote mail suppression suppress --email <value> --reason <value> --source <value> --campaign <value> --topic <value>` |
 | MCP | `mail_suppression_suppress` |
 | Token scope | `mail_suppression` |
 
@@ -13617,6 +13918,7 @@ Adds an address (or changes its reason).
 | `reason` | `--reason` | string |
 | `source` | `--source` | string |
 | `campaign` | `--campaign` | string |
+| `topic` | `--topic` | string |
 
 ### unsuppress
 
@@ -13625,13 +13927,14 @@ Removes an address, so it receives bulk mail again.
 | | |
 |---|---|
 | REST | `POST /api/_c/mail.suppression/v1/unsuppress` |
-| CLI | `pocketone remote mail suppression unsuppress --email <value>` |
+| CLI | `pocketone remote mail suppression unsuppress --email <value> --topic <value>` |
 | MCP | `mail_suppression_unsuppress` |
 | Token scope | `mail_suppression` |
 
 | Input field | Flag | Type |
 |---|---|---|
 | `email` | `--email` | string |
+| `topic` | `--topic` | string |
 
 ### unsubscribe_page
 
@@ -13654,6 +13957,31 @@ Confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=
 | | |
 |---|---|
 | REST | `POST /api/_c/mail.suppression/v1/unsubscribe` |
+| Token scope | public |
+| Answer | a file or page, not JSON |
+| Body | the raw upload, not JSON |
+
+### manage_page
+
+Is the address's email preferences (?t=&lt;signed token&gt;): every topic, ticked unless it unsubscribed. Opening it changes nothing.
+
+| | |
+|---|---|
+| REST | `GET /api/_c/mail.suppression/v1/manage` |
+| Token scope | public |
+| Answer | a file or page, not JSON |
+
+| Input field | Flag | Type |
+|---|---|---|
+| `t` | `--t` | string |
+
+### manage
+
+Saves the preferences page's form: the topics kept, or unsubscribe from everything.
+
+| | |
+|---|---|
+| REST | `POST /api/_c/mail.suppression/v1/manage` |
 | Token scope | public |
 | Answer | a file or page, not JSON |
 | Body | the raw upload, not JSON |
@@ -14334,6 +14662,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | Extension | |
 |---|---|
 | [settings](https://pocketone.dev/docs/extensions/settings) | provides (default) |
+| [access](https://pocketone.dev/docs/extensions/access) | works with |
 | [billing](https://pocketone.dev/docs/extensions/billing) | works with |
 | [bulkmail](https://pocketone.dev/docs/extensions/bulkmail) | works with |
 | [creem](https://pocketone.dev/docs/extensions/creem) | works with |
@@ -14937,6 +15266,8 @@ These ship with `pocketone` and add no work to an app that doesn't use them.
 
 | Extension | What it does |
 |---|---|
+| [Access](https://pocketone.dev/docs/extensions/access) | The app's policy: which auth collections, and which of their records, hold which contract scopes. Extensions ship defaults; a superuser switches them off and adds rows in Settings. |
+| [Amazon SES](https://pocketone.dev/docs/extensions/ses) | Amazon SES bounces and complaints, received through SNS and raised as mail feedback events. |
 | [API Tokens](https://pocketone.dev/docs/extensions/api-tokens) | Long-lived API tokens with scopes. |
 | [Auto TLS](https://pocketone.dev/docs/extensions/autotls) | Certificates on demand and wildcards through ACME. |
 | [Backups](https://pocketone.dev/docs/extensions/backups) | Restore an app to a moment from its own backups: the latest one before it. On by default. |
@@ -15011,7 +15342,6 @@ The extension contract and tools for building and testing extensions.
 
 | Extension | What it does |
 |---|---|
-| [Amazon SES](https://pocketone.dev/docs/extensions/ses) | Amazon SES bounces and complaints, received through SNS and raised as mail feedback events. |
 | [Bundle](https://pocketone.dev/docs/extensions/bundle) | An app's hooks, migrations and public files embedded in the binary. |
 | [Contracts](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/README.md) | The versioned interfaces extensions use to work together, and the generator that writes their plumbing. |
 | [Dev Users](https://github.com/pocketonehq/pocketone/blob/main/ext/devusers/devusers.go) | Local testing only: a superuser and a user with password "password". |
@@ -15051,13 +15381,14 @@ Its own API under `/api/_c/api-tokens/v1/`: see [api-tokens/v1](https://pocketon
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
-| `POST /api/_c/bulkmail/v1/count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | `bulkmail` | `audience` (json), `transactional` (bool) |
+| `POST /api/_c/bulkmail/v1/count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | `bulkmail` | `audience` (json), `transactional` (bool), `topic` (string) |
 | `POST /api/_c/bulkmail/v1/start` | Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients). | `bulkmail` | `campaign` (string), `limit` (int) |
 | `POST /api/_c/bulkmail/v1/pause` | Stops sending a campaign; Resume carries on. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/resume` | Carries on sending a paused campaign. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/cancel` | Stops a campaign for good; recipients not yet sent to are dropped. | `bulkmail` | `campaign` (string) |
 | `POST /api/_c/bulkmail/v1/preview` | Renders a campaign's message for one recipient (the first in its audience when Email is empty). | `bulkmail` | `campaign` (string), `email` (string) |
 | `POST /api/_c/bulkmail/v1/test` | Sends a campaign's message to one address, marked as a test. | `bulkmail` | `campaign` (string), `to` (string) |
+| `POST /api/_c/bulkmail/v1/trigger` | Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. | `bulkmail` | `template` (string), `key` (string), `vars` (json), `hold` (string) |
 
 ## cache.clear/v1
 
@@ -15141,8 +15472,8 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
-| `GET /api/_c/llm.ledger/v1/remaining` | Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | public | `subject` (string) |
-| `GET /api/_c/llm.ledger/v1/spent` | Is what the subject's calls used in a window. | public | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
+| `GET /api/_c/llm.ledger/v1/remaining` | Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | `llm:usage` | `subject` (string) |
+| `GET /api/_c/llm.ledger/v1/spent` | Is what the subject's calls used in a window. | `llm:usage` | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
 | `GET /api/_c/llm.ledger/v1/summary` | Is what calls used, grouped by model, kind, subject or day. | `llm` | `by` (string), `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `limit` (int) |
 | `GET /api/_c/llm.ledger/v1/calls` | Lists the ledger's rows, newest first. | `llm` | `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `status` (string), `limit` (int), `offset` (int) |
 
@@ -15226,17 +15557,35 @@ Its own API under `/api/_c/deploy/v1/`: see [deploy/v1](https://pocketone.dev/do
 | `POST /api/_c/llm.video/v1/content` | Fetches one of a done job's files. | `llm` | `id` (string), `index` (int) |
 | `GET /api/_c/llm.video/v1/models` | Lists the video models of every provider in Settings → LLM. | `llm` | `provider` (string) |
 
+## mail.feedback.ses/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1). Answered by [Amazon SES](https://pocketone.dev/docs/extensions/ses) in the standard set.
+
+| Endpoint | What it does | Token scope | Input |
+|---|---|---|---|
+| `POST /api/_c/mail.feedback.ses/v1/sns` | Takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint notification (raised as mail.feedback/v1 events). | public | raw body |
+
+## mail.feedback/v1
+
+[Contract page](https://pocketone.dev/docs/contracts/mail.feedback/v1). Answered by [Amazon SES](https://pocketone.dev/docs/extensions/ses) in the standard set.
+
+| Endpoint | What it does | Token scope | Input |
+|---|---|---|---|
+| `GET /api/_c/mail.feedback/v1/status` | Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. | `mail_feedback` |  |
+
 ## mail.suppression/v1
 
 [Contract page](https://pocketone.dev/docs/contracts/mail.suppression/v1). Answered by [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) in the standard set.
 
 | Endpoint | What it does | Token scope | Input |
 |---|---|---|---|
-| `GET /api/_c/mail.suppression/v1/check` | Says whether an address is suppressed, and why. | `mail_suppression` | `email` (string) |
-| `POST /api/_c/mail.suppression/v1/suppress` | Adds an address (or changes its reason). | `mail_suppression` | `email` (string), `reason` (string), `source` (string), `campaign` (string) |
-| `POST /api/_c/mail.suppression/v1/unsuppress` | Removes an address, so it receives bulk mail again. | `mail_suppression` | `email` (string) |
+| `GET /api/_c/mail.suppression/v1/check` | Says whether an address is suppressed, and why. | `mail_suppression` | `email` (string), `topic` (string) |
+| `POST /api/_c/mail.suppression/v1/suppress` | Adds an address (or changes its reason). | `mail_suppression` | `email` (string), `reason` (string), `source` (string), `campaign` (string), `topic` (string) |
+| `POST /api/_c/mail.suppression/v1/unsuppress` | Removes an address, so it receives bulk mail again. | `mail_suppression` | `email` (string), `topic` (string) |
 | `GET /api/_c/mail.suppression/v1/unsubscribe` | Is the page an unsubscribe link opens (?t=&lt;signed token&gt;). | public | `t` (string) |
 | `POST /api/_c/mail.suppression/v1/unsubscribe` | Confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click). | public | raw body |
+| `GET /api/_c/mail.suppression/v1/manage` | Is the address's email preferences (?t=&lt;signed token&gt;): every topic, ticked unless it unsubscribed. | public | `t` (string) |
+| `POST /api/_c/mail.suppression/v1/manage` | Saves the preferences page's form: the topics kept, or unsubscribe from everything. | public | raw body |
 
 ## oauth/v1
 
@@ -15300,8 +15649,9 @@ An extension that keeps the promise **provides** the contract. Everything else t
 extension behind it: the dashboard, the `pocketone` command, an AI agent over MCP, your `pb_hooks`, and other
 extensions.
 
-That's the whole rule: **every API an extension offers is a contract.** Extensions have no private routes and never
-import each other.
+That's the whole rule: **every API an extension offers is a contract.** Extensions never import each other. The one
+exception is an extension's own dashboard screens, which may call its unpublished routes under
+`/api/_ext/<extension>/`: superusers only, with no promise to anyone else, changing whenever the screens do.
 
 ## An example: restore/v1
 
@@ -15335,7 +15685,8 @@ change.
 - **Build on anything.** Extensions depend on contracts, not on each other: Deploy requires `remote/v1`, not "the
   Remotes extension". Replace Remotes and Deploy keeps working.
 - **One surface, promised.** If a client can call it, it's in a contract: named, versioned, documented and checked.
-  Every extension route lives under `/api/_c/<contract id>/`; only paths a standard fixes stay at the root
+  Every extension API lives under `/api/_c/<contract id>/` (an extension's own screens may also call its unpublished
+  `/api/_ext/<extension>/` routes); only paths a standard fixes stay at the root
   (`/.well-known/*`, `/mcp`, and the fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt,
   robots-txt and sitemap-xml), which an app's own files replace).
 - **Written once, reachable everywhere.** A contract's interface is the source for everything around it. Each
@@ -15387,12 +15738,16 @@ standard: deploy/v1 ← deploy (default)
   it, so `pocketone remote logs` works there too. The host's own parts are contracts as well: what runs instances
   (`runtime/v1`, Pocker or Docker), what admits requests (`gate/v1`), its TLS (`tls/v1`).
 
-## Three kinds
+## Operations, and what stays in Go
 
-- **Service:** a Go interface other extensions call in the same process (`mail.fallback/v1`, the chain mail goes
-  through when SMTP is off).
-- **Wire:** a service with an API: every operation is an HTTP endpoint, a command, an MCP tool and a hook, as above
-  (`restore/v1`, `remote/v1`).
+Every contract is a Go interface other extensions call in the same process. Each method the contract marks as an
+**operation** is also an HTTP endpoint, a command, an MCP tool and a hook, as above (`restore/v1`, `remote/v1`).
+Methods that aren't operations stay in Go: middleware, TLS settings, the chain mail goes through when SMTP is off
+(`mail.fallback/v1`). One contract can have both: `mail.feedback/v1`'s providers raise their reports as Go events, and
+its `status` operation tells any client whether bounces come back.
+
+- **Many providers:** when several extensions provide a contract, an operation asks each one and answers with one
+  entry per provider.
 - **Routed:** an API that a protocol shapes (`oauth/v1`), served as it is under `/api/_c/<id>/`, but still provided,
   chosen and listed like any other contract.
 
@@ -15621,11 +15976,13 @@ standard: bulkmail off: needs mail.fallback/v1, which nothing provides
 - **Defaults, conflicts, choices.** A default steps aside for any other provider. Two other providers of a contract that
   allows one fail the start until `pocketone.yaml` picks one (`providers: { mail.fallback/v1: mailrelay }`).
 - **Wrappers** decorate whatever provides a contract (`Contract.Wrap`), in registration order.
-- **Wire contracts** have an HTTP API at `/api/_c/<id>/<op>`, action hooks in Go (`deployv1.OnUpload`) and JS
-  (`onDeployUpload`), an MCP tool per operation and a client. Every caller passes the same scope check and hooks.
+- **Operations:** a contract method marked `//op:` has an HTTP API at `/api/_c/<id>/<op>`, action hooks in Go
+  (`deployv1.OnUpload`) and JS (`onDeployUpload`), an MCP tool and a client method; unmarked methods stay in Go.
+  Every caller passes the same scope check and hooks. On a contract with many providers, an operation answers one
+  entry per provider.
 - **From pb_hooks:** an app's own JS can provide and require contracts too (`onContracts`), so your extension may
   find its contract provided by JS: [From JavaScript](https://pocketone.dev/docs/extensions#from-javascript).
-- **CLI:** every operation of a wire contract is a `pocketone remote ...` command with no code (`remote restore to
+- **CLI:** every contract operation is a `pocketone remote ...` command with no code (`remote restore to
   --at -2h`), flags from its input. Provide [cli.commands/v1](../ext/contracts/cli/commands/v1/README.md) to replace
   one with your own, or to add one (`remote rehash`).
 - **No imports between extensions.** An extension imports `extkit` and contract packages, never another extension's
@@ -16032,6 +16389,316 @@ go run ./.github/extensions approvers origin/main HEAD   # who may approve each 
 ## Planned extensions
 
 Our own extensions live in this repo under [`ext/`](https://github.com/pocketonehq/pocketone/tree/main/ext), each as its own Go module (`pocketone.dev/ext/<name>`). See [ext/README.md](https://github.com/pocketonehq/pocketone/blob/main/ext/README.md).
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/access
+
+# Access
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+Contracts say what each operation needs: a scope (`billing`, `billing:refunds`), and for an operation on someone's
+data, whose data it is. They never say who holds a scope. This extension does: it's the app's policy, a list of rows,
+each naming an auth collection, optionally a filter on the caller's own record, and the grants the row gives.
+
+```
+_superusers                         => *@all             (fixed)
+users                               => billing           (Billing's default: owners manage their own)
+*                                   => llm:usage         (LLM's default: every account reads its own usage)
+users where role = 'billing_admin'  => billing:refunds, billing:read@all
+```
+
+A caller holds the union of the grants of every row it matches; matching none, nothing.
+
+- **A grant is a scope and a reach.** `billing` lets an owner act on their own items; `billing@all` on anyone's. A
+  scope covers its `:read` half, and `*` covers every scope.
+- **Superusers hold `*@all`.** That row is fixed: no layer can change or remove it, so a superuser can't lock
+  themselves out.
+- **Tokens narrow, never widen.** An API token or an MCP connection does what its scopes allow, within what its
+  account holds; the reach comes from the account.
+- **Changes apply on the next call.** Grants are cached per account for ten seconds and dropped when that account's
+  record changes or the policy is saved, so a role taken away stops working at once.
+
+It provides the [access/v1](https://pocketone.dev/docs/contracts/access/v1) contract.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+It's built into `pocketone` and on in every app: a member of the [standard set](https://pocketone.dev/docs/extensions/standard), so a Go build
+made with `standard.New()` has it too. On its own:
+
+```go
+extkit.Setup(app, []extkit.Extension{access.New()}, nil, nil)
+```
+
+The module is `pocketone.dev/ext/access`. Without it (or with `access: {enabled: false}`), only superusers hold
+anything.
+
+## Configure
+
+Three layers, each on top of the one before:
+
+1. **Extension defaults**, registered in Go (`accessv1.AddDefault`).
+2. **`pocketone.yaml`**, under `access: rows:`.
+3. **Settings → Access**, in the app's dashboard (`/_/`): a switch for each default and `pocketone.yaml` row, and
+   **Rows**, one per line.
+
+```yaml
+access:
+  rows:
+    - id: refunds
+      who: users
+      where: "role = 'billing_admin'"
+      grant: [billing:refunds, billing:read@all]
+      description: Billing admins refund and see every customer's items.
+```
+
+| Key | What it does |
+|---|---|
+| `who` | An auth collection's name, or `*` for every auth collection. Not `_superusers`: they hold everything already. |
+| `where` | Optional. A PocketBase filter run against the caller's own record, the syntax of API rules: `role = 'admin'`, `roles.name ?= 'billing_admin'`, `verified = true`. Needs one collection, not `*`. |
+| `grant` | Scopes, each optionally ending in `@all`. |
+| `id` | Optional; names the row so Settings can switch it off (default `yaml.<n>`). |
+| `description` | Shown in Settings. |
+
+In Settings, a row is a line: `who [where filter] => grant, grant`, such as
+`users where role = 'support' => kv:read`. A row whose collection isn't an auth collection, whose filter doesn't run
+or whose grants aren't scopes is refused when saved, and a bad `pocketone.yaml` row stops the app at start.
+
+### pocketone.yaml reference
+
+#### `access:`
+
+The app's policy: which auth collections (and which of their records, by a filter) hold which scopes. Superusers always hold everything. Settings → Access adds rows and switches these off.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Off, only superusers hold anything. |
+| `rows` | list of object |  | Rows of the policy, after the extensions' defaults: who (an auth collection, or * for all of them), where (a filter on the caller's own record, optional) and grant (scopes, each optionally ending in @all to reach every owner's data). A superuser may switch any of them off in Settings → Access. |
+
+## Use
+
+Ask what a caller holds:
+
+```go
+gs, err := extkit.GrantsOf(ctx, app, auth) // nil for anonymous; "*@all" for superusers
+ok, all := gs.Allows("billing:refunds", false)
+```
+
+Contract operations don't need this: the gate in `extkit.Run` checks every call before its provider sees it. List
+the policy with `accessv1.Contract.Of(app)` and `Rows(ctx)`.
+
+An extension whose users should hold one of its scopes out of the box ships a default:
+
+```go
+accessv1.AddDefault(app, "billing", accessv1.Default{
+	Name:        "owners",
+	Who:         "users",
+	Grant:       []string{"billing"},
+	Description: "Owners manage their own billing.",
+})
+```
+
+## Integrations
+
+- [Settings](https://pocketone.dev/docs/contracts/settings/v1): the **Access** section.
+- [KV](https://pocketone.dev/docs/extensions/kv): Settings → Access is stored at `_access/settings`.
+- [API tokens](https://pocketone.dev/docs/extensions/api-tokens): an OAuth consent screen offers only the contract scopes the account holds.
+- [MCP](https://pocketone.dev/docs/extensions/mcp): `tools/list` shows each caller only the contract tools its grants allow.
+
+## Example
+
+The example app gives users with `role = 'billing_admin'` refunds, on top of the defaults.
+
+```go
+// Command example is a PocketBase app whose policy gives billing admins refunds. Run `go run . serve`, then open
+// Settings → Access in the dashboard.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+
+	"pocketone.dev/ext/access"
+	accessv1 "pocketone.dev/ext/contracts/access/v1"
+	"pocketone.dev/ext/extkit"
+)
+
+func main() {
+	app := pocketbase.New()
+	if _, err := extkit.Setup(app, []extkit.Extension{access.New()}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	accessv1.AddDefault(app, "example", accessv1.Default{
+		Name:        "refunds",
+		Who:         "users",
+		Where:       "role = 'billing_admin'",
+		Grant:       []string{"billing:refunds"},
+		Description: "Billing admins may refund.",
+	})
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## License
+
+MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/extensions/ses
+
+# Amazon SES
+
+Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
+
+> Walkthrough for app owners: [Amazon SES bounces and complaints](https://pocketone.dev/docs/ses). This page is the technical
+> reference.
+
+Receives Amazon SES's bounce and complaint notifications through an SNS HTTPS subscription, checks each delivery's
+signature, and raises them as [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1) events. Whatever acts on
+them (Bulk Mail's suppression list, a CRM, your own hooks) never needs to know they came from SES.
+
+[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
+
+## Install
+
+```go
+extkit.Setup(app, []extkit.Extension{settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
+```
+
+A standard extension: every PocketOne app has it, and it stays idle until the app's mail goes through SES.
+
+## Configure
+
+**Settings → Mail settings → Amazon SES** (settings/v1):
+
+| Setting | |
+|---|---|
+| SNS endpoint | The URL to subscribe (read-only): `<API URL>/api/_c/mail.feedback.ses/v1/sns`. |
+| Allowed SNS topic ARNs | Comma separated. Empty accepts any topic whose deliveries SNS signed. |
+| API URL | Where SNS reaches the app, when the Application URL is a site that doesn't. |
+
+In AWS:
+
+1. Create an SNS topic, and in SES set it as the identity's bounce and complaint notification topic.
+2. Turn on **Include original headers** for those notifications, so events carry the headers the app put on each
+   message (Bulk Mail reads its campaign from them).
+3. Subscribe the SNS endpoint to the topic (HTTPS). The extension confirms the subscription itself.
+
+Below the settings, **Amazon SES bounce reporting** is a checklist of those steps, each marked done, to do, waiting
+or failed. The app sees whether its SMTP server is SES's and whether the subscription was confirmed; the AWS console
+steps are ticked by hand. **Send test bounce** sends a message through the app's mail settings to SES's mailbox
+simulator (`bounce@simulator.amazonses.com`, which doesn't count against your reputation); when its bounce comes back
+through SNS, bounce reporting is verified. A real bounce or complaint verifies it too. Changing the SMTP host, or SNS
+unsubscribing the endpoint, needs a new proof.
+
+`Config.HTTPClient` fetches SNS signing certificates and confirms subscriptions (default: a 10 s timeout).
+
+## Use
+
+Each SES notification becomes one event per recipient:
+
+| SES | Event |
+|---|---|
+| Bounce, `Permanent` | `bounce`, `Permanent: true` |
+| Bounce, `Transient` or `Undetermined` | `bounce`, `Permanent: false` |
+| Complaint | `complaint` |
+
+The test's own bounce isn't raised. `Status` (mail.feedback/v1) says whether the app sends through SES (an
+`email-smtp.<region>.amazonaws.com` SMTP host) and when reporting was last verified; Bulk Mail holds campaigns until it
+is.
+
+`Source` is `ses`, `Time` is SES's timestamp, and `MessageID` and `Header(...)` are the original message's, when SES
+includes them. Identity notifications and configuration-set event publishing (`eventType`) are both read.
+
+## Commands and APIs
+
+Generated from the `pocketone` binary and the contracts this extension provides.
+
+### [mail.feedback.ses/v1](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1)
+
+| Operation | CLI | REST | MCP |
+|---|---|---|---|
+| [sns](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1#sns) | – | `POST /api/_c/mail.feedback.ses/v1/sns` | – |
+
+### [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1)
+
+| Operation | CLI | REST | MCP |
+|---|---|---|---|
+| [status](https://pocketone.dev/docs/contracts/mail.feedback/v1#status) | `pocketone remote mail feedback status` | `GET /api/_c/mail.feedback/v1/status` | `mail_feedback_status` |
+
+## Integrations
+
+| Extension | How they fit |
+|---|---|
+| [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message, and sends campaigns only once SES's reporting is verified. |
+| [Settings](https://pocketone.dev/docs/extensions/settings) | The settings are a section on Settings → Mail settings. |
+| [KV](https://pocketone.dev/docs/extensions/kv) | The settings are stored in the key-value store. |
+
+## Example
+
+```go
+// Command example runs one PocketOne app that takes Amazon SES's bounce and complaint notifications and logs each
+// mail.feedback/v1 event.
+//
+//	go run ./example serve
+//
+// Then, in the dashboard (admin@example.com / password): Settings → Mail settings → Amazon SES shows the SNS endpoint to
+// subscribe (it has to be reachable from AWS: a tunnel, or set API URL). Add Bulk Mail (ext/bulkmail) to turn the
+// events into suppressions.
+//
+// Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
+package main
+
+import (
+	"log"
+
+	"ganigeorgiev.com/pocketbase/pocketbase"
+	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
+	"pocketone.dev/ext/devusers"
+	"pocketone.dev/ext/extkit"
+	"pocketone.dev/ext/ses"
+	"pocketone.dev/ext/settings"
+)
+
+func main() {
+	app := pocketbase.New()
+	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
+	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), ses.New(ses.Config{})}, nil, nil); err != nil {
+		log.Fatal(err)
+	}
+	feedbackv1.OnEvent(app).BindFunc(func(e *feedbackv1.Event) error {
+		app.Logger().Info("mail feedback", "kind", e.Kind, "permanent", e.Permanent, "email", e.Email, "messageId", e.MessageID)
+		return e.Next()
+	})
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## How it works
+
+The endpoint is the wire contract [mail.feedback.ses/v1](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1). A delivery is
+accepted only when its signature checks out against a certificate fetched over HTTPS from an
+`sns.<region>.amazonaws.com` host (cached per URL), and, when topics are set, its topic is one of them. Subscription
+confirmations are confirmed by fetching their `SubscribeURL`, which must be an SNS host too. What the extension saw
+(the confirmed subscription, the last report, the last proof and the SMTP host it was for, the pending test, the
+ticked steps) is kept in the key-value store as `_ses/state`. The checklist calls the extension's own unpublished routes under
+`/api/_ext/ses/` (`setup`, `test`, `tick`; superusers only), which change with the checklist and aren't for other
+callers.
+
+## License
+
+MIT
 
 
 ---
@@ -17040,8 +17707,23 @@ The module is `pocketone.dev/ext/bulkmail`.
 
 ## Configure
 
-There is no `pocketone.yaml` section or command-line flag. The limits are fixed in the binary; `pocketone` uses the
-defaults:
+`pocketone.yaml` has one key, the campaign footer:
+
+```yaml
+bulkmail:
+  footer: |
+    <div style="color:#999;font-size:11px;line-height:1.5">
+    <a href="{{unsubscribe_url}}" style="color:#999">Unsubscribe</a> &middot;
+    <a href="{{settings_url}}" style="color:#999">Settings</a><br>{{postal_address}}</div>
+```
+
+The footer is a small template in the campaign syntax ([Placeholders](#placeholders)): `{{unsubscribe_url}}` and
+`{{postal_address}}` are required, and `{{settings_url}}`, `{{topic}}` and `{{app_name}}` are there too. Without it the
+footer is the built-in one above: small grey text, styled in the template itself, so a footer of your own sets its own
+look. The **Footer** setting overrides it. The plain-text
+part shows each link as `label: url`.
+
+The limits are fixed in the binary; `pocketone` uses the defaults:
 
 | Limit | Default | What it does |
 |---|---|---|
@@ -17051,41 +17733,73 @@ defaults:
 In a custom build, set them with `bulkmail.Config{Rate, Daily}`. `Daily: bulkmail.NoBulkMail` forbids sending; the
 screens then say so.
 
-### Settings → Mail settings
+### Mail → Settings
 
-Campaigns send through the app's own mail settings and from its sender, both set on **Settings → Mail settings**. Below
-that form there's a **Bulk mail** section:
+Campaigns send through the app's own mail server and sender, both set on **Settings → Mail settings**. Bulk Mail's
+own settings are on **Mail → Settings**, the last link in the Mail sidebar:
 
-- **Postal address**: shown in every campaign footer. Anti-spam laws require one.
-- **Unsubscribe mailbox**: optional. Adds a `mailto:` alternative to the `List-Unsubscribe` header.
-- **Links URL**: optional. The base of unsubscribe links instead of the Application URL.
-- **Unverify accounts on a bounce or complaint**: off by default. When on, a permanent bounce or a complaint also
-  marks the accounts with that address unverified (in every auth collection but superusers), so mail that checks
-  `verified` stops until the owner confirms the address again.
+- **Postal address**: shown in every campaign footer. Anti-spam laws require one, so until it's set no campaign
+  sends except [transactional](#transactional) ones: Start, test sends and triggers say so, and a campaign sending when
+  it's cleared pauses until it's back.
+- **Footer**: the campaign footer as a template, over the built-in one and `bulkmail.footer` in `pocketone.yaml`. It
+  starts as the default, marked **default**, and you edit it from there; **Reset to default** brings it back. It must
+  contain `{{unsubscribe_url}}` and `{{postal_address}}`. **Preview** below it shows the footer as it ends a message, as
+  you type, with the reason when it can't be saved; **Text version** shows the plain-text part. Saved as the default, it
+  follows `pocketone.yaml`.
+- **API URL**: optional. Where this app's API is reached, when that isn't the Application URL (shown as the
+  placeholder). Unsubscribe and email settings links are built from it.
+- **Unverify accounts on a bounce**: on by default. A permanent bounce suppresses the address and also marks the
+  accounts with it unverified (in every auth collection but superusers), so mail that checks `verified` stops until
+  the owner confirms an address again. Off, the address is only suppressed.
+- **Unsubscribe from everything on a spam complaint**: on by default, so a complaint suppresses the address from all
+  bulk mail. Off, a complaint unsubscribes it only from the topic of the campaign it was about; when that campaign
+  isn't known, or was transactional, the address is still suppressed. Topic unsubscribes a complaint made count
+  toward the campaign's complaint brake.
 
-Bounces and complaints reach Bulk Mail as [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1) events, from
-whichever extension receives your mail provider's reports: [Amazon SES](https://pocketone.dev/docs/extensions/ses) for SES, configured in its
-own section. Bulk Mail knows no provider.
+- **Bounce reporting**: a line saying whether bounces and complaints reach the app, from each
+  [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1) provider's `Status`, with a link to where it's set up.
+  Campaigns that aren't transactional wait (Start, triggers, Resume, and mid-send, which pauses) until a provider that
+  carries the app's mail has verified its reports arrive: [Amazon SES](https://pocketone.dev/docs/extensions/ses) by a test bounce on Settings
+  → Mail settings. Test sends don't wait. In dev mode with SMTP off (the mail trap) nothing waits.
+- **Send without bounce reporting**: off by default. On, campaigns send without it, for a mail server that doesn't
+  report bounces; addresses that bounce or complain keep getting mail.
 
-The section also shows this app's limits and how many messages it sent today. Click **Save bulk mail settings**.
+Bounces and complaints reach Bulk Mail as mail.feedback/v1 events, from whichever extension receives your mail
+provider's reports. Bulk Mail knows no provider.
+
+The page also shows this app's limits and how many messages it sent today. Click **Save changes**.
 
 Unsubscribe links are built from **Settings → Application → Application URL**, so set it to
 the address people reach your app on. When that address is a site that doesn't reach this app's API (a separate
-frontend, say), set **Links URL** in the Bulk mail section to the address that does.
+frontend, say), set **API URL** on Mail → Settings to the address that does. For example, with the site on Vercel at
+`https://example.com` (the Application URL, which PocketBase's own password-reset and verification links must open)
+and this app at `https://api.example.com`, set API URL to `https://api.example.com`; otherwise unsubscribe links open
+the frontend, which has no such page, and one-click unsubscribe fails.
 
 The settings are stored in the app's [key-value store](https://pocketone.dev/docs/extensions/kv) under the private name `_bulkmail/settings`
 (only Go code reaches it), so they go along with its backups. Secrets are
 never shown again after saving.
 
+### pocketone.yaml reference
+
+#### `bulkmail:`
+
+Bulk mail: the campaign footer. Mail → Settings overrides it.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `footer` | string |  | The footer every campaign that isn't transactional ends with: HTML with {{unsubscribe_url}} and {{postal_address}} (both required), {{settings_url}}, {{topic}} and {{app_name}}. Default: Unsubscribe and Settings links, then the postal address. The Footer saved in Mail → Settings is used instead. |
+
 ## Use
 
-The dashboard gets a **Mail** link in its menu, with two pages: **Campaigns** and **Suppressions**. Only superusers see
-them.
+The dashboard gets a **Mail** link in its menu, with three pages: **Campaigns**, **Topics** and **Suppressions**. Only
+superusers see them.
 
 ### Write a campaign
 
 1. Open **Mail** and click **New campaign**. It starts as a draft for verified users of `users`.
-2. Fill in **Name**, **Subject** and **Body**.
+2. Fill in **Name**, **Subject** and **Body**, and pick its **Topic** (see [Topics](#topics)): one of yours,
+   **+ New topic** to add one on the spot, or **Transactional (account notice)** (see [Transactional](#transactional)).
 3. Under **Audience**, choose who gets it:
    - **Filter**: a **Collection** (or a view), an optional **Filter** in the same syntax as API rules, and the
      **Email field** that holds the address (an email or text field, or a view's computed column).
@@ -17106,15 +17820,16 @@ uses. The [example](https://github.com/pocketonehq/pocketone/blob/main/ext/bulkm
 In the subject and body:
 
 - `{{record.field}}`: a field or column of the recipient's row, for example `{{record.name}}`.
-- `{{email}}`, `{{campaign.name}}` and `{{unsubscribe_url}}`.
+- `{{email}}`, `{{campaign.name}}`, `{{topic}}` (the topic's name), `{{unsubscribe_url}}` (that topic only) and
+  `{{settings_url}}` (every topic).
 - Campaign vars, added under **Vars** with **New var**: a name, a type (Text, Number, SQL or JSON) and its value. A
   var `promo` is `{{promo}}`. An SQL var is a read-only `SELECT` run once when sending starts; its first row's `value`
   column is the var, for example `SELECT COUNT(*) AS value FROM users`. The query runs as written: other vars aren't
   substituted into it. Over the API, vars are `{"promo": "X", "count": {"sql": "SELECT ..."}}`.
 - `{{if record.field}}…{{else}}…{{end}}` blocks, and `{{if !record.field}}` for the opposite.
 
-Values are HTML-escaped in the body. An unsubscribe footer with your postal address is added, except to a
-[transactional](#transactional) campaign.
+Values are HTML-escaped in the body. A footer with **Unsubscribe** and **Settings** links and your postal address is
+added ([Configure](#configure) changes it), except to a [transactional](#transactional) campaign.
 
 ### Send
 
@@ -17147,12 +17862,67 @@ over the API) sends again every that many days:
   SQL that leaves out whoever already acted).
 - Cancel or delete the scheduled run to end the series. Editing the scheduled run changes it and every run after.
 
+### Topics
+
+Every campaign that isn't transactional has a topic (`topic`), such as "New speakers" or "Announcements". Readers
+unsubscribe per topic:
+
+- The footer has two links: **Unsubscribe** (also the `List-Unsubscribe` header), which removes the reader from that
+  topic only, and **Settings**, a page listing every topic with a checkbox each, **Save**, and **Unsubscribe from
+  everything**. Your postal address follows, when set. Messages also carry `List-Id: "<topic>" <slug.host>`.
+- Before queueing and before each send, an address unsubscribed from the campaign's topic is skipped (ledger reason
+  `unsubscribed from this topic`). **Count recipients** counts it as suppressed.
+- Everyone gets every topic until they unsubscribe from it.
+
+**Mail → Topics** lists them (`_bulkmail_topics`: `name`, `description`, `sort`): rename one, describe it (the
+description shows on the preferences page), move it up or down (the preferences page's order), or delete one no
+campaign uses. Campaigns and unsubscribes point at a topic's id, so renaming it changes nothing else. To ship topics
+with an app, create them in a migration with fixed ids; after that they're edited here.
+
+Unsubscribes from a topic are rows in `_bulkmail_unsubscribes` (`email`, `topic`, `source`, `campaign`). An
+`unsubscribed` suppression means every topic. A campaign without a topic (made over the API without one) works as
+before: its link unsubscribes from everything.
+
+### Templates and triggers
+
+A **template** is a campaign that never sends itself; code fires a copy of it when something happens. Write it like
+any campaign (topic, subject, body, audience), then click **Make template** (status `template`). Then fire it from a
+hook:
+
+```js
+// pb_hooks/speaker-added.pb.js
+const fire = (e) => {
+  const talk = e.record
+  if (talk.getString("status") === "accepted") {
+    $bulkmail.trigger("speaker-added", {
+      key: talk.id,                       // once per talk: approving it again sends nothing
+      vars: { name: talk.getString("speaker"), title: talk.getString("title") },
+      hold: "10m",                        // time to cancel a mistake under Mail → Campaigns
+    })
+  }
+  e.next()
+}
+onRecordAfterCreateSuccess(fire, "talks")
+onRecordAfterUpdateSuccess(fire, "talks")
+```
+
+- Each trigger copies the template into a new campaign (a run): its vars merged with `vars`, status `scheduled`,
+  `hold` from now ("10m", "2h"; default now). Runs send once; the template's Repeat doesn't carry over.
+- `key` makes it once-only: a template sends once per key (`template_of` and `trigger_key` are unique together), and a
+  second trigger returns the first run. Without a key, every trigger sends.
+- The template's page shows how to fire it and its latest runs; a run links back to its template.
+- Edit the template's wording in the dashboard any time; the wiring stays in `pb_hooks`.
+
+From Go, `bulkmail.For(app).Trigger(name, bulkmail.TriggerInput{Key, Vars, Hold, App})` (set `App` to a transaction's
+app to trigger inside it). Over HTTP and MCP it's the `trigger` operation of
+[bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1).
+
 ### Transactional
 
-Tick **Transactional (account notice)** (`transactional`) for a notice about someone's account or subscription, such
+Pick **Transactional (account notice)** as the topic (`transactional`) for a notice about someone's account or subscription, such
 as a billing change, that they should get even if they unsubscribed from your other mail. A transactional campaign:
 
-- has no unsubscribe footer and no `List-Unsubscribe` headers, and `{{unsubscribe_url}}` is empty;
+- has no topic, no unsubscribe footer and no `List-Unsubscribe` headers, and `{{unsubscribe_url}}` is empty;
 - still goes to unsubscribed addresses;
 - still skips bounced, complained and manually suppressed addresses (mailing those hurts your sending reputation);
 - passes the setting on to its next runs when it repeats.
@@ -17170,8 +17940,9 @@ row to edit or delete it, or **Export CSV** to download the list.
 
 Every message that isn't [transactional](#transactional) has a signed unsubscribe link and the `List-Unsubscribe` and
 `List-Unsubscribe-Post: One-Click`
-headers that Gmail and Yahoo require for bulk senders. Opening the link shows a confirm button, so link scanners
-can't unsubscribe anyone. The one-click request from a mail provider unsubscribes directly.
+headers that Gmail and Yahoo require for bulk senders. The link unsubscribes from the campaign's [topic](#topics)
+only. Opening it shows a confirm button, so link scanners can't unsubscribe anyone. The one-click request from a mail
+provider unsubscribes directly. The preferences page (`{{settings_url}}`) changes nothing until **Save**.
 
 ### Try it locally
 
@@ -17190,23 +17961,26 @@ Generated from the `pocketone` binary and the contracts this extension provides.
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [count](https://pocketone.dev/docs/contracts/bulkmail/v1#count) | `pocketone remote bulkmail count --audience <json> --transactional true` | `POST /api/_c/bulkmail/v1/count` | `bulkmail_count` |
+| [count](https://pocketone.dev/docs/contracts/bulkmail/v1#count) | `pocketone remote bulkmail count --audience <json> --transactional true --topic <value>` | `POST /api/_c/bulkmail/v1/count` | `bulkmail_count` |
 | [start](https://pocketone.dev/docs/contracts/bulkmail/v1#start) | `pocketone remote bulkmail start --campaign <value> --limit <n>` | `POST /api/_c/bulkmail/v1/start` | `bulkmail_start` |
 | [pause](https://pocketone.dev/docs/contracts/bulkmail/v1#pause) | `pocketone remote bulkmail pause --campaign <value>` | `POST /api/_c/bulkmail/v1/pause` | `bulkmail_pause` |
 | [resume](https://pocketone.dev/docs/contracts/bulkmail/v1#resume) | `pocketone remote bulkmail resume --campaign <value>` | `POST /api/_c/bulkmail/v1/resume` | `bulkmail_resume` |
 | [cancel](https://pocketone.dev/docs/contracts/bulkmail/v1#cancel) | `pocketone remote bulkmail cancel --campaign <value>` | `POST /api/_c/bulkmail/v1/cancel` | `bulkmail_cancel` |
 | [preview](https://pocketone.dev/docs/contracts/bulkmail/v1#preview) | `pocketone remote bulkmail preview --campaign <value> --email <value>` | `POST /api/_c/bulkmail/v1/preview` | `bulkmail_preview` |
 | [test](https://pocketone.dev/docs/contracts/bulkmail/v1#test) | `pocketone remote bulkmail test --campaign <value> --to <value>` | `POST /api/_c/bulkmail/v1/test` | `bulkmail_test` |
+| [trigger](https://pocketone.dev/docs/contracts/bulkmail/v1#trigger) | `pocketone remote bulkmail trigger --template <value> --key <value> --vars <json> --hold <value>` | `POST /api/_c/bulkmail/v1/trigger` | `bulkmail_trigger` |
 
 ### [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1)
 
 | Operation | CLI | REST | MCP |
 |---|---|---|---|
-| [check](https://pocketone.dev/docs/contracts/mail.suppression/v1#check) | `pocketone remote mail suppression check --email <value>` | `GET /api/_c/mail.suppression/v1/check` | `mail_suppression_check` |
-| [suppress](https://pocketone.dev/docs/contracts/mail.suppression/v1#suppress) | `pocketone remote mail suppression suppress --email <value> --reason <value> --source <value> --campaign <value>` | `POST /api/_c/mail.suppression/v1/suppress` | `mail_suppression_suppress` |
-| [unsuppress](https://pocketone.dev/docs/contracts/mail.suppression/v1#unsuppress) | `pocketone remote mail suppression unsuppress --email <value>` | `POST /api/_c/mail.suppression/v1/unsuppress` | `mail_suppression_unsuppress` |
+| [check](https://pocketone.dev/docs/contracts/mail.suppression/v1#check) | `pocketone remote mail suppression check --email <value> --topic <value>` | `GET /api/_c/mail.suppression/v1/check` | `mail_suppression_check` |
+| [suppress](https://pocketone.dev/docs/contracts/mail.suppression/v1#suppress) | `pocketone remote mail suppression suppress --email <value> --reason <value> --source <value> --campaign <value> --topic <value>` | `POST /api/_c/mail.suppression/v1/suppress` | `mail_suppression_suppress` |
+| [unsuppress](https://pocketone.dev/docs/contracts/mail.suppression/v1#unsuppress) | `pocketone remote mail suppression unsuppress --email <value> --topic <value>` | `POST /api/_c/mail.suppression/v1/unsuppress` | `mail_suppression_unsuppress` |
 | [unsubscribe_page](https://pocketone.dev/docs/contracts/mail.suppression/v1#unsubscribe_page) | – | `GET /api/_c/mail.suppression/v1/unsubscribe` | – |
 | [unsubscribe](https://pocketone.dev/docs/contracts/mail.suppression/v1#unsubscribe) | – | `POST /api/_c/mail.suppression/v1/unsubscribe` | – |
+| [manage_page](https://pocketone.dev/docs/contracts/mail.suppression/v1#manage_page) | – | `GET /api/_c/mail.suppression/v1/manage` | – |
+| [manage](https://pocketone.dev/docs/contracts/mail.suppression/v1#manage) | – | `POST /api/_c/mail.suppression/v1/manage` | – |
 
 ### JavaScript API
 
@@ -17228,7 +18002,7 @@ On Pocker, each instance's `extensions.bulkmail` settings apply over the `Config
 ```yaml
 instances:
   - id: abc
-    extensions: { bulkmail: { rate: 2, daily: 1000 } }
+    extensions: { bulkmail: { rate: 2, daily: 1000, footer: '<a href="{{unsubscribe_url}}">Stop</a>' } }
   - id: free-plan-app
     extensions: { bulkmail: { daily: 0 } }      # may not send bulk mail
   - id: other
@@ -17238,15 +18012,18 @@ instances:
 ### Go API
 
 `bulkmail.For(app)` returns the app's service: `Start`, `StartLimit`, `Pause`, `Resume`, `Cancel`, `Preview`, `Test`,
-`CountAudience`, `Suppress`, `Unsuppress`, `IsSuppressed`, `Unsubscribe`, `UnsubscribeURL`, `Limits`, and the hooks:
+`CountAudience`, `Suppress`, `Unsuppress`, `IsSuppressed`, `Unsubscribe`, `UnsubscribeURL`, `SettingsURL`, `Topics`,
+`CreateTopic`, `UnsubscribeFromTopic`, `ResubscribeToTopic`, `IsUnsubscribedFrom`, `UnsubscribedTopics`,
+`SetPreferences`, `Trigger`, `Limits`, and the hooks:
 
 - `OnSend` fires before every campaign message (not test sends). Change the message, or return an error to fail that
   recipient.
-- `OnUnsubscribe` fires when someone unsubscribes through a link or the one-click header.
+- `OnUnsubscribe` fires when someone unsubscribes through a link, the one-click header or the preferences page. For an
+  unsubscribe from one topic, `e.Topic` holds its id and `e.Suppression` is nil.
 - `OnFeedback` fires for each bounce or complaint a provider reports.
 
 `Config.Mailer` swaps the mail client, for example for a platform relay. `Config.PublicURL` sets the base of
-unsubscribe links instead of the Application URL; the **Links URL** setting overrides it.
+unsubscribe links instead of the Application URL; the **API URL** setting overrides it.
 
 ### JS API
 
@@ -17258,7 +18035,8 @@ $bulkmail.pause(id); $bulkmail.resume(id); $bulkmail.cancel(id)
 $bulkmail.test(id, [to]); $bulkmail.preview(id, [email])
 $bulkmail.count({collection, filter, email_field} | {sql})   // {count, suppressed, sample}
 $bulkmail.suppress(email, [reason]); $bulkmail.unsuppress(email); $bulkmail.isSuppressed(email)
-$bulkmail.unsubscribe(email, [campaignId]); $bulkmail.unsubscribeURL(email, [campaignId])
+$bulkmail.unsubscribe(email, [campaignId]); $bulkmail.unsubscribeURL(email, [campaignId]); $bulkmail.settingsURL(email)
+$bulkmail.trigger(template, {key, vars, hold})   // fire a template; returns the run's campaign record
 $bulkmail.limits()               // {rate, daily, sentToday}
 ```
 
@@ -17267,7 +18045,7 @@ React to activity with record hooks on the collections below, for example
 
 ### API: contracts
 
-Bulk Mail has no routes of its own. Its API is two contracts it provides, plus a section in
+Bulk Mail's API is two contracts it provides, plus a section in
 [settings/v1](https://pocketone.dev/docs/contracts/settings/v1) (`?extension=bulkmail`: sender details and limits; the link-signing
 secret is never returned):
 
@@ -17275,6 +18053,9 @@ secret is never returned):
 |---|---|
 | [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) | Count an audience; start, pause, resume, cancel, preview and test a campaign (superusers). |
 | [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1) | The suppression list (check, suppress, unsuppress) and the unsubscribe link in every message (public, signed). Bulk Mail keeps it by default; when another extension provides it, Bulk Mail asks that one before queueing and before each send. |
+
+Its dashboard screens also call a few unpublished routes under `/api/_ext/bulkmail/` (superusers only), such as the
+footer preview on Mail → Settings. They change with the screens and aren't for other callers.
 
 Campaigns and suppressions are created and edited through the regular records API. A campaign's `from_name` and
 `from_address` override the app's sender, but only through the records API, JS or Go (the dashboard doesn't show
@@ -26609,125 +27390,6 @@ MIT
 
 ---
 
-Source: https://pocketone.dev/docs/extensions/ses
-
-# Amazon SES
-
-Version 0.0.1 · Owners: [@benallfree](https://github.com/benallfree)
-
-> Walkthrough for app owners: [Amazon SES bounces and complaints](https://pocketone.dev/docs/ses). This page is the technical
-> reference.
-
-Receives Amazon SES's bounce and complaint notifications through an SNS HTTPS subscription, checks each delivery's
-signature, and raises them as [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1) events. Whatever acts on
-them (Bulk Mail's suppression list, a CRM, your own hooks) never needs to know they came from SES.
-
-[Install](#install) · [Configure](#configure) · [Use](#use) · [Integrations](#integrations) · [Example](#example)
-
-## Install
-
-```go
-extkit.Setup(app, []extkit.Extension{settings.New(), bulkmail.New(bulkmail.Config{}), ses.New(ses.Config{})}, nil, nil)
-```
-
-A community extension: it isn't in the `pocketone` binary. Add it to a custom build of an app that sends through SES.
-
-## Configure
-
-**Settings → Mail settings → Amazon SES** (settings/v1):
-
-| Setting | |
-|---|---|
-| SNS endpoint | The URL to subscribe (read-only): `<API URL>/api/_c/mail.feedback.ses/v1/sns`. |
-| Allowed SNS topic ARNs | Comma separated. Empty accepts any topic whose deliveries SNS signed. |
-| API URL | Where SNS reaches the app, when the Application URL is a site that doesn't. |
-
-In AWS:
-
-1. Create an SNS topic, and in SES set it as the identity's bounce and complaint notification topic.
-2. Turn on **Include original headers** for those notifications, so events carry the headers the app put on each
-   message (Bulk Mail reads its campaign from them).
-3. Subscribe the SNS endpoint to the topic (HTTPS). The extension confirms the subscription itself.
-
-`Config.HTTPClient` fetches SNS signing certificates and confirms subscriptions (default: a 10 s timeout).
-
-## Use
-
-Each SES notification becomes one event per recipient:
-
-| SES | Event |
-|---|---|
-| Bounce, `Permanent` | `bounce`, `Permanent: true` |
-| Bounce, `Transient` or `Undetermined` | `bounce`, `Permanent: false` |
-| Complaint | `complaint` |
-
-`Source` is `ses`, `Time` is SES's timestamp, and `MessageID` and `Header(...)` are the original message's, when SES
-includes them. Identity notifications and configuration-set event publishing (`eventType`) are both read.
-
-## Integrations
-
-| Extension | How they fit |
-|---|---|
-| [Bulk Mail](https://pocketone.dev/docs/extensions/bulkmail) | Turns permanent bounces and complaints into suppressions, credited to the campaign that sent the message. |
-| [Settings](https://pocketone.dev/docs/extensions/settings) | The settings are a section on Settings → Mail settings. |
-| [KV](https://pocketone.dev/docs/extensions/kv) | The settings are stored in the key-value store. |
-
-## Example
-
-```go
-// Command example runs one PocketOne app that takes Amazon SES's bounce and complaint notifications and logs each
-// mail.feedback/v1 event.
-//
-//	go run ./example serve
-//
-// Then, in the dashboard (admin@example.com / password): Settings → Mail settings → Amazon SES shows the SNS endpoint to
-// subscribe (it has to be reachable from AWS: a tunnel, or set API URL). Add Bulk Mail (ext/bulkmail) to turn the
-// events into suppressions.
-//
-// Logins (ext/devusers, local testing only): dashboard admin@example.com / password, app user user@example.com / password.
-package main
-
-import (
-	"log"
-
-	"ganigeorgiev.com/pocketbase/pocketbase"
-	feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
-	"pocketone.dev/ext/devusers"
-	"pocketone.dev/ext/extkit"
-	"pocketone.dev/ext/ses"
-	"pocketone.dev/ext/settings"
-)
-
-func main() {
-	app := pocketbase.New()
-	devusers.Register(app) // local testing: superuser admin@example.com and user user@example.com, password "password"
-	if _, err := extkit.Setup(app, []extkit.Extension{settings.New(), ses.New(ses.Config{})}, nil, nil); err != nil {
-		log.Fatal(err)
-	}
-	feedbackv1.OnEvent(app).BindFunc(func(e *feedbackv1.Event) error {
-		app.Logger().Info("mail feedback", "kind", e.Kind, "permanent", e.Permanent, "email", e.Email, "messageId", e.MessageID)
-		return e.Next()
-	})
-	if err := app.Start(); err != nil {
-		log.Fatal(err)
-	}
-}
-```
-
-## How it works
-
-The endpoint is the wire contract [mail.feedback.ses/v1](https://pocketone.dev/docs/contracts/mail.feedback.ses/v1). A delivery is
-accepted only when its signature checks out against a certificate fetched over HTTPS from an
-`sns.<region>.amazonaws.com` host (cached per URL), and, when topics are set, its topic is one of them. Subscription
-confirmations are confirmed by fetching their `SubscribeURL`, which must be an SNS host too.
-
-## License
-
-MIT
-
-
----
-
 Source: https://pocketone.dev/docs/extensions/bundle
 
 # Bundle
@@ -26966,7 +27628,7 @@ Source: https://pocketone.dev/docs/extensions/standard
 
 Version 0.1.3 · Owners: [@benallfree](https://github.com/benallfree)
 
-The extensions every PocketOne app has: settings, page templates, a cache, API tokens (with the OAuth server), remotes (remote/v1), MCP,
+The extensions every PocketOne app has: access (who holds which contract scopes), settings, page templates, a cache, API tokens (with the OAuth server), remotes (remote/v1), MCP,
 a generated /llms.txt, /robots.txt and /sitemap.xml, Pages, an S3 fallback bucket and S3 redirects, point-in-time restore, backups, bulk mail, deploy, WASM modules called from pb_hooks, dashboard cache headers (UI Cache), and a key-value store ($kv). Every
 app uses it, standalone or an instance on a multisite host, so an app never misses one because its host forgot to
 list it. Members can be reconfigured or turned off per app, never removed.
@@ -27041,14 +27703,6 @@ Turns the backups extension off on a single app (`enabled: false`). On a multisi
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
 
-#### `bulkmail:`
-
-Turns the bulkmail extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.bulkmail`.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
-
 #### `deploy:`
 
 Turns the deploy extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.deploy`.
@@ -27117,6 +27771,14 @@ Turns the remotes extension off on a single app (`enabled: false`). On a multisi
 |---|---|---|---|
 | `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
 
+#### `ses:`
+
+Turns the ses extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.ses`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | bool |  | On unless false. Extensions that require it turn off too, and the startup lines say why. |
+
 #### `settings:`
 
 Turns the settings extension off on a single app (`enabled: false`). On a multisite host it doesn't reach the instances: use pocker's isolate_config, or an instance's `extensions.settings`.
@@ -27162,7 +27824,7 @@ Turns the wasm extension off on a single app (`enabled: false`). On a multisite 
 Each app logs what it got when it starts:
 
 ```
-standard: on: settings, templates, cache, api-tokens, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, pitr, backups, bulkmail, deploy, wasm, uicache, kv, llm, llm-chat
+standard: on: access, settings, templates, cache, api-tokens, remotes, llms-txt, robots-txt, mcp, sitemap-xml, pages, storage, s3redirect, pitr, backups, bulkmail, ses, deploy, wasm, uicache, kv, llm, llm-chat
 standard: api-tokens/v1 ← api-tokens
 ```
 
@@ -27228,6 +27890,150 @@ func main() {
 ## License
 
 MIT
+
+
+---
+
+Source: https://pocketone.dev/docs/reference/go/access/v1
+
+# accessv1
+
+```go
+import accessv1 "pocketone.dev/ext/contracts/access/v1"
+```
+
+Package accessv1 is the access/v1 contract: the app's policy, which says who holds which grants. Contracts speak only scopes and owners (ext/extkit's access.go); this is the one place auth collections and roles turn into grants.
+
+The policy is an ordered list of rows: an auth collection, an optional PocketBase filter on the caller's own record ("roles ?= 'billing\_admin'"), and the grants the row gives ("billing:refunds", "billing:read@all"). A caller holds the union of the grants of every enabled row it matches; matching none, nothing. Three layers, each on top of the one before: extension defaults (registered here, in Go), pocketone.yaml's app \`access:\`, and the rows a superuser keeps in Settings → Access. A superuser may switch off any default or yaml row. The superusers row ([SuperuserRow](#superuserrow)) is fixed: no layer can change or remove it.
+
+Source: [`ext/contracts/access/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/access/v1).
+
+## Constants
+
+<a id="sourcefixed"></a><a id="sourcedefault"></a><a id="sourceyaml"></a><a id="sourcesettings"></a>
+
+```go
+const (
+	SourceFixed    = "fixed"    // the superusers row
+	SourceDefault  = "default"  // an extension's default (Extension names it)
+	SourceYAML     = "yaml"     // pocketone.yaml's app `access:`
+	SourceSettings = "settings" // Settings → Access
+)
+```
+
+Sources of a row.
+
+<a id="everycollection"></a>
+
+```go
+const (
+	EveryCollection = "*" // every auth collection
+)
+```
+
+Who values.
+
+## Variables
+
+<a id="contract"></a>
+
+```go
+var Contract = extkit.NewContract[Policy]("access/v1", extkit.One)
+```
+
+Contract is access/v1.
+
+<a id="superuserrow"></a>
+
+```go
+var SuperuserRow = Row{ID: "superusers", Who: core.CollectionNameSuperusers, Grant: []string{"*" + extkit.AllSuffix},
+	Description: "Superusers can do everything. Fixed.", Source: SourceFixed, Enabled: true}
+```
+
+SuperuserRow is fixed: superusers hold every scope, reaching every owner. Nothing can change it.
+
+## Functions
+
+### AddDefault
+
+```go
+func AddDefault(app core.App, extension string, d Default)
+```
+
+AddDefault registers extension's default row on app. A superuser may switch it off in Settings → Access.
+
+## Types
+
+### Default
+
+```go
+type Default struct {
+	Name        string        // unique within the extension; the row's ID is "<extension>.<name>"
+	Who         string        // an auth collection's name, or "*"
+	WhoOf       func() string // read at each call instead of Who, for a collection that's a setting (billing's owners)
+	Where       string
+	Grant       []string
+	Description string
+}
+```
+
+Default is a row an extension ships. Register it with [AddDefault](#adddefault) in Register.
+
+### Policy
+
+```go
+type Policy interface {
+	extkit.GrantSource
+
+	// Rows is every row, in layer order: the superusers row, extension defaults, pocketone.yaml's, Settings'. Rows a
+	// superuser switched off are listed with Enabled false.
+	Rows(ctx context.Context) ([]Row, error)
+}
+```
+
+Policy is the app's policy. Its provider is the gate's [extkit.GrantSource](/pocketone.dev/ext/extkit#GrantSource).
+
+### Row
+
+```go
+type Row struct {
+	// ID names the row, stably: "<extension>.<name>" for defaults, "yaml.<n>" and "settings.<n>" for the others. A
+	// superuser switches a default or yaml row off by its ID.
+	ID string `json:"id"`
+	// Who is an auth collection's name, or "*" for every auth collection.
+	Who string `json:"who"`
+	// Where, when set, is a PocketBase filter run against the caller's own record (the syntax of API rules):
+	// "role = 'admin'", "roles.name ?= 'billing_admin'", "verified = true".
+	Where string `json:"where,omitempty"`
+	// Grant is what the row gives: scopes, each optionally reaching every owner ("billing", "billing:read@all").
+	Grant []string `json:"grant"`
+	// Description says why the row is there, for Settings.
+	Description string `json:"description,omitempty"`
+	// Source and Extension say where it came from.
+	Source    string `json:"source"`
+	Extension string `json:"extension,omitempty"`
+	// Enabled is false for a default or yaml row a superuser switched off.
+	Enabled bool `json:"enabled"`
+}
+```
+
+Row is one line of the policy.
+
+### Defaults
+
+```go
+func Defaults(app core.App) []Row
+```
+
+Defaults are app's extension defaults as rows (enabled; the provider applies what a superuser switched off).
+
+### Row.Check
+
+```go
+func (r Row) Check() error
+```
+
+Check reports what's wrong with r, if anything (the provider also checks Where against the collection).
 
 
 ---
@@ -27554,7 +28360,7 @@ var W = extkit.NewWire(Contract, "api_tokens_verify", func(inner Verifier, g *ex
 )
 ```
 
-W is api-tokens.verify/v1's wire side: routes at /api/\_c/api-tokens.verify/v1/\<op>, action hooks, MCP tools and the client.
+W is api-tokens.verify/v1's operations: routes at /api/\_c/api-tokens.verify/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -27576,7 +28382,7 @@ type Client struct {
 }
 ```
 
-Client is api-tokens.verify/v1 over HTTP, for the CLI and other apps. It implements Verifier; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is api-tokens.verify/v1's operations over HTTP, for the CLI and other apps. It implements Verifier; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -27646,7 +28452,7 @@ Package billingv1 is the billing/v1 contract: selling subscriptions and one-time
 
 SKUs and items are records in the provider's collections (edited with PocketBase's records API, or the Billing page in the dashboard); this contract runs the actions around them.
 
-A wire contract at /api/\_c/billing/v1. Operations a customer calls (checkout, portal, their own items) are public: the provider lets a signed-in owner act on their own items and a superuser act on anyone's. The webhook is public and checked by its processor's signature.
+A wire contract at /api/\_c/billing/v1. Checkout and pay are public; the webhook is public and checked by its processor's signature. The rest need a billing scope: an owner's own items with "billing", anyone's with "billing@all"; refunds "billing:refunds", the admin operations "billing:admin". The app's policy (access/v1) says who holds them.
 
 Source: [`ext/contracts/billing/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/billing/v1).
 
@@ -27677,10 +28483,10 @@ Contract is billing/v1.
 <a id="errnotowner"></a>
 
 ```go
-var ErrNotOwner = &extkit.Error{Code: "not_owner", Message: "that item isn't yours", Status: 403}
+var ErrNotOwner = extkit.ErrNotOwner
 ```
 
-ErrNotOwner: the caller isn't the item's owner (or a superuser).
+ErrNotOwner: the caller acted on another owner's item or items without a grant reaching every owner (billing@all). The access check returns it.
 
 <a id="errsignin"></a>
 
@@ -27709,7 +28515,8 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Starts a purchase of a SKU. Signed in, it's for the caller; signed out, it's pay-first when the app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim lets the browser claim it.",
 		Method: "POST",
 		Path:   "checkout",
-		Access: "anyone",
+		Public: true,
+		Proof:  "none",
 		In:     reflect.TypeOf(CheckoutInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27725,7 +28532,8 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Serves the checkout page for processors whose checkout must run on a page of the app's.",
 		Method: "GET",
 		Path:   "pay",
-		Access: "anyone",
+		Public: true,
+		Proof:  "none",
 		In:     reflect.TypeOf(PayInput{}),
 		Out:    extkit.OutRaw,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27741,7 +28549,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Links an owner to their processor's customer portal (cards, invoices), for one item or their latest.",
 		Method: "POST",
 		Path:   "portal",
-		Access: "anyone",
+		Owned:  "item",
 		In:     reflect.TypeOf(PortalInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27754,10 +28562,10 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 	},
 	extkit.Op[Billing]{
 		Name:   "items",
-		Desc:   "Lists an owner's items: the caller's own, or anyone's for a superuser.",
+		Desc:   "Lists an owner's items: the caller's own, or anyone's with a grant reaching every owner (billing@all).",
 		Method: "GET",
 		Path:   "items",
-		Access: "anyone",
+		Owner:  "owner",
 		In:     reflect.TypeOf(OwnerRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27773,7 +28581,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Sums what an owner's active items grant (instances = 5), with the items each unit comes from.",
 		Method: "GET",
 		Path:   "entitlements",
-		Access: "anyone",
+		Owner:  "owner",
 		In:     reflect.TypeOf(OwnerRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27789,7 +28597,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Cancels a subscription now or at the end of its paid period.",
 		Method: "POST",
 		Path:   "cancel",
-		Access: "anyone",
+		Owned:  "item",
 		In:     reflect.TypeOf(CancelInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27805,7 +28613,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Undoes a cancel scheduled for the end of the period.",
 		Method: "POST",
 		Path:   "resume",
-		Access: "anyone",
+		Owned:  "item",
 		In:     reflect.TypeOf(ItemRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27821,7 +28629,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Changes how many units a subscription bills for.",
 		Method: "POST",
 		Path:   "quantity",
-		Access: "anyone",
+		Owned:  "item",
 		In:     reflect.TypeOf(QuantityInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27837,7 +28645,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Moves a subscription to another SKU.",
 		Method: "POST",
 		Path:   "plan",
-		Access: "anyone",
+		Owned:  "item",
 		In:     reflect.TypeOf(PlanInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27853,7 +28661,8 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Takes a processor's webhook call (?provider=stripe). Point each processor's webhook here.",
 		Method: "POST",
 		Path:   "webhook",
-		Access: "anyone",
+		Public: true,
+		Proof:  "signature",
 		RawIn:  true,
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27866,6 +28675,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Asks the item's processor to refund it (in full, or Amount). The item changes when the refund arrives.",
 		Method: "POST",
 		Path:   "refund",
+		Perm:   "refunds",
 		In:     reflect.TypeOf(RefundInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27881,6 +28691,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Gives an owner a manual item: units of a SKU with no processor (comps, migrations, support).",
 		Method: "POST",
 		Path:   "grant",
+		Perm:   "admin",
 		In:     reflect.TypeOf(GrantInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27896,6 +28707,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Ends a manual item.",
 		Method: "POST",
 		Path:   "revoke",
+		Perm:   "admin",
 		In:     reflect.TypeOf(ItemRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27911,6 +28723,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Re-reads one item from its processor and writes what it finds.",
 		Method: "POST",
 		Path:   "sync",
+		Perm:   "admin",
 		In:     reflect.TypeOf(ItemRef{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27926,6 +28739,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Re-reads every item that hasn't ended from its processor; DryRun reports what would change.",
 		Method: "POST",
 		Path:   "reconcile",
+		Perm:   "admin",
 		In:     reflect.TypeOf(ReconcileInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -27941,6 +28755,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Looks up the prices that sell a SKU at each installed processor, so an admin can check the ids.",
 		Method: "POST",
 		Path:   "check",
+		Perm:   "admin",
 		Read:   true,
 		In:     reflect.TypeOf(SKURef{}),
 		Out:    extkit.OutJSON,
@@ -27957,6 +28772,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 		Desc:   "Lists the installed payment processors: which takes checkouts, whether each is set up, and the webhook URL to give it.",
 		Method: "GET",
 		Path:   "processors",
+		Perm:   "admin",
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Billing, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Processors(ctx, a)
@@ -27965,7 +28781,7 @@ var W = extkit.NewWire(Contract, "billing", func(inner Billing, g *extkit.Guard[
 )
 ```
 
-W is billing/v1's wire side: routes at /api/\_c/billing/v1/\<op>, action hooks, MCP tools and the client.
+W is billing/v1's operations: routes at /api/\_c/billing/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -28149,89 +28965,92 @@ type Billing interface {
 	// app allows it: the purchase goes to the owner with the checkout email (or the one OnOwnerNeeded makes), and Claim
 	// lets the browser claim it.
 	//
-	//op: POST checkout access=anyone
+	//op: POST checkout public proof=none
 	Checkout(ctx context.Context, a extkit.Auth, in CheckoutInput) (CheckoutResult, error)
 
 	// Pay serves the checkout page for processors whose checkout must run on a page of the app's.
 	//
-	//op: GET pay access=anyone
+	//op: GET pay public proof=none
 	Pay(ctx context.Context, a extkit.Auth, in PayInput) (extkit.RawOut, error)
 
 	// Portal links an owner to their processor's customer portal (cards, invoices), for one item or their latest.
 	//
-	//op: POST portal access=anyone
+	//op: POST portal owned=item
 	Portal(ctx context.Context, a extkit.Auth, in PortalInput) (Link, error)
 
-	// Items lists an owner's items: the caller's own, or anyone's for a superuser.
+	// Items lists an owner's items: the caller's own, or anyone's with a grant reaching every owner (billing@all).
 	//
-	//op: GET items access=anyone
+	//op: GET items owner=owner
 	Items(ctx context.Context, a extkit.Auth, in OwnerRef) (ItemList, error)
 
 	// Entitlements sums what an owner's active items grant (instances = 5), with the items each unit comes from.
 	//
-	//op: GET entitlements access=anyone
+	//op: GET entitlements owner=owner
 	Entitlements(ctx context.Context, a extkit.Auth, in OwnerRef) (Entitlements, error)
 
 	// Cancel cancels a subscription now or at the end of its paid period.
 	//
-	//op: POST cancel access=anyone
+	//op: POST cancel owned=item
 	Cancel(ctx context.Context, a extkit.Auth, in CancelInput) (Item, error)
 
 	// Resume undoes a cancel scheduled for the end of the period.
 	//
-	//op: POST resume access=anyone
+	//op: POST resume owned=item
 	Resume(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
 
 	// Quantity changes how many units a subscription bills for.
 	//
-	//op: POST quantity access=anyone
+	//op: POST quantity owned=item
 	Quantity(ctx context.Context, a extkit.Auth, in QuantityInput) (Item, error)
 
 	// Plan moves a subscription to another SKU.
 	//
-	//op: POST plan access=anyone
+	//op: POST plan owned=item
 	Plan(ctx context.Context, a extkit.Auth, in PlanInput) (Item, error)
 
 	// Webhook takes a processor's webhook call (?provider=stripe). Point each processor's webhook here.
 	//
-	//op: POST webhook access=anyone
+	//op: POST webhook public proof=signature
 	Webhook(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Ack, error)
 
 	// Refund asks the item's processor to refund it (in full, or Amount). The item changes when the refund arrives.
 	//
-	//op: POST refund
+	//op: POST refund perm=refunds
 	Refund(ctx context.Context, a extkit.Auth, in RefundInput) (RefundResult, error)
 
 	// Grant gives an owner a manual item: units of a SKU with no processor (comps, migrations, support).
 	//
-	//op: POST grant
+	//op: POST grant perm=admin
 	Grant(ctx context.Context, a extkit.Auth, in GrantInput) (Item, error)
 
 	// Revoke ends a manual item.
 	//
-	//op: POST revoke
+	//op: POST revoke perm=admin
 	Revoke(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
 
 	// Sync re-reads one item from its processor and writes what it finds.
 	//
-	//op: POST sync
+	//op: POST sync perm=admin
 	Sync(ctx context.Context, a extkit.Auth, in ItemRef) (Item, error)
 
 	// Reconcile re-reads every item that hasn't ended from its processor; DryRun reports what would change.
 	//
-	//op: POST reconcile
+	//op: POST reconcile perm=admin
 	Reconcile(ctx context.Context, a extkit.Auth, in ReconcileInput) (ReconcileResult, error)
 
 	// Check looks up the prices that sell a SKU at each installed processor, so an admin can check the ids.
 	//
-	//op: POST check read
+	//op: POST check perm=admin read
 	Check(ctx context.Context, a extkit.Auth, in SKURef) (CheckResult, error)
 
 	// Processors lists the installed payment processors: which takes checkouts, whether each is set up, and the
 	// webhook URL to give it.
 	//
-	//op: GET processors
+	//op: GET processors perm=admin
 	Processors(ctx context.Context, a extkit.Auth) (ProcessorList, error)
+
+	// OwnerOf reports who owns an item (field "item"), for the access check of its owned ops.
+	OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error)
 }
 ```
 
@@ -28310,7 +29129,7 @@ type Client struct {
 }
 ```
 
-Client is billing/v1 over HTTP, for the CLI and other apps. It implements Billing; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is billing/v1's operations over HTTP, for the CLI and other apps. It implements Billing; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -28355,6 +29174,14 @@ func (c *Client) Grant(ctx context.Context, _ extkit.Auth, in GrantInput) (Item,
 ```go
 func (c *Client) Items(ctx context.Context, _ extkit.Auth, in OwnerRef) (ItemList, error)
 ```
+
+### Client.OwnerOf
+
+```go
+func (c *Client) OwnerOf(context.Context, string, string) (extkit.Principal, error)
+```
+
+OwnerOf is answered on the server, where the access check runs; a client never asks it.
 
 ### Client.Pay
 
@@ -28753,7 +29580,7 @@ Source: https://pocketone.dev/docs/reference/go/bulkmail/v1
 import bulkmailv1 "pocketone.dev/ext/contracts/bulkmail/v1"
 ```
 
-Package bulkmailv1 is the bulkmail/v1 contract: campaigns to many recipients, sent at a safe pace. Campaigns are records in the provider's collection (created and edited with PocketBase's records API); this contract runs them: count an audience, start, pause, resume, cancel, preview and test a campaign. Unsubscribes and bounces are mail.suppression/v1 and mail.feedback/v1.
+Package bulkmailv1 is the bulkmail/v1 contract: campaigns to many recipients, sent at a safe pace. Campaigns are records in the provider's collection (created and edited with PocketBase's records API); this contract runs them: count an audience, start, pause, resume, cancel, preview and test a campaign, and fire a template. Unsubscribes and bounces are mail.suppression/v1 and mail.feedback/v1.
 
 A wire contract at /api/\_c/bulkmail/v1.
 
@@ -28882,10 +29709,25 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 			return impl.Test(ctx, a, in)
 		},
 	},
+	extkit.Op[Campaigns]{
+		Name:   "trigger",
+		Desc:   "Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first run and sends nothing.",
+		Method: "POST",
+		Path:   "trigger",
+		In:     reflect.TypeOf(TriggerInput{}),
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in TriggerInput
+			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
+				return nil, err
+			}
+			return impl.Trigger(ctx, a, in)
+		},
+	},
 )
 ```
 
-W is bulkmail/v1's wire side: routes at /api/\_c/bulkmail/v1/\<op>, action hooks, MCP tools and the client.
+W is bulkmail/v1's operations: routes at /api/\_c/bulkmail/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -28945,6 +29787,14 @@ func OnTest(owner any, fn func(e *extkit.CallEvent, in *TestInput) error)
 
 OnTest binds fn to test calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
 
+### OnTrigger
+
+```go
+func OnTrigger(owner any, fn func(e *extkit.CallEvent, in *TriggerInput) error)
+```
+
+OnTrigger binds fn to trigger calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
 ## Types
 
 ### Campaign
@@ -28995,6 +29845,13 @@ type Campaigns interface {
 	//
 	//op: POST test
 	Test(ctx context.Context, a extkit.Auth, in TestInput) (Sent, error)
+
+	// Trigger fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled
+	// Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first
+	// run and sends nothing.
+	//
+	//op: POST trigger
+	Trigger(ctx context.Context, a extkit.Auth, in TriggerInput) (Campaign, error)
 }
 ```
 
@@ -29008,7 +29865,7 @@ type Client struct {
 }
 ```
 
-Client is bulkmail/v1 over HTTP, for the CLI and other apps. It implements Campaigns; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is bulkmail/v1's operations over HTTP, for the CLI and other apps. It implements Campaigns; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -29060,12 +29917,19 @@ func (c *Client) Start(ctx context.Context, _ extkit.Auth, in StartInput) (Campa
 func (c *Client) Test(ctx context.Context, _ extkit.Auth, in TestInput) (Sent, error)
 ```
 
+### Client.Trigger
+
+```go
+func (c *Client) Trigger(ctx context.Context, _ extkit.Auth, in TriggerInput) (Campaign, error)
+```
+
 ### CountInput
 
 ```go
 type CountInput struct {
 	Audience      json.RawMessage `json:"audience"`
 	Transactional bool            `json:"transactional,omitempty"` // count as a transactional campaign would: unsubscribed addresses still count
+	Topic         string          `json:"topic,omitempty"`         // count as a campaign about this topic would: its unsubscribes don't count
 }
 ```
 
@@ -29151,6 +30015,19 @@ type TestInput struct {
 
 TestInput is where a test message goes.
 
+### TriggerInput
+
+```go
+type TriggerInput struct {
+	Template string         `json:"template"`       // the template's name or record id
+	Key      string         `json:"key,omitempty"`  // once-only key, such as the id of the record the mail is about
+	Vars     map[string]any `json:"vars,omitempty"` // merged over the template's vars
+	Hold     string         `json:"hold,omitempty"` // how long to wait before sending, such as "10m" (default: none)
+}
+```
+
+TriggerInput fires a template.
+
 
 ---
 
@@ -29202,7 +30079,7 @@ var W = extkit.NewWire(Contract, "cache_clear", func(inner Clearer, g *extkit.Gu
 )
 ```
 
-W is cache.clear/v1's wire side: routes at /api/\_c/cache.clear/v1/\<op>, action hooks, MCP tools and the client.
+W is cache.clear/v1's operations: routes at /api/\_c/cache.clear/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -29257,7 +30134,7 @@ type Client struct {
 }
 ```
 
-Client is cache.clear/v1 over HTTP, for the CLI and other apps. It implements Clearer; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is cache.clear/v1's operations over HTTP, for the CLI and other apps. It implements Clearer; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -29800,8 +30677,10 @@ type OpRef struct {
 	Name     string     `json:"name"`
 	Desc     string     `json:"desc,omitempty"`
 	Method   string     `json:"method"`
-	REST     string     `json:"rest"`            // METHOD's path: /api/_c/<id>/<path>
-	Access   string     `json:"access"`          // superuser, signed-in or anyone
+	REST     string     `json:"rest"`             // METHOD's path: /api/_c/<id>/<path>
+	Public   bool       `json:"public,omitempty"` // needs no caller; Proof says how it proves the request
+	Proof    string     `json:"proof,omitempty"`
+	Owned    bool       `json:"owned,omitempty"` // acts on one owner's data; another owner's needs scope + "@all"
 	Scope    string     `json:"scope,omitempty"` // the token scope; a readOnly op also takes scope + ":read"
 	Out      string     `json:"out"`             // json, stream or raw
 	RawIn    bool       `json:"rawIn,omitempty"`
@@ -31008,7 +31887,7 @@ var W = extkit.NewWire(Contract, "instance_watch", func(inner Watcher, g *extkit
 )
 ```
 
-W is instance.watch/v1's wire side: routes at /api/\_c/instance.watch/v1/\<op>, action hooks, MCP tools and the client.
+W is instance.watch/v1's operations: routes at /api/\_c/instance.watch/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -31057,7 +31936,7 @@ type Client struct {
 }
 ```
 
-Client is instance.watch/v1 over HTTP, for the CLI and other apps. It implements Watcher; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is instance.watch/v1's operations over HTTP, for the CLI and other apps. It implements Watcher; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -31364,7 +32243,7 @@ var W = extkit.NewWire(Contract, "kv", func(inner Store, g *extkit.Guard[Store])
 )
 ```
 
-W is kv/v1's wire side: routes at /api/\_c/kv/v1/\<op>, action hooks, MCP tools and the client.
+W is kv/v1's operations: routes at /api/\_c/kv/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -31506,7 +32385,7 @@ type Client struct {
 }
 ```
 
-Client is kv/v1 over HTTP, for the CLI and other apps. It implements Store; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is kv/v1's operations over HTTP, for the CLI and other apps. It implements Store; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -32220,7 +33099,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Align, g *extkit.Guard[Align]
 )
 ```
 
-W is llm.align/v1's wire side: routes at /api/\_c/llm.align/v1/\<op>, action hooks, MCP tools and the client.
+W is llm.align/v1's operations: routes at /api/\_c/llm.align/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -32287,7 +33166,7 @@ type Client struct {
 }
 ```
 
-Client is llm.align/v1 over HTTP, for the CLI and other apps. It implements Align; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is llm.align/v1's operations over HTTP, for the CLI and other apps. It implements Align; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -32554,7 +33433,7 @@ var W = extkit.NewWire(Contract, "llm_chat", func(inner Chats, g *extkit.Guard[C
 )
 ```
 
-W is llm.chat/v1's wire side: routes at /api/\_c/llm.chat/v1/\<op>, action hooks, MCP tools and the client.
+W is llm.chat/v1's operations: routes at /api/\_c/llm.chat/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -32714,7 +33593,7 @@ type Client struct {
 }
 ```
 
-Client is llm.chat/v1 over HTTP, for the CLI and other apps. It implements Chats; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is llm.chat/v1's operations over HTTP, for the CLI and other apps. It implements Chats; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -32973,7 +33852,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Embed, g *extkit.Guard[Embed]
 )
 ```
 
-W is llm.embed/v1's wire side: routes at /api/\_c/llm.embed/v1/\<op>, action hooks, MCP tools and the client.
+W is llm.embed/v1's operations: routes at /api/\_c/llm.embed/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -33003,7 +33882,7 @@ type Client struct {
 }
 ```
 
-Client is llm.embed/v1 over HTTP, for the CLI and other apps. It implements Embed; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is llm.embed/v1's operations over HTTP, for the CLI and other apps. It implements Embed; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -33134,7 +34013,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Image, g *extkit.Guard[Image]
 )
 ```
 
-W is llm.image/v1's wire side: routes at /api/\_c/llm.image/v1/\<op>, action hooks, MCP tools and the client.
+W is llm.image/v1's operations: routes at /api/\_c/llm.image/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -33164,7 +34043,7 @@ type Client struct {
 }
 ```
 
-Client is llm.image/v1 over HTTP, for the CLI and other apps. It implements Image; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is llm.image/v1's operations over HTTP, for the CLI and other apps. It implements Image; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -33273,7 +34152,8 @@ var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledge
 		Desc:   "Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first.",
 		Method: "GET",
 		Path:   "remaining",
-		Access: "anyone",
+		Owned:  "subject",
+		Perm:   "usage",
 		In:     reflect.TypeOf(RemainingInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Ledger, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -33289,7 +34169,8 @@ var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledge
 		Desc:   "Is what the subject's calls used in a window.",
 		Method: "GET",
 		Path:   "spent",
-		Access: "anyone",
+		Owned:  "subject",
+		Perm:   "usage",
 		In:     reflect.TypeOf(SpentInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Ledger, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -33333,7 +34214,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Ledger, g *extkit.Guard[Ledge
 )
 ```
 
-W is llm.ledger/v1's wire side: routes at /api/\_c/llm.ledger/v1/\<op>, action hooks, MCP tools and the client.
+W is llm.ledger/v1's operations: routes at /api/\_c/llm.ledger/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -33434,7 +34315,7 @@ type Client struct {
 }
 ```
 
-Client is llm.ledger/v1 over HTTP, for the CLI and other apps. It implements Ledger; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is llm.ledger/v1's operations over HTTP, for the CLI and other apps. It implements Ledger; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -33449,6 +34330,14 @@ NewClient calls llm.ledger/v1 on the app at baseURL with token (a PocketBase aut
 ```go
 func (c *Client) Calls(ctx context.Context, _ extkit.Auth, in CallsInput) (CallList, error)
 ```
+
+### Client.OwnerOf
+
+```go
+func (c *Client) OwnerOf(context.Context, string, string) (extkit.Principal, error)
+```
+
+OwnerOf is answered on the server, where the access check runs; a client never asks it.
 
 ### Client.Remaining
 
@@ -33475,11 +34364,11 @@ type Ledger interface {
 	// Remaining is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in
 	// its current window, the tightest first.
 	//
-	//op: GET remaining access=anyone
+	//op: GET remaining perm=usage owned=subject
 	Remaining(ctx context.Context, a extkit.Auth, in RemainingInput) (Remaining, error)
 	// Spent is what the subject's calls used in a window.
 	//
-	//op: GET spent access=anyone
+	//op: GET spent perm=usage owned=subject
 	Spent(ctx context.Context, a extkit.Auth, in SpentInput) (Totals, error)
 	// Summary is what calls used, grouped by model, kind, subject or day.
 	//
@@ -33489,6 +34378,10 @@ type Ledger interface {
 	//
 	//op: GET calls
 	Calls(ctx context.Context, a extkit.Auth, in CallsInput) (CallList, error)
+
+	// OwnerOf reports whose a subject is (field "subject"): a "user:<collection>/<id>" subject is that auth record's;
+	// a guest's or a team's is nobody's, so only a grant reaching every owner (llm:usage@all) reads it.
+	OwnerOf(ctx context.Context, field, id string) (extkit.Principal, error)
 }
 ```
 
@@ -33714,7 +34607,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Music, g *extkit.Guard[Music]
 )
 ```
 
-W is llm.music/v1's wire side: routes at /api/\_c/llm.music/v1/\<op>, action hooks, MCP tools and the client.
+W is llm.music/v1's operations: routes at /api/\_c/llm.music/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -33760,7 +34653,7 @@ type Client struct {
 }
 ```
 
-Client is llm.music/v1 over HTTP, for the CLI and other apps. It implements Music; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is llm.music/v1's operations over HTTP, for the CLI and other apps. It implements Music; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -34243,7 +35136,7 @@ var W = extkit.NewWire(Contract, "llm_search", func(inner Search, g *extkit.Guar
 )
 ```
 
-W is llm.search/v1's wire side: routes at /api/\_c/llm.search/v1/\<op>, action hooks, MCP tools and the client.
+W is llm.search/v1's operations: routes at /api/\_c/llm.search/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -34497,7 +35390,7 @@ type Client struct {
 }
 ```
 
-Client is llm.search/v1 over HTTP, for the CLI and other apps. It implements Search; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is llm.search/v1's operations over HTTP, for the CLI and other apps. It implements Search; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -35221,7 +36114,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Speech, g *extkit.Guard[Speec
 )
 ```
 
-W is llm.speech/v1's wire side: routes at /api/\_c/llm.speech/v1/\<op>, action hooks, MCP tools and the client.
+W is llm.speech/v1's operations: routes at /api/\_c/llm.speech/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -35259,7 +36152,7 @@ type Client struct {
 }
 ```
 
-Client is llm.speech/v1 over HTTP, for the CLI and other apps. It implements Speech; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is llm.speech/v1's operations over HTTP, for the CLI and other apps. It implements Speech; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -35500,7 +36393,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Text, g *extkit.Guard[Text]) 
 )
 ```
 
-W is llm.text/v1's wire side: routes at /api/\_c/llm.text/v1/\<op>, action hooks, MCP tools and the client.
+W is llm.text/v1's operations: routes at /api/\_c/llm.text/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -35559,7 +36452,7 @@ type Client struct {
 }
 ```
 
-Client is llm.text/v1 over HTTP, for the CLI and other apps. It implements Text; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is llm.text/v1's operations over HTTP, for the CLI and other apps. It implements Text; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -35764,7 +36657,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Transcribe, g *extkit.Guard[T
 )
 ```
 
-W is llm.transcribe/v1's wire side: routes at /api/\_c/llm.transcribe/v1/\<op>, action hooks, MCP tools and the client.
+W is llm.transcribe/v1's operations: routes at /api/\_c/llm.transcribe/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -35794,7 +36687,7 @@ type Client struct {
 }
 ```
 
-Client is llm.transcribe/v1 over HTTP, for the CLI and other apps. It implements Transcribe; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is llm.transcribe/v1's operations over HTTP, for the CLI and other apps. It implements Transcribe; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -35960,7 +36853,7 @@ var W = extkit.NewWire(Contract, "llm", func(inner Video, g *extkit.Guard[Video]
 )
 ```
 
-W is llm.video/v1's wire side: routes at /api/\_c/llm.video/v1/\<op>, action hooks, MCP tools and the client.
+W is llm.video/v1's operations: routes at /api/\_c/llm.video/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -36006,7 +36899,7 @@ type Client struct {
 }
 ```
 
-Client is llm.video/v1 over HTTP, for the CLI and other apps. It implements Video; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is llm.video/v1's operations over HTTP, for the CLI and other apps. It implements Video; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -36266,7 +37159,8 @@ var W = extkit.NewWire(Contract, "mail_feedback_ses", func(inner Receiver, g *ex
 		Desc:   "Takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint notification (raised as mail.feedback/v1 events). Point an SNS HTTPS subscription here.",
 		Method: "POST",
 		Path:   "sns",
-		Access: "anyone",
+		Public: true,
+		Proof:  "signature",
 		RawIn:  true,
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Receiver, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -36277,7 +37171,7 @@ var W = extkit.NewWire(Contract, "mail_feedback_ses", func(inner Receiver, g *ex
 )
 ```
 
-W is mail.feedback.ses/v1's wire side: routes at /api/\_c/mail.feedback.ses/v1/\<op>, action hooks, MCP tools and the client.
+W is mail.feedback.ses/v1's operations: routes at /api/\_c/mail.feedback.ses/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -36309,7 +37203,7 @@ type Client struct {
 }
 ```
 
-Client is mail.feedback.ses/v1 over HTTP, for the CLI and other apps. It implements Receiver; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is mail.feedback.ses/v1's operations over HTTP, for the CLI and other apps. It implements Receiver; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -36332,7 +37226,7 @@ type Receiver interface {
 	// SNS takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint
 	// notification (raised as mail.feedback/v1 events). Point an SNS HTTPS subscription here.
 	//
-	//op: POST sns access=anyone
+	//op: POST sns public proof=signature
 	SNS(ctx context.Context, a extkit.Auth, in extkit.RawIn) (Ack, error)
 }
 ```
@@ -36352,7 +37246,7 @@ import feedbackv1 "pocketone.dev/ext/contracts/mail/feedback/v1"
 
 Package feedbackv1 is the mail.feedback/v1 contract: what mail providers report back about mail an app sent (bounces, complaints, unsubscribes), raised as \[Event]s that any extension can act on. It names no provider: each provider's own extension receives its reports (ext/ses for Amazon SES) and calls [Raise](#raise); handlers bind [OnEvent](#onevent) (a suppression list adds the address, a CRM marks the contact).
 
-Providers implement [Source](#source) so an app can see who reports to it; the events themselves go through [OnEvent](#onevent), whoever raised them.
+Providers implement [Source](#source) so an app can see who reports to it and whether that works ([Source.Status](#source)); the events themselves go through [OnEvent](#onevent), whoever raised them.
 
 Source: [`ext/contracts/mail/feedback/v1`](https://github.com/pocketonehq/pocketone/tree/main/ext/contracts/mail/feedback/v1).
 
@@ -36380,6 +37274,28 @@ var Contract = extkit.NewContract[Source]("mail.feedback/v1", extkit.Many)
 
 Contract is mail.feedback/v1.
 
+<a id="w"></a>
+
+```go
+var W = extkit.NewWire(Contract, "mail_feedback", func(inner Source, g *extkit.Guard[Source]) Source {
+	return &guardSource{inner, g}
+},
+	extkit.Op[Source]{
+		Name:   "status",
+		Desc:   "Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. Each provider answers for itself.",
+		Method: "GET",
+		Path:   "status",
+		Read:   true,
+		Out:    extkit.OutJSON,
+		Invoke: func(ctx context.Context, impl Source, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			return impl.Status(ctx, a)
+		},
+	},
+)
+```
+
+W is mail.feedback/v1's operations: routes at /api/\_c/mail.feedback/v1/\<op>, action hooks, MCP tools and the client. Each call asks every provider and answers one entry per provider.
+
 ## Functions
 
 ### OnEvent
@@ -36390,6 +37306,14 @@ func OnEvent(app core.App) *hook.Hook[*Event]
 
 OnEvent is the hook every feedback event goes through, for any number of handlers.
 
+### OnStatus
+
+```go
+func OnStatus(owner any, fn func(e *extkit.CallEvent) error)
+```
+
+OnStatus binds fn to status calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse.
+
 ### Raise
 
 ```go
@@ -36399,6 +37323,30 @@ func Raise(app core.App, ev *Event) error
 Raise sends ev through [OnEvent](#onevent) (providers call it for each report).
 
 ## Types
+
+### Client
+
+```go
+type Client struct {
+	// contains filtered or unexported fields
+}
+```
+
+Client is mail.feedback/v1's operations over HTTP, for the CLI and other apps. The token it was made with is the credential, so the extkit.Auth argument is ignored. Each operation answers one entry per provider.
+
+### NewClient
+
+```go
+func NewClient(baseURL, token string, hc *http.Client) *Client
+```
+
+NewClient calls mail.feedback/v1 on the app at baseURL with token (a PocketBase auth token or an API token).
+
+### Client.Status
+
+```go
+func (c *Client) Status(ctx context.Context, _ extkit.Auth) ([]extkit.Each[Status], error)
+```
 
 ### Event
 
@@ -36447,10 +37395,36 @@ SetHeader records one original header (the first value of a name wins), for prov
 type Source interface {
 	// Name is the provider's label, the [Event.Source] of the events it raises ("ses").
 	Name(ctx context.Context) (string, error)
+
+	// Status says whether the app's mail goes through this provider and whether its reports are known to arrive, so
+	// a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. Each provider answers for itself.
+	//
+	//op: GET status read
+	Status(ctx context.Context, a extkit.Auth) (Status, error)
 }
 ```
 
 Source is a mail provider whose reports reach the app.
+
+### Status
+
+```go
+type Status struct {
+	// Carries is true when the app's mail goes through this provider (Amazon SES: the SMTP host is SES's).
+	Carries bool `json:"carries"`
+	// Verified is the last proof that its reports reach the app, for the mail the app sends now: a test bounce that
+	// came back, or a real report. Zero: never, or not since the app changed how it sends.
+	Verified time.Time `json:"verified,omitzero"`
+	// LastReport is when its last report arrived (zero: never).
+	LastReport time.Time `json:"lastReport,omitzero"`
+	// Summary is one line for a dashboard ("Amazon SES · subscription confirmed · verified Dec 5").
+	Summary string `json:"summary"`
+	// SetupURL is the dashboard page where it's set up and tested ("#/settings/mail").
+	SetupURL string `json:"setupUrl"`
+}
+```
+
+Status is how a provider's reporting stands on this app.
 
 
 ---
@@ -36463,7 +37437,7 @@ Source: https://pocketone.dev/docs/reference/go/mail/suppression/v1
 import suppressionv1 "pocketone.dev/ext/contracts/mail/suppression/v1"
 ```
 
-Package suppressionv1 is the mail.suppression/v1 contract: addresses an app must not send bulk mail to (unsubscribed, bounced, complained), and the unsubscribe link every bulk message carries. Anything that sends to many people checks it; whatever provides it keeps the list.
+Package suppressionv1 is the mail.suppression/v1 contract: addresses an app must not send bulk mail to (unsubscribed, bounced, complained), the topics each address unsubscribed from, and the unsubscribe and preferences links every bulk message carries. Anything that sends to many people checks it; whatever provides it keeps the list.
 
 A wire contract at /api/\_c/mail.suppression/v1. The unsubscribe operations are public: the link in a message is signed by the provider, and mail providers POST to it for one-click unsubscribes (RFC 8058).
 
@@ -36550,7 +37524,8 @@ var W = extkit.NewWire(Contract, "mail_suppression", func(inner List, g *extkit.
 		Desc:   "Is the page an unsubscribe link opens (?t=<signed token>). It never unsubscribes by itself: link scanners open every URL in a message.",
 		Method: "GET",
 		Path:   "unsubscribe",
-		Access: "anyone",
+		Public: true,
+		Proof:  "link",
 		In:     reflect.TypeOf(Link{}),
 		Out:    extkit.OutRaw,
 		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -36566,7 +37541,8 @@ var W = extkit.NewWire(Contract, "mail_suppression", func(inner List, g *extkit.
 		Desc:   "Confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click).",
 		Method: "POST",
 		Path:   "unsubscribe",
-		Access: "anyone",
+		Public: true,
+		Proof:  "link",
 		RawIn:  true,
 		Out:    extkit.OutRaw,
 		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {
@@ -36574,10 +37550,41 @@ var W = extkit.NewWire(Contract, "mail_suppression", func(inner List, g *extkit.
 			return impl.Unsubscribe(ctx, a, in)
 		},
 	},
+	extkit.Op[List]{
+		Name:   "manage_page",
+		Desc:   "Is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed. Opening it changes nothing.",
+		Method: "GET",
+		Path:   "manage",
+		Public: true,
+		Proof:  "link",
+		In:     reflect.TypeOf(Link{}),
+		Out:    extkit.OutRaw,
+		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			var in Link
+			if err := extkit.DecodeQuery(req.Query, &in); err != nil {
+				return nil, err
+			}
+			return impl.ManagePage(ctx, a, in)
+		},
+	},
+	extkit.Op[List]{
+		Name:   "manage",
+		Desc:   "Saves the preferences page's form: the topics kept, or unsubscribe from everything.",
+		Method: "POST",
+		Path:   "manage",
+		Public: true,
+		Proof:  "link",
+		RawIn:  true,
+		Out:    extkit.OutRaw,
+		Invoke: func(ctx context.Context, impl List, a extkit.Auth, req extkit.OpRequest) (any, error) {
+			in := extkit.RawIn{Query: req.Query, Body: req.Body, ContentType: req.ContentType, Header: req.Header}
+			return impl.Manage(ctx, a, in)
+		},
+	},
 )
 ```
 
-W is mail.suppression/v1's wire side: routes at /api/\_c/mail.suppression/v1/\<op>, action hooks, MCP tools and the client.
+W is mail.suppression/v1's operations: routes at /api/\_c/mail.suppression/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -36588,6 +37595,22 @@ func OnCheck(owner any, fn func(e *extkit.CallEvent, in *Address) error)
 ```
 
 OnCheck binds fn to check calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnManage
+
+```go
+func OnManage(owner any, fn func(e *extkit.CallEvent, in *extkit.RawIn) error)
+```
+
+OnManage binds fn to manage calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
+
+### OnManagePage
+
+```go
+func OnManagePage(owner any, fn func(e *extkit.CallEvent, in *Link) error)
+```
+
+OnManagePage binds fn to manage\_page calls on owner (an app, or a host's scope for calls the host answers). Call e.Next() to continue; return an error to refuse. in is the call's input; changes reach the provider.
 
 ### OnSuppress
 
@@ -36628,10 +37651,11 @@ OnUnsuppress binds fn to unsuppress calls on owner (an app, or a host's scope fo
 ```go
 type Address struct {
 	Email string `json:"email"`
+	Topic string `json:"topic,omitempty"`
 }
 ```
 
-Address is one email address.
+Address is one email address; with Topic, the operation is about that topic only.
 
 ### Client
 
@@ -36641,7 +37665,7 @@ type Client struct {
 }
 ```
 
-Client is mail.suppression/v1 over HTTP, for the CLI and other apps. It implements List; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is mail.suppression/v1's operations over HTTP, for the CLI and other apps. It implements List; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -36655,6 +37679,18 @@ NewClient calls mail.suppression/v1 on the app at baseURL with token (a PocketBa
 
 ```go
 func (c *Client) Check(ctx context.Context, _ extkit.Auth, in Address) (Status, error)
+```
+
+### Client.Manage
+
+```go
+func (c *Client) Manage(ctx context.Context, _ extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
+```
+
+### Client.ManagePage
+
+```go
+func (c *Client) ManagePage(ctx context.Context, _ extkit.Auth, in Link) (extkit.RawOut, error)
 ```
 
 ### Client.Suppress
@@ -36713,13 +37749,24 @@ type List interface {
 	// UnsubscribePage is the page an unsubscribe link opens (?t=<signed token>). It never unsubscribes by itself: link
 	// scanners open every URL in a message.
 	//
-	//op: GET unsubscribe access=anyone
+	//op: GET unsubscribe public proof=link
 	UnsubscribePage(ctx context.Context, a extkit.Auth, in Link) (extkit.RawOut, error)
 
 	// Unsubscribe confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click).
 	//
-	//op: POST unsubscribe access=anyone
+	//op: POST unsubscribe public proof=link
 	Unsubscribe(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
+
+	// ManagePage is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed.
+	// Opening it changes nothing.
+	//
+	//op: GET manage public proof=link
+	ManagePage(ctx context.Context, a extkit.Auth, in Link) (extkit.RawOut, error)
+
+	// Manage saves the preferences page's form: the topics kept, or unsubscribe from everything.
+	//
+	//op: POST manage public proof=link
+	Manage(ctx context.Context, a extkit.Auth, in extkit.RawIn) (extkit.RawOut, error)
 }
 ```
 
@@ -36733,6 +37780,7 @@ type Status struct {
 	Suppressed bool       `json:"suppressed"`
 	Reason     string     `json:"reason,omitempty"`
 	Since      *time.Time `json:"since,omitempty"`
+	Topics     []string   `json:"topics,omitempty"` // the topics the address unsubscribed from (Check with a topic: suppressed for it)
 }
 ```
 
@@ -36746,6 +37794,7 @@ type SuppressInput struct {
 	Reason   string `json:"reason"`             // Unsubscribed, Bounced, Complained or Manual
 	Source   string `json:"source,omitempty"`   // where it came from: link, one-click, ses, webhook, ...
 	Campaign string `json:"campaign,omitempty"` // the campaign that caused it, if any
+	Topic    string `json:"topic,omitempty"`    // unsubscribe from this topic only (Reason must be Unsubscribed)
 }
 ```
 
@@ -36870,7 +37919,11 @@ type Tool struct {
 	Scope string
 	// Contract is the contract whose operation it calls ("" for a tool an extension added).
 	Contract extkit.ContractID
-	// SuperuserOnly hides it from other callers in tools/list (presentation: Call still decides).
+	// Public: a contract tool that needs no caller (Scope is ""). A contract tool is listed to callers whose grants
+	// (extkit.GrantsOf) hold its Scope; Call decides either way.
+	Public bool
+	// SuperuserOnly hides an extension's tool from other callers in tools/list (presentation: Call still decides).
+	// Contract tools don't use it: their scope and the app's policy decide.
 	SuperuserOnly bool
 	// Roles, when not empty, hides it in tools/list from callers who hold none of these roles (presentation: Call
 	// still decides). Every auth collection is a role of the same name: {"users"} is a tool for users,
@@ -37605,12 +38658,14 @@ var W = extkit.NewWire(Contract, "remote", func(inner Remote, g *extkit.Guard[Re
 	return &guardRemote{inner, g}
 },
 	extkit.Op[Remote]{
-		Name:   "whoami",
-		Desc:   "Says who the credential is, the app's name and URL, and the contracts it offers.",
-		Method: "GET",
-		Path:   "",
-		Access: "anyone",
-		Out:    extkit.OutJSON,
+		Name:     "whoami",
+		Desc:     "Says who the credential is, the app's name and URL, and the contracts it offers.",
+		Method:   "GET",
+		Path:     "",
+		Public:   true,
+		Proof:    "none",
+		Identity: true,
+		Out:      extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Remote, a extkit.Auth, req extkit.OpRequest) (any, error) {
 			return impl.Whoami(ctx, a)
 		},
@@ -37653,7 +38708,7 @@ var W = extkit.NewWire(Contract, "remote", func(inner Remote, g *extkit.Guard[Re
 )
 ```
 
-W is remote/v1's wire side: routes at /api/\_c/remote/v1/\<op>, action hooks, MCP tools and the client.
+W is remote/v1's operations: routes at /api/\_c/remote/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -37710,7 +38765,7 @@ type Client struct {
 }
 ```
 
-Client is remote/v1 over HTTP, for the CLI and other apps. It implements Remote; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is remote/v1's operations over HTTP, for the CLI and other apps. It implements Remote; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -37786,7 +38841,7 @@ LogsInput picks how much history a log stream starts with.
 type Remote interface {
 	// Whoami says who the credential is, the app's name and URL, and the contracts it offers.
 	//
-	//op: GET / access=anyone
+	//op: GET / public proof=none identity
 	Whoami(ctx context.Context, a extkit.Auth) (Whoami, error)
 
 	// Status reports whether the app is running, its versions, uptime and mode.
@@ -38524,7 +39579,7 @@ var W = extkit.NewWire(Contract, "restore", func(inner Restorer, g *extkit.Guard
 )
 ```
 
-W is restore/v1's wire side: routes at /api/\_c/restore/v1/\<op>, action hooks, MCP tools and the client.
+W is restore/v1's operations: routes at /api/\_c/restore/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -38554,7 +39609,7 @@ type Client struct {
 }
 ```
 
-Client is restore/v1 over HTTP, for the CLI and other apps. It implements Restorer; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is restore/v1's operations over HTTP, for the CLI and other apps. It implements Restorer; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -39095,7 +40150,7 @@ var W = extkit.NewWire(Contract, "settings", func(inner Settings, g *extkit.Guar
 )
 ```
 
-W is settings/v1's wire side: routes at /api/\_c/settings/v1/\<op>, action hooks, MCP tools and the client.
+W is settings/v1's operations: routes at /api/\_c/settings/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -39160,7 +40215,7 @@ type Client struct {
 }
 ```
 
-Client is settings/v1 over HTTP, for the CLI and other apps. It implements Settings; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is settings/v1's operations over HTTP, for the CLI and other apps. It implements Settings; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -39646,7 +40701,7 @@ var W = extkit.NewWire(Contract, "vacuum", func(inner Vacuum, g *extkit.Guard[Va
 )
 ```
 
-W is vacuum/v1's wire side: routes at /api/\_c/vacuum/v1/\<op>, action hooks, MCP tools and the client.
+W is vacuum/v1's operations: routes at /api/\_c/vacuum/v1/\<op>, action hooks, MCP tools and the client.
 
 ## Functions
 
@@ -39668,7 +40723,7 @@ type Client struct {
 }
 ```
 
-Client is vacuum/v1 over HTTP, for the CLI and other apps. It implements Vacuum; the token it was made with is the credential, so the extkit.Auth argument is ignored.
+Client is vacuum/v1's operations over HTTP, for the CLI and other apps. It implements Vacuum; the token it was made with is the credential, so the extkit.Auth argument is ignored.
 
 ### NewClient
 
@@ -40027,6 +41082,37 @@ The address's unsubscribe link, as every campaign message and its List-Unsubscri
 | `campaignId` | `string` (optional) |  |
 
 Returns `string`.
+
+### $bulkmail.settingsURL()
+
+```ts
+$bulkmail.settingsURL(email: string): string
+```
+
+The address's email preferences link: every topic, to tick on or off.
+
+| Parameter | Type | |
+|---|---|---|
+| `email` | `string` |  |
+
+Returns `string`.
+
+### $bulkmail.trigger()
+
+```ts
+$bulkmail.trigger(template: string, opts?: { key?: string; vars?: { [name: string]: any }; hold?: string | number }): core.Record
+```
+
+Fires a template (a campaign with status template, by name or id): a copy of it, with vars merged in, is
+scheduled hold from now ("10m", "2h"; default now). A key makes it once-only: the same template and key again
+returns the first run and sends nothing. Returns the run's campaign record.
+
+| Parameter | Type | |
+|---|---|---|
+| `template` | `string` |  |
+| `opts` | `{ key?: string; vars?: { [name: string]: any }; hold?: string \| number }` (optional) |  |
+
+Returns `core.Record`.
 
 ### $bulkmail.limits()
 
@@ -42069,6 +43155,23 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.bulkmail.v1.TestInput>) => void` |  |
 
+### onBulkmailTrigger()
+
+```ts
+onBulkmailTrigger(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.TriggerInput>) => void): void
+```
+
+Trigger fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled
+Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first
+run and sends nothing.
+
+Runs on every trigger call to bulkmail/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+refuse.
+
+| Parameter | Type | |
+|---|---|---|
+| `handler` | `(e: contracts.CallEvent<contracts.bulkmail.v1.TriggerInput>) => void` |  |
+
 ### onLlmAlignAlign()
 
 ```ts
@@ -42944,6 +44047,22 @@ refuse.
 |---|---|---|
 | `handler` | `(e: contracts.CallEvent<contracts.llm.video.v1.LlmModelsInput>) => void` |  |
 
+### onMailFeedbackSesSns()
+
+```ts
+onMailFeedbackSesSns(handler: (e: contracts.CallEvent<contracts.mail.feedback.ses.v1.ExtkitRawIn>) => void): void
+```
+
+SNS takes an Amazon SNS HTTPS delivery: a subscription confirmation (confirmed) or an SES bounce or complaint
+notification (raised as mail.feedback/v1 events). Point an SNS HTTPS subscription here.
+
+Runs on every sns call to mail.feedback.ses/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+refuse.
+
+| Parameter | Type | |
+|---|---|---|
+| `handler` | `(e: contracts.CallEvent<contracts.mail.feedback.ses.v1.ExtkitRawIn>) => void` |  |
+
 ### onMailSuppressionCheck()
 
 ```ts
@@ -43014,6 +44133,37 @@ onMailSuppressionUnsubscribe(handler: (e: contracts.CallEvent<contracts.mail.sup
 Unsubscribe confirms the page's form, or a mail provider's one-click POST (List-Unsubscribe=One-Click).
 
 Runs on every unsubscribe call to mail.suppression/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+refuse.
+
+| Parameter | Type | |
+|---|---|---|
+| `handler` | `(e: contracts.CallEvent<contracts.mail.suppression.v1.ExtkitRawIn>) => void` |  |
+
+### onMailSuppressionManagePage()
+
+```ts
+onMailSuppressionManagePage(handler: (e: contracts.CallEvent<contracts.mail.suppression.v1.Link>) => void): void
+```
+
+ManagePage is the address's email preferences (?t=<signed token>): every topic, ticked unless it unsubscribed.
+Opening it changes nothing.
+
+Runs on every manage_page call to mail.suppression/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+refuse.
+
+| Parameter | Type | |
+|---|---|---|
+| `handler` | `(e: contracts.CallEvent<contracts.mail.suppression.v1.Link>) => void` |  |
+
+### onMailSuppressionManage()
+
+```ts
+onMailSuppressionManage(handler: (e: contracts.CallEvent<contracts.mail.suppression.v1.ExtkitRawIn>) => void): void
+```
+
+Manage saves the preferences page's form: the topics kept, or unsubscribe from everything.
+
+Runs on every manage call to mail.suppression/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
 refuse.
 
 | Parameter | Type | |
@@ -43220,6 +44370,7 @@ CountInput is an audience, in the provider's audience shape (see its README).
 |---|---|---|
 | `audience` | `any` |  |
 | `transactional` | `boolean` | count as a transactional campaign would: unsubscribed addresses still count |
+| `topic` | `string` | count as a campaign about this topic would: its unsubscribes don't count |
 
 ### contracts.bulkmail.v1.StartInput
 
@@ -43255,6 +44406,17 @@ TestInput is where a test message goes.
 |---|---|---|
 | `campaign` | `string` |  |
 | `to` | `string` |  |
+
+### contracts.bulkmail.v1.TriggerInput
+
+TriggerInput fires a template.
+
+| Member | Type | |
+|---|---|---|
+| `template` | `string` | the template's name or record id |
+| `key` | `string` | once-only key, such as the id of the record the mail is about |
+| `vars` | `Record<string, any>` | merged over the template's vars |
+| `hold` | `string` | how long to wait before sending, such as "10m" (default: none) |
 
 ### contracts.llm.align.v1.AlignInput
 
@@ -43903,13 +45065,23 @@ What e.provide("mail.fallback/v1", impl) takes in pb_hooks: methods may be async
 
 ### contracts.Providers
 
+### contracts.mail.feedback.ses.v1.ExtkitRawIn
+
+| Member | Type | |
+|---|---|---|
+| `query` | `Record<string, Array<string>>` |  |
+| `body` | `any` |  |
+| `contentType` | `string` |  |
+| `header` | `Record<string, Array<string>>` |  |
+
 ### contracts.mail.suppression.v1.Address
 
-Address is one email address.
+Address is one email address; with Topic, the operation is about that topic only.
 
 | Member | Type | |
 |---|---|---|
 | `email` | `string` |  |
+| `topic` | `string` |  |
 
 ### contracts.mail.suppression.v1.SuppressInput
 
@@ -43921,6 +45093,7 @@ SuppressInput suppresses an address.
 | `reason` | `string` | Unsubscribed, Bounced, Complained or Manual |
 | `source` | `string` | where it came from: link, one-click, ses, webhook, ... |
 | `campaign` | `string` | the campaign that caused it, if any |
+| `topic` | `string` | unsubscribe from this topic only (Reason must be Unsubscribed) |
 
 ### contracts.mail.suppression.v1.Link
 
@@ -44658,9 +45831,11 @@ ones that reached a provider.
 ## Over HTTP
 
 The same four operations are the `llm.ledger/v1` contract, at `/api/_c/llm.ledger/v1/remaining`, `spent`, `summary`
-and `calls`, with the options as query parameters (`?window=day`). `remaining` and `spent` answer a signed-in user
-about themselves, so a frontend can show "4 left" with the user's own token; superusers may name any `subject`.
-`summary` and `calls` are for superusers (or a superuser's token with the `llm:read` scope). Guests can't ask over
+and `calls`, with the options as query parameters (`?window=day`). `remaining` and `spent` need the `llm:usage` scope,
+which every account holds by default (Settings → Access), and answer a caller about themselves, so a frontend can show
+"4 left" with the user's own token; naming someone else's `subject` needs `llm:usage@all`, which superusers hold.
+`summary` and `calls` need the `llm` scope (or `llm:read`), which only superusers hold unless a row in Settings →
+Access gives it. Guests can't ask over
 HTTP, since the operation sees credentials, not the guest cookie: answer them from page code with `$llm.for(ctx)`.
 
 ## The rows

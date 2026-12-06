@@ -55,21 +55,29 @@ The catalogue table and each README's Extensions section are generated from the 
 `Contracts()`: run `go run ./.github/extensions contracts` (CI fails when they're stale, or when an extension names a
 contract that doesn't exist).
 
-## Pick its kind
+## Operations
 
-- **Service:** a Go interface, looked up in the same process (`fallbackv1.Contract.Of(app)`).
-- **Wire:** a service with an HTTP API under `/api/_c/<id>/`, generated from its interface: each method is an
-  operation with its own HTTP method and path (`//op: POST restart`), plus who may call it (see
-  [Access and scopes](#access-and-scopes)); inputs and results are
-  JSON, uploads (`extkit.RawIn`), downloads (`extkit.RawOut`) or streams (`extkit.Stream`, sent as server-sent events:
-  a GET or a POST, pushed as they happen with `Run` or polled with `Poll`). It gets action hooks (`remotev1.OnRestart`,
-  `onRemoteRestart` in `pb_hooks`), an MCP tool per JSON operation and a client. Every caller (HTTP, MCP, Go) passes
-  the same scope check and hooks.
+Every contract is a Go interface, looked up in the same process (`fallbackv1.Contract.Of(app)`). A method with an
+`//op:` line is also an **operation**: an HTTP endpoint under `/api/_c/<id>/` with its own method and path
+(`//op: POST restart`) and who may call it (see [Access and scopes](#access-and-scopes)), an MCP tool on apps with an
+MCP server, a `pocketone remote` command, action hooks (`remotev1.OnRestart`, `onRemoteRestart` in `pb_hooks`) and a
+client method. Inputs and results are JSON, uploads (`extkit.RawIn`), downloads (`extkit.RawOut`) or streams
+(`extkit.Stream`, sent as server-sent events: a GET or a POST, pushed as they happen with `Run` or polled with `Poll`).
+Every caller (HTTP, MCP, Go) passes the same scope check and hooks. Methods without `//op:` stay in-process: Go types
+that can't cross the wire (middleware, `*tls.Config`, readers), or plumbing no client should reach.
+
+Mark a method as an operation when a client, an agent or the dashboard would want to call it. One contract can mix
+both: mail.feedback/v1's `Status` is an operation, its `Name` and its events are Go only. A contract without
+operations is called a service contract; one with them, a wire contract.
+
+- **Many providers:** an operation on a contract with many providers asks each one and answers one entry per provider,
+  `{"providers": [{"provider": "ses", "result": {...}}, {"provider": "x", "error": "..."}]}` (`extkit.Fanout`). Such
+  operations take JSON and return a value. Keyed contracts can't have operations yet.
 - **Routed:** a contract whose provider is an `http.Handler` serving everything under `/api/_c/<id>/` as it is, for an
-  API a protocol shapes (OAuth) or an existing API moved under a contract (deploy/v1).
+  API a protocol shapes (OAuth) or an existing API moved under a contract (deploy/v1). It has no generated code.
 
-A multisite host can provide a wire or routed contract for its instances, so it works for instances that run stock
-PocketBase.
+A multisite host can provide a contract with operations (one provider) or a routed one for its instances, so it works
+for instances that run stock PocketBase.
 
 ## Write the interface
 
@@ -82,17 +90,18 @@ A contract is an interface with `//contract:` directives; [`contractgen`](https:
 // Deployer sends a project's code to an app.
 //
 //contract:id deploy/v1
-//contract:kind wire
 //contract:host
 //contract:js hooks
 type Deployer interface {
 	// Upload writes changed files to the app.
+	//
+	//op: POST upload
 	Upload(ctx context.Context, a extkit.Auth, in UploadInput) (UploadResult, error)
 }
 ```
 
-Methods take `ctx`, then (wire) `extkit.Auth`, then at most one input; they return `error` or one value and `error`.
-The doc comment of a wire method is its MCP tool's description.
+Methods take `ctx`, then (operations) `extkit.Auth`, then at most one input; they return `error` or one value and
+`error`. An operation's doc comment is its MCP tool's description. A bare `//op:` means `POST <op name>`.
 
 A contract `pb_hooks` can touch (`//contract:js hooks` or `open`) also gets `zz_contract.d.ts`, its TypeScript for
 `types.d.ts`: each action hook typed with its operation's input (`onExampleUpload(handler: (e:
@@ -102,19 +111,39 @@ lowered (`maxTokens`); a JS provider gets JSON, so fields carry their json names
 
 ## Access and scopes
 
-A wire operation says what its API allows, nothing about MCP, OAuth or consent screens. Its `//op:` line is
-`METHOD [path] [access=...] [perm=...] [read]`:
+A contract speaks only **scopes** and **owners**. It never names a role, a collection or "superuser": who holds a
+scope is the app's policy ([access/v1](/docs/contracts/access/v1), provided by [Access](/docs/extensions/access)). Every
+operation's `//op:` line is one of:
 
-- `access=` is who may call it at all: `superuser` (the default), `signed-in` (any auth record or token; the operation
-  checks whose data it touches) or `anyone` (no credential, no scope: webhooks, unsubscribe links, checkout).
-- Its token scope is the contract's namespace: the id's name with dots and dashes as `_` (`mail.suppression/v1` →
-  `mail_suppression`). `perm=<group>` gives it a group of its own (`perm=refunds` → `billing:refunds`).
+```
+//op: METHOD [path] [perm=<group>] [read] [owner=<field> | owned=<field>]
+//op: METHOD [path] public proof=signature|link|none [identity]
+```
+
+- **Its scope** is the contract's namespace: the id's name with dots and dashes as `_` (`mail.suppression/v1` →
+  `mail_suppression`). `perm=<group>` gives it a group of its own (`perm=refunds` → `billing:refunds`): put admin
+  operations in their own group so a default that gives owners the namespace doesn't reach them.
   `//contract:perm <namespace>` shares one namespace on purpose (the `llm.*` contracts share `llm`).
-- A GET only reads; `read` marks a POST that only reads. A read operation also passes with the scope's `:read` half
-  (`mail_suppression:read`), a write operation only with the scope itself, which covers its reads too.
+- **Reads.** A GET only reads; `read` marks a POST that only reads. A read operation also passes with the scope's
+  `:read` half, a write operation only with the scope itself, which covers its reads too.
+- **Owners.** An operation that acts on one owner's data says where the owner is: `owner=<field>` when an input field
+  holds the owner's record id, `owned=<field>` when it holds the id of a thing the provider looks up
+  (`OwnerOf(ctx, field, id)`, which the contract then declares). When that owner isn't the caller, the caller's grant
+  must reach every owner (`billing@all`). Without either, the operation isn't about anyone's data, and the scope is
+  enough.
+- **Public** operations take no credential and prove the request another way, which the provider checks:
+  `proof=signature` (a webhook signed by a processor or AWS), `proof=link` (a signed link from an email or page) or
+  `proof=none` (only public facts, such as a checkout page by id). A scoped token that holds nothing in the contract's
+  namespace calls a public operation as anonymous; `identity` lets it through as itself (whoami).
+
+The gate in `extkit.Run` enforces all of this before the provider runs: a provider may check more (a signature, a
+state), never less. Superusers hold `*@all`, fixed. A token never does more than its scopes: its principal's grants,
+narrowed to the scopes the token was given.
 
 Token services register the scopes from these declarations (`<scope>`, and `<scope>:read` when the group has reads);
-MCP names the tools (`<namespace>_<op>`) and decides who sees them. Neither is declared in the contract.
+MCP names the tools (`<namespace>_<op>`) and lists a caller only the ones its grants allow. Neither is declared in
+the contract. An extension that wants its users to hold a scope out of the box ships a default row
+(`accessv1.AddDefault`); a superuser may switch it off.
 
 After changing a contract interface, run `go generate ./...` in `ext/contracts`, then
 `go run ./.github/extensions contracts` and `go run ./.github/extensions check`.
@@ -128,4 +157,4 @@ way.
 ## Next
 
 - [Writing an extension](/docs/writing-an-extension#working-together-contracts): declare, provide and use your contract.
-- [`internal/example/v1`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/internal/example/v1/example.go): a test-only wire contract that exercises the generated code.
+- [`internal/example/v1`](https://github.com/pocketonehq/pocketone/blob/main/ext/contracts/internal/example/v1/example.go): a test-only contract with operations that exercises the generated code.

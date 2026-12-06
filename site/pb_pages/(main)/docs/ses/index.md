@@ -13,7 +13,7 @@ When your app sends mail through Amazon SES, some messages bounce and some peopl
 one. This extension receives those reports, so your app knows which addresses to stop mailing. With
 [Bulk mail](/docs/bulk-mail), an address that bounced for good or complained is never sent another campaign.
 
-It isn't in the `pocketone` binary: add `pocketone.dev/ext/ses` to a custom build of your app. Sending itself goes
+Every PocketOne app has it; it waits until your app sends through SES. Sending itself goes
 through SES's SMTP server, set on **Settings → Mail settings** ([Setting up email with AWS SES](/docs/guides/ses)).
 
 ## Where the settings are
@@ -41,6 +41,17 @@ In the AWS console:
    app's settings. Your app confirms the subscription itself; its status turns **Confirmed** in a few seconds.
 
 AWS has to reach the endpoint, so this works on your live app, not on `localhost`.
+
+## Check that it works
+
+Below the settings, **Amazon SES bounce reporting** lists these steps with a mark for each: done, to do, waiting or
+failed. Tick the ones done in the AWS console yourself; your app sees the others. Then click **Send test bounce**: your
+app mails SES's bounce simulator, which bounces every message without hurting your sending reputation. Within a minute
+or so the bounce comes back and the last step turns done. If it doesn't within five minutes, the step says what to
+check.
+
+Bulk mail holds campaigns until this works (see [Bulk mail](/docs/bulk-mail)). A real bounce or complaint counts too.
+If you change the SMTP server, test again.
 
 ## What happens to a report
 

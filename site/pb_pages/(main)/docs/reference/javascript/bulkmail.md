@@ -181,6 +181,37 @@ The address's unsubscribe link, as every campaign message and its List-Unsubscri
 
 Returns `string`.
 
+### $bulkmail.settingsURL()
+
+```ts
+$bulkmail.settingsURL(email: string): string
+```
+
+The address's email preferences link: every topic, to tick on or off.
+
+| Parameter | Type | |
+|---|---|---|
+| `email` | `string` |  |
+
+Returns `string`.
+
+### $bulkmail.trigger()
+
+```ts
+$bulkmail.trigger(template: string, opts?: { key?: string; vars?: { [name: string]: any }; hold?: string | number }): core.Record
+```
+
+Fires a template (a campaign with status template, by name or id): a copy of it, with vars merged in, is
+scheduled hold from now ("10m", "2h"; default now). A key makes it once-only: the same template and key again
+returns the first run and sends nothing. Returns the run's campaign record.
+
+| Parameter | Type | |
+|---|---|---|
+| `template` | `string` |  |
+| `opts` | `{ key?: string; vars?: { [name: string]: any }; hold?: string \| number }` (optional) |  |
+
+Returns `core.Record`.
+
 ### $bulkmail.limits()
 
 ```ts

@@ -22,13 +22,14 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `bulkmail_count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | yes | `bulkmail` | `audience` (json), `transactional` (bool) |
+| `bulkmail_count` | Says how many recipients an audience reaches, how many of them are suppressed, and a few sample addresses. | yes | `bulkmail` | `audience` (json), `transactional` (bool), `topic` (string) |
 | `bulkmail_start` | Queues a campaign's recipients and starts sending (Limit &gt; 0: at most that many new recipients). |  | `bulkmail` | `campaign` (string), `limit` (int) |
 | `bulkmail_pause` | Stops sending a campaign; Resume carries on. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_resume` | Carries on sending a paused campaign. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_cancel` | Stops a campaign for good; recipients not yet sent to are dropped. |  | `bulkmail` | `campaign` (string) |
 | `bulkmail_preview` | Renders a campaign's message for one recipient (the first in its audience when Email is empty). | yes | `bulkmail` | `campaign` (string), `email` (string) |
 | `bulkmail_test` | Sends a campaign's message to one address, marked as a test. |  | `bulkmail` | `campaign` (string), `to` (string) |
+| `bulkmail_trigger` | Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. |  | `bulkmail` | `template` (string), `key` (string), `vars` (json), `hold` (string) |
 
 ## cache.clear/v1
 
@@ -108,8 +109,8 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `llm_ledger_remaining` | Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | yes | public | `subject` (string) |
-| `llm_ledger_spent` | Is what the subject's calls used in a window. | yes | public | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
+| `llm_ledger_remaining` | Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first. | yes | `llm:usage` | `subject` (string) |
+| `llm_ledger_spent` | Is what the subject's calls used in a window. | yes | `llm:usage` | `subject` (string), `window` (string), `since` (string), `until` (string), `kind` (string), `model` (string) |
 | `llm_ledger_summary` | Is what calls used, grouped by model, kind, subject or day. | yes | `llm` | `by` (string), `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `limit` (int) |
 | `llm_ledger_calls` | Lists the ledger's rows, newest first. | yes | `llm` | `window` (string), `since` (string), `until` (string), `subject` (string), `kind` (string), `model` (string), `status` (string), `limit` (int), `offset` (int) |
 
@@ -192,15 +193,23 @@ A PocketOne app serves MCP at `/mcp` ([MCP](/docs/extensions/mcp)): PocketBase's
 | `llm_video_content` | Fetches one of a done job's files. | yes | `llm` | `id` (string), `index` (int) |
 | `llm_video_models` | Lists the video models of every provider in Settings → LLM. | yes | `llm` | `provider` (string) |
 
+## mail.feedback/v1
+
+[Contract page](/docs/contracts/mail.feedback/v1). Answered by [Amazon SES](/docs/extensions/ses) in the standard set.
+
+| Tool | What it does | Reads only | Token scope | Arguments |
+|---|---|---|---|---|
+| `mail_feedback_status` | Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. | yes | `mail_feedback` |  |
+
 ## mail.suppression/v1
 
 [Contract page](/docs/contracts/mail.suppression/v1). Answered by [Bulk Mail](/docs/extensions/bulkmail) in the standard set.
 
 | Tool | What it does | Reads only | Token scope | Arguments |
 |---|---|---|---|---|
-| `mail_suppression_check` | Says whether an address is suppressed, and why. | yes | `mail_suppression` | `email` (string) |
-| `mail_suppression_suppress` | Adds an address (or changes its reason). |  | `mail_suppression` | `email` (string), `reason` (string), `source` (string), `campaign` (string) |
-| `mail_suppression_unsuppress` | Removes an address, so it receives bulk mail again. |  | `mail_suppression` | `email` (string) |
+| `mail_suppression_check` | Says whether an address is suppressed, and why. | yes | `mail_suppression` | `email` (string), `topic` (string) |
+| `mail_suppression_suppress` | Adds an address (or changes its reason). |  | `mail_suppression` | `email` (string), `reason` (string), `source` (string), `campaign` (string), `topic` (string) |
+| `mail_suppression_unsuppress` | Removes an address, so it receives bulk mail again. |  | `mail_suppression` | `email` (string), `topic` (string) |
 
 ## remote/v1
 

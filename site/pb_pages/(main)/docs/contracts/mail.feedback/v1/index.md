@@ -12,7 +12,16 @@ extension receives its reports and raises one event per address; any number of e
 hook. A suppression list adds the address, a CRM marks the contact. The contract names no provider: Amazon SES's
 reports arrive through [mail.feedback.ses/v1](/docs/contracts/mail.feedback.ses/v1), another provider's through its own extension.
 
-A service contract: Go only, no HTTP API of its own.
+`Status` is an operation: `GET /api/_c/mail.feedback/v1/status` (superusers, or a token with `mail_feedback` or
+`mail_feedback:read`), the MCP tool `mail_feedback_status`, and `pocketone remote`. Every provider answers, one entry
+each:
+
+```json
+{"providers": [{"provider": "ses", "result": {"carries": true, "verified": "2026-12-05T21:04:11Z",
+  "lastReport": "2026-12-05T21:04:11Z", "summary": "Amazon SES · verified Dec 5, 2026 21:04 UTC", "setupUrl": "#/settings/mail"}}]}
+```
+
+The events (`Raise`, `OnEvent`) and `Name` are Go only.
 
 ## Use
 
@@ -30,14 +39,33 @@ Soft and undetermined bounces are raised with `Permanent: false`; each handler d
 suppresses only permanent ones). To tie a report to something the app sent, put a header on the message and read it
 back with `e.Header`, or match `e.MessageID`.
 
-List the providers reporting to the app with `feedbackv1.Contract.All(app)`.
+List the providers reporting to the app with `feedbackv1.Contract.All(app)`. Each one's `Status(ctx, auth)` says whether
+the app's mail goes through it (`Carries`), when its reports were last proved to arrive (`Verified`, zero when never
+or when the app now sends another way), its last report, a one-line `Summary` and the dashboard page where it's set up
+(`SetupURL`). Bulk Mail holds campaigns until some provider both carries and is verified.
 
 ## Provide
 
-Implement `feedbackv1.Source` (`Name` is the label put in `Event.Source`) and provide it (many may). Receive the
+Implement `feedbackv1.Source` (`Name` is the label put in `Event.Source`; `Status` as above) and provide it (many
+may). How a provider proves its reports arrive is its own business: SES sends a test bounce to its mailbox simulator. Receive the
 provider's reports however it sends them (usually a wire contract of your own), check them, then call
 `feedbackv1.Raise(app, &feedbackv1.Event{...})` for each address, with whatever original headers the report carries
 (`ev.SetHeader`).
+
+## Commands and APIs
+
+Every operation is a REST endpoint, a `pocketone` command and an MCP tool, all generated from the contract and behind the same token scope check and hooks. See [Remote CLI](/docs/remote), or the full [CLI](/docs/reference/cli), [Extension APIs](/docs/extensions/apis) and [MCP](/docs/reference/mcp) references.
+
+### status
+
+Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. Each provider answers for itself.
+
+| | |
+|---|---|
+| REST | `GET /api/_c/mail.feedback/v1/status` |
+| CLI | `pocketone remote mail feedback status` |
+| MCP | `mail_feedback_status` |
+| Token scope | `mail_feedback` |
 
 ## Extensions
 

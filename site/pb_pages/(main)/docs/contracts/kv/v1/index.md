@@ -144,6 +144,7 @@ Removes a value. Deleting a name with no value is not an error.
 | Extension | |
 |---|---|
 | [kv](/docs/extensions/kv) | provides (default) |
+| [access](/docs/extensions/access) | works with |
 | [api-tokens](/docs/extensions/api-tokens) | works with |
 | [billing](/docs/extensions/billing) | works with |
 | [bulkmail](/docs/extensions/bulkmail) | works with |

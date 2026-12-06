@@ -114,6 +114,7 @@ Checks one extension's settings without saving them (a test write to a bucket, a
 | Extension | |
 |---|---|
 | [settings](/docs/extensions/settings) | provides (default) |
+| [access](/docs/extensions/access) | works with |
 | [billing](/docs/extensions/billing) | works with |
 | [bulkmail](/docs/extensions/bulkmail) | works with |
 | [creem](/docs/extensions/creem) | works with |

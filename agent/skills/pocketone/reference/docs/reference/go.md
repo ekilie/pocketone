@@ -7,6 +7,7 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 
 | Package | |
 |---|---|
+| [`access/v1`](https://pocketone.dev/docs/reference/go/access/v1) | Package accessv1 is the access/v1 contract: the app's policy, which says who holds which grants. |
 | [`api-tokens/v1`](https://pocketone.dev/docs/reference/go/api-tokens/v1) | Package apitokensv1 is the api-tokens/v1 contract: an app's API tokens. |
 | [`api-tokens/verify/v1`](https://pocketone.dev/docs/reference/go/api-tokens/verify/v1) | Package verifyv1 is the api-tokens.verify/v1 contract: another server checks an app's API token. |
 | [`billing/v1`](https://pocketone.dev/docs/reference/go/billing/v1) | Package billingv1 is the billing/v1 contract: selling subscriptions and one-time purchases from an app, whatever processor takes the money. |
@@ -42,7 +43,7 @@ The Go packages under [`ext/contracts`](https://github.com/pocketonehq/pocketone
 | [`mail/fallback/v1`](https://pocketone.dev/docs/reference/go/mail/fallback/v1) | Package fallbackv1 is the mail.fallback/v1 contract: where an app's mail goes when its SMTP is off. |
 | [`mail/feedback/ses/v1`](https://pocketone.dev/docs/reference/go/mail/feedback/ses/v1) | Package sesv1 is the mail.feedback.ses/v1 contract: where Amazon SNS delivers SES bounce and complaint notifications for an app. |
 | [`mail/feedback/v1`](https://pocketone.dev/docs/reference/go/mail/feedback/v1) | Package feedbackv1 is the mail.feedback/v1 contract: what mail providers report back about mail an app sent (bounces, complaints, unsubscribes), raised as [Event]s that any extension can act on. |
-| [`mail/suppression/v1`](https://pocketone.dev/docs/reference/go/mail/suppression/v1) | Package suppressionv1 is the mail.suppression/v1 contract: addresses an app must not send bulk mail to (unsubscribed, bounced, complained), and the unsubscribe link every bulk message carries. |
+| [`mail/suppression/v1`](https://pocketone.dev/docs/reference/go/mail/suppression/v1) | Package suppressionv1 is the mail.suppression/v1 contract: addresses an app must not send bulk mail to (unsubscribed, bounced, complained), the topics each address unsubscribed from, and the unsubscribe and preferences links every bulk message carries. |
 | [`mcp/v1`](https://pocketone.dev/docs/reference/go/mcp/v1) | Package mcpv1 is the mcp/v1 contract: the app's Model Context Protocol endpoint, so agents (any MCP client that speaks Streamable HTTP) can work with it. |
 | [`oauth/v1`](https://pocketone.dev/docs/reference/go/oauth/v1) | Package oauthv1 is the oauth/v1 contract: an OAuth 2.1 authorization server for the app (authorization code with PKCE, device code, refresh, revocation, dynamic and metadata-document client registration), so the CLI and MCP clients can sign in. |
 | [`payments/v1`](https://pocketone.dev/docs/reference/go/payments/v1) | Package paymentsv1 is the payments/v1 contract: what a payment processor (Stripe, Paddle, Creem, ...) does for an app, behind one interface. |

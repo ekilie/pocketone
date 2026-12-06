@@ -17,17 +17,22 @@ collections, edited with PocketBase's records API or the dashboard's Billing pag
 
 ## Use
 
-| Operation | HTTP | Who |
+| Operation | HTTP | Needs |
 |---|---|---|
-| Checkout | `POST /api/_c/billing/v1/checkout` `{"sku": "pro", "quantity": 1}` | anyone; signed out only when the app allows pay-first |
-| Pay | `GET /api/_c/billing/v1/pay?checkout=<id>` | anyone (the page some processors need) |
-| Portal | `POST /api/_c/billing/v1/portal` `{"item": ""}` | the owner, or a superuser |
-| Items | `GET /api/_c/billing/v1/items` | the owner (their own), or a superuser (`?owner=`) |
-| Entitlements | `GET /api/_c/billing/v1/entitlements` | the owner, or a superuser |
-| Cancel, Resume, Quantity, Plan | `POST /api/_c/billing/v1/cancel` (`resume`, `quantity`, `plan`) | the owner, or a superuser |
-| Webhook | `POST /api/_c/billing/v1/webhook?provider=stripe` | the processor (checked by its signature) |
-| Refund, Grant, Revoke, Sync, Reconcile | `POST /api/_c/billing/v1/refund` (`grant`, `revoke`, `sync`, `reconcile`) | superusers (`billing` scope) |
-| Check, Processors | `POST check`, `GET processors` | superusers (`billing:read`) |
+| Checkout | `POST /api/_c/billing/v1/checkout` `{"sku": "pro", "quantity": 1}` | public (signed out only when the app allows pay-first) |
+| Pay | `GET /api/_c/billing/v1/pay?checkout=<id>` | public (the page some processors need) |
+| Portal | `POST /api/_c/billing/v1/portal` `{"item": ""}` | `billing`, on the caller's own item |
+| Items | `GET /api/_c/billing/v1/items` | `billing:read`, the caller's own (`?owner=` someone else's) |
+| Entitlements | `GET /api/_c/billing/v1/entitlements` | `billing:read`, the caller's own |
+| Cancel, Resume, Quantity, Plan | `POST /api/_c/billing/v1/cancel` (`resume`, `quantity`, `plan`) | `billing`, on the caller's own item |
+| Webhook | `POST /api/_c/billing/v1/webhook?provider=stripe` | public, checked by the processor's signature |
+| Refund | `POST /api/_c/billing/v1/refund` | `billing:refunds` |
+| Grant, Revoke, Sync, Reconcile, Processors | `POST /api/_c/billing/v1/grant` (`revoke`, `sync`, `reconcile`), `GET processors` | `billing:admin` |
+| Check | `POST /api/_c/billing/v1/check` | `billing:admin:read` |
+
+Who holds those scopes is the app's policy ([Access](/docs/extensions/access)): out of the box the owners
+collection holds `billing` (each owner on their own items) and superusers hold everything. Acting on another owner's
+items needs a grant reaching every owner, such as `billing@all` or `billing:read@all`.
 
 A signed-out checkout returns `claim`; keep it in the browser. When the purchase completes, the provider finds the
 owner by the checkout email; when none has it, it raises `OnOwnerNeeded`, where the app may make the account (inside

@@ -13,8 +13,9 @@ An extension that keeps the promise **provides** the contract. Everything else t
 extension behind it: the dashboard, the `pocketone` command, an AI agent over MCP, your `pb_hooks`, and other
 extensions.
 
-That's the whole rule: **every API an extension offers is a contract.** Extensions have no private routes and never
-import each other.
+That's the whole rule: **every API an extension offers is a contract.** Extensions never import each other. The one
+exception is an extension's own dashboard screens, which may call its unpublished routes under
+`/api/_ext/<extension>/`: superusers only, with no promise to anyone else, changing whenever the screens do.
 
 ## An example: restore/v1
 
@@ -48,7 +49,8 @@ change.
 - **Build on anything.** Extensions depend on contracts, not on each other: Deploy requires `remote/v1`, not "the
   Remotes extension". Replace Remotes and Deploy keeps working.
 - **One surface, promised.** If a client can call it, it's in a contract: named, versioned, documented and checked.
-  Every extension route lives under `/api/_c/<contract id>/`; only paths a standard fixes stay at the root
+  Every extension API lives under `/api/_c/<contract id>/` (an extension's own screens may also call its unpublished
+  `/api/_ext/<extension>/` routes); only paths a standard fixes stay at the root
   (`/.well-known/*`, `/mcp`, and the fallback `/llms.txt`, `/robots.txt` and `/sitemap.xml` (extensions llms-txt,
   robots-txt and sitemap-xml), which an app's own files replace).
 - **Written once, reachable everywhere.** A contract's interface is the source for everything around it. Each
@@ -100,12 +102,16 @@ standard: deploy/v1 ← deploy (default)
   it, so `pocketone remote logs` works there too. The host's own parts are contracts as well: what runs instances
   (`runtime/v1`, Pocker or Docker), what admits requests (`gate/v1`), its TLS (`tls/v1`).
 
-## Three kinds
+## Operations, and what stays in Go
 
-- **Service:** a Go interface other extensions call in the same process (`mail.fallback/v1`, the chain mail goes
-  through when SMTP is off).
-- **Wire:** a service with an API: every operation is an HTTP endpoint, a command, an MCP tool and a hook, as above
-  (`restore/v1`, `remote/v1`).
+Every contract is a Go interface other extensions call in the same process. Each method the contract marks as an
+**operation** is also an HTTP endpoint, a command, an MCP tool and a hook, as above (`restore/v1`, `remote/v1`).
+Methods that aren't operations stay in Go: middleware, TLS settings, the chain mail goes through when SMTP is off
+(`mail.fallback/v1`). One contract can have both: `mail.feedback/v1`'s providers raise their reports as Go events, and
+its `status` operation tells any client whether bounces come back.
+
+- **Many providers:** when several extensions provide a contract, an operation asks each one and answers with one
+  entry per provider.
 - **Routed:** an API that a protocol shapes (`oauth/v1`), served as it is under `/api/_c/<id>/`, but still provided,
   chosen and listed like any other contract.
 

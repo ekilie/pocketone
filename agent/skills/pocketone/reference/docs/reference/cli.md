@@ -599,6 +599,7 @@ Calls POST /api/\_c/bulkmail/v1/count on the remote (token scope: bulkmail or bu
 | `--audience` | string | – | a JSON value (@file reads a file) |
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--topic` | string | – |  |
 | `--transactional` | bool | – |  |
 
 From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
@@ -703,6 +704,29 @@ Calls POST /api/\_c/bulkmail/v1/test on the remote (token scope: bulkmail).
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--to` | string | – |  |
+
+From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
+
+### pocketone remote bulkmail trigger
+
+Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now (bulkmail/v1)
+
+```
+pocketone remote bulkmail trigger
+```
+
+Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first run and sends nothing.
+
+Calls POST /api/\_c/bulkmail/v1/trigger on the remote (token scope: bulkmail).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `--hold` | string | – |  |
+| `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
+| `--key` | string | – |  |
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--template` | string | – |  |
+| `--vars` | string | – | a JSON value (@file reads a file) |
 
 From [bulkmail/v1](https://pocketone.dev/docs/contracts/bulkmail/v1) (generated).
 
@@ -1285,7 +1309,7 @@ pocketone remote llm ledger remaining
 
 Is, for each limit in Settings → LLM that counts the subject's calls, how much is used and left in its current window, the tightest first.
 
-Calls GET /api/\_c/llm.ledger/v1/remaining on the remote (anyone may call it).
+Calls GET /api/\_c/llm.ledger/v1/remaining on the remote (token scope: llm:usage or llm:usage:read; acts on one owner's data: another owner's needs llm:usage@all).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -1305,7 +1329,7 @@ pocketone remote llm ledger spent
 
 Is what the subject's calls used in a window.
 
-Calls GET /api/\_c/llm.ledger/v1/spent on the remote (anyone may call it).
+Calls GET /api/\_c/llm.ledger/v1/spent on the remote (token scope: llm:usage or llm:usage:read; acts on one owner's data: another owner's needs llm:usage@all).
 
 | Flag | Type | Default | |
 |---|---|---|---|
@@ -2211,6 +2235,28 @@ From [remote/v1](https://pocketone.dev/docs/contracts/remote/v1) (generated).
 
 Commands under remote mail
 
+### pocketone remote mail feedback
+
+Calls mail.feedback/v1 on a remote
+
+### pocketone remote mail feedback status
+
+Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for (mail.feedback/v1)
+
+```
+pocketone remote mail feedback status
+```
+
+Says whether the app's mail goes through this provider and whether its reports are known to arrive, so a sender (Bulk Mail) can refuse bulk mail it would get no bounces for. Each provider answers for itself.
+
+Calls GET /api/\_c/mail.feedback/v1/status on the remote (token scope: mail\_feedback or mail\_feedback:read).
+
+| Flag | Type | Default | |
+|---|---|---|---|
+| `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+
+From [mail.feedback/v1](https://pocketone.dev/docs/contracts/mail.feedback/v1) (generated).
+
 ### pocketone remote mail suppression
 
 Calls mail.suppression/v1 on a remote
@@ -2232,6 +2278,7 @@ Calls GET /api/\_c/mail.suppression/v1/check on the remote (token scope: mail\_s
 | `--email` | string | – |  |
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--topic` | string | – |  |
 
 From [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1) (generated).
 
@@ -2255,6 +2302,7 @@ Calls POST /api/\_c/mail.suppression/v1/suppress on the remote (token scope: mai
 | `--reason` | string | – |  |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
 | `--source` | string | – |  |
+| `--topic` | string | – |  |
 
 From [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1) (generated).
 
@@ -2275,6 +2323,7 @@ Calls POST /api/\_c/mail.suppression/v1/unsuppress on the remote (token scope: m
 | `--email` | string | – |  |
 | `--json` | string | – | the whole input as JSON (@file reads a file, - reads stdin); flags override its fields |
 | `-r`, `--remote` | string | – | the remote (a name or URL); default: the project's default remote |
+| `--topic` | string | – |  |
 
 From [mail.suppression/v1](https://pocketone.dev/docs/contracts/mail.suppression/v1) (generated).
 
