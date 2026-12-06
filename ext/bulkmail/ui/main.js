@@ -952,6 +952,11 @@
             values.footer = values.footer || values.defaultFooter || "";
             return values;
         }
+        // whether bounce reporting works: status, not a setting, so it comes from Bulk Mail's own route
+        async function withReporting(values) {
+            values.reporting = await app.pb.send("/api/_ext/bulkmail/reporting", { requestKey: null });
+            return values;
+        }
         function isDefault(s) {
             return s.footer.trim() === (s.defaultFooter || "").trim();
         }
@@ -974,7 +979,7 @@
         }
         async function load() {
             try {
-                data.s = loaded(await getSettings());
+                data.s = loaded(await withReporting(await getSettings()));
                 data.initSerialized = snapshot();
                 preview(0);
             } catch (err) {
@@ -986,14 +991,14 @@
             e.preventDefault();
             data.saving = true;
             try {
-                data.s = loaded(await saveSettings({
+                data.s = loaded(await withReporting(await saveSettings({
                     postalAddress: data.s.postalAddress,
                     apiUrl: data.s.apiUrl,
                     footer: isDefault(data.s) ? "" : data.s.footer, // the default is saved as none, so it follows pocketone.yaml
                     unverifyOnBounce: !!data.s.unverifyOnBounce,
                     complaintUnsubscribesAll: !!data.s.complaintUnsubscribesAll,
                     sendWithoutReporting: !!data.s.sendWithoutReporting,
-                }));
+                })));
                 data.initSerialized = snapshot();
                 app.toasts.success("Saved bulk mail settings.");
             } catch (err) {

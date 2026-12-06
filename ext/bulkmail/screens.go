@@ -23,6 +23,11 @@ type footerPreview struct {
 
 func (bm *BulkMail) bindScreens(se *core.ServeEvent) {
 	g := extkit.ExtRoutes(se, Name)
+	// Mail → Settings' status line: whether bounces and complaints reach the app (campaigns wait for it). It's status,
+	// not a setting, so it isn't in the settings/v1 section.
+	g.GET("/reporting", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
+		return bm.Reporting(e.Request.Context()), nil
+	}))
 	// Mail → Settings' live footer preview, before the footer is saved. An empty footer renders the default.
 	g.POST("/preview-footer", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
 		var in footerInput

@@ -489,6 +489,10 @@ func TestPreviewFooterRoute(t *testing.T) {
 		{Name: "a footer that can't be used", Method: http.MethodPost, URL: "/api/_ext/bulkmail/preview-footer", Headers: auth,
 			Body: strings.NewReader(`{"footer":"no links","postalAddress":"1 Main St"}`), ExpectedStatus: 200,
 			ExpectedContent: []string{`"error":`}, TestAppFactory: factory},
+		{Name: "bounce reporting status", Method: http.MethodGet, URL: "/api/_ext/bulkmail/reporting", Headers: auth,
+			ExpectedStatus: 200, ExpectedContent: []string{`"ok":false`, `"summary":"No mail provider extension`}, TestAppFactory: factory},
+		{Name: "reporting as guest", Method: http.MethodGet, URL: "/api/_ext/bulkmail/reporting",
+			ExpectedStatus: 401, ExpectedContent: []string{`"data":{}`}, TestAppFactory: factory},
 		{Name: "guest", Method: http.MethodPost, URL: "/api/_ext/bulkmail/preview-footer",
 			Body: strings.NewReader(`{}`), ExpectedStatus: 401, ExpectedContent: []string{`"data":{}`}, TestAppFactory: factory},
 		{Name: "not in the contract", Method: http.MethodPost, URL: "/api/_c/bulkmail/v1/preview-footer", Headers: auth,
@@ -496,6 +500,11 @@ func TestPreviewFooterRoute(t *testing.T) {
 	} {
 		sc.DisableTestAppCleanup = true
 		sc.Test(t)
+	}
+	// status isn't a setting: settings/v1 doesn't carry it
+	got, err := settingsSection{bm}.Get(t.Context())
+	if err != nil || strings.Contains(string(got), `"reporting"`) {
+		t.Fatalf("settings: %s %v", got, err)
 	}
 	bm.StopSender()
 }
