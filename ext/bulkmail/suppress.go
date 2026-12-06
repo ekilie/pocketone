@@ -147,8 +147,12 @@ func (bm *BulkMail) suppressWithHook(h interface {
 	})
 }
 
-// complaintBrake pauses a campaign when complaints pass 0.3% of its sends (and at least 3).
+// complaintBrake pauses a campaign (or mail template) when complaints pass 0.3% of its sends (and at least 3).
 func (bm *BulkMail) complaintBrake(campaignId string) {
+	if t, err := bm.app.FindRecordById(TemplatesId, campaignId); err == nil {
+		bm.templateComplaintBrake(t)
+		return
+	}
 	c, err := bm.campaign(campaignId)
 	if err != nil || c.GetString("status") != StatusSending {
 		return

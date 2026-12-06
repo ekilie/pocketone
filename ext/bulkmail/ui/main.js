@@ -6,6 +6,8 @@
     const X = "_bulkmail_suppressions";
     const T = "_bulkmail_topics";
     const U = "_bulkmail_unsubscribes";
+    const TP = "_bulkmail_templates";
+    const TS = "_bulkmail_template_sends";
     // the Topic dropdown's two choices that aren't topics
     const TRANSACTIONAL = "__transactional";
     const NEW_TOPIC = "__new";
@@ -17,7 +19,6 @@
         paused: "warning",
         done: "success",
         canceled: "danger",
-        template: "info",
     };
 
     app.store.headerLinks.splice(Math.max(app.store.headerLinks.length - 1, 0), 0, {
@@ -26,9 +27,13 @@
         label: "Mail",
     });
 
-    // bulk mail's API is contracts: bulkmail/v1 for campaigns, settings/v1 for its settings
+    // bulk mail's API is contracts: bulkmail/v1 for campaigns, settings/v1 for its settings; its own screens also call
+    // its unpublished routes (/api/_ext/bulkmail/...)
     function api(op, body) {
         return app.pb.send("/api/_c/bulkmail/v1/" + op, { method: "POST", body });
+    }
+    function ext(path, body) {
+        return app.pb.send("/api/_ext/bulkmail/" + path, { method: "POST", body });
     }
     async function getSettings() {
         return (await app.pb.send("/api/_c/settings/v1/get", { query: { extension: "bulkmail" } })).values;
@@ -44,6 +49,7 @@
     function sidebar() {
         const links = [
             ["#/bulkmail", "ri-mail-send-line", "Campaigns"],
+            ["#/bulkmail/templates", "ri-file-copy-2-line", "Templates"],
             ["#/bulkmail/topics", "ri-price-tag-3-line", "Topics"],
             ["#/bulkmail/suppressions", "ri-mail-forbid-line", "Suppressions"],
             ["#/bulkmail/settings", "ri-settings-3-line", "Settings"],
@@ -116,6 +122,84 @@
     function topicLabel(c) {
         if (c.transactional) return t.span({ className: "txt-hint" }, "Transactional");
         return c.expand?.topic ? c.expand.topic.name : t.span({ className: "txt-hint" }, "N/A");
+    }
+
+    function field(label, input, hint) {
+        // like the stock forms: the help text goes under the field box, not inside it
+        return t.div(null, t.div({ className: "field" }, t.label({}, label), input), hint ? t.div({ className: "field-help" }, hint) : null);
+    }
+
+    // topicPicker is the Topic dropdown campaigns and mail templates share: Transactional, the topics in their order,
+    // and "+ New topic", which shows a name box. data.c is the record being edited (transactional, topic); data
+    // gets topics, addingTopic and newTopic.
+    function topicPicker(data, { editable, onpick = () => {} }) {
+        async function load() {
+            data.topics = await app.pb.collection(T).getFullList({ sort: "sort,created" });
+        }
+        function value() {
+            return data.c.transactional ? TRANSACTIONAL : (data.c.topic || "");
+        }
+        function pick(v) {
+            onpick();
+            if (v === NEW_TOPIC) {
+                data.newTopic = "";
+                data.addingTopic = true;
+                return;
+            }
+            data.addingTopic = false;
+            data.c.transactional = v === TRANSACTIONAL;
+            data.c.topic = v === TRANSACTIONAL ? "" : v;
+        }
+        async function create() {
+            const name = (data.newTopic || "").trim();
+            if (!name) return;
+            try {
+                const tp = await app.pb.collection(T).create({ name });
+                await load();
+                pick(tp.id);
+            } catch (err) {
+                fail(err);
+            }
+        }
+        function check() {
+            if (!data.c.transactional && !data.c.topic) throw new Error("Choose a topic, or Transactional.");
+        }
+        const fields = () => [
+            t.div({ className: "col-lg-6" }, field("Topic",
+                app.components.select({
+                    required: true,
+                    disabled: () => !editable(),
+                    options: () => [
+                        { value: TRANSACTIONAL, label: "Transactional (account notice)" },
+                        ...data.topics.map((tp) => ({ value: tp.id, label: tp.name })),
+                        { value: NEW_TOPIC, label: "+ New topic" },
+                    ],
+                    value: () => data.addingTopic ? NEW_TOPIC : value(),
+                    onchange: (sel) => pick(sel?.[0]?.value || ""),
+                }),
+                () => data.c.transactional
+                    ? "Only for notices about someone's account or subscription, such as a billing change; offers and announcements need a topic. Sends with no unsubscribe footer or List-Unsubscribe headers, and to unsubscribed addresses too; bounced, complained and manually suppressed addresses are still skipped."
+                    : "Readers can unsubscribe from this topic alone; the footer also links to all their topics.",
+            )),
+            !data.addingTopic ? t.div({ className: "col-lg-6" }) : t.div({ className: "col-lg-6" }, field("New topic",
+                t.div({ className: "flex gap-sm" },
+                    t.input({ type: "text", placeholder: "New sponsors", value: "", autofocus: true, // starts empty: reading data.newTopic here would redraw the box on every key
+                        oninput: (e) => (data.newTopic = e.target.value),
+                        onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); create(); } } }),
+                    t.button({ type: "button", className: "btn sm", onclick: create }, "Create"),
+                    t.button({ type: "button", className: "btn sm transparent", onclick: () => (data.addingTopic = false) }, "Cancel"),
+                ),
+            )),
+        ];
+        return { load, check, fields };
+    }
+
+    // preview shows a rendered message: subject, recipient and sender, and the HTML in a sandboxed frame
+    function previewBox(p) {
+        return t.div({ className: "col-lg-12" },
+            t.p({}, t.strong({}, p.subject), t.span({ className: "txt-hint" }, ` · to ${p.to} · from ${p.from}`)),
+            t.iframe({ className: "bulkmail-preview", sandbox: "", srcdoc: p.html || "<pre>" + p.text + "</pre>", style: "width:100%;height:420px;border:1px solid var(--surfaceAlt2Color);border-radius:var(--borderRadius);background:#fff" }),
+        );
     }
 
     function progress(c) {
@@ -226,52 +310,13 @@
             topics: [],
             addingTopic: false, // "+ New topic" picked: show the name box
             newTopic: "", // the name being typed
-            runs: [], // a template's runs
         });
         let unsubscribe;
 
         function editable() {
-            return data.c && ["draft", "paused", "done", "scheduled", "template"].includes(data.c.status);
+            return data.c && ["draft", "paused", "done", "scheduled"].includes(data.c.status);
         }
-
-        async function loadTopics() {
-            data.topics = await app.pb.collection(T).getFullList({ sort: "sort,created" });
-        }
-        async function loadRuns() {
-            if (data.c?.status !== "template") return;
-            try {
-                data.runs = (await app.pb.collection(C).getList(1, 20, {
-                    filter: app.pb.filter("template_of = {:id}", { id }), sort: "-created",
-                })).items;
-            } catch (err) {
-                fail(err);
-            }
-        }
-        function topicValue() {
-            return data.c.transactional ? TRANSACTIONAL : (data.c.topic || "");
-        }
-        function pickTopic(v) {
-            data.count = null;
-            if (v === NEW_TOPIC) {
-                data.newTopic = "";
-                data.addingTopic = true;
-                return;
-            }
-            data.addingTopic = false;
-            data.c.transactional = v === TRANSACTIONAL;
-            data.c.topic = v === TRANSACTIONAL ? "" : v;
-        }
-        async function createTopic() {
-            const name = (data.newTopic || "").trim();
-            if (!name) return;
-            try {
-                const tp = await app.pb.collection(T).create({ name });
-                await loadTopics();
-                pickTopic(tp.id);
-            } catch (err) {
-                fail(err);
-            }
-        }
+        const topics = topicPicker(data, { editable, onpick: () => (data.count = null) });
 
         function init(c) {
             data.c = c;
@@ -284,9 +329,8 @@
 
         async function load() {
             try {
-                init(await app.pb.collection(C).getOne(id, { expand: "template_of" }));
-                await loadTopics();
-                loadRuns();
+                init(await app.pb.collection(C).getOne(id));
+                await topics.load();
                 // collections and views: a view can shape exactly the audience and template data a campaign needs
                 data.collections = (await app.pb.collections.getFullList({ sort: "name" }))
                     .filter((c) => !c.name.startsWith("_"));
@@ -385,7 +429,7 @@
             let vars;
             try {
                 vars = varsValue();
-                if (!data.c.transactional && !data.c.topic) throw new Error("Choose a topic, or Transactional.");
+                topics.check();
             } catch (err) {
                 app.toasts.error(err.message);
                 return false;
@@ -404,7 +448,7 @@
                     repeat_days: data.c.repeat_days || 0, repeat_until: data.c.repeat_days ? data.c.repeat_until || "" : "",
                     transactional: !!data.c.transactional, topic: data.c.transactional ? "" : data.c.topic || "",
                     audience: a, vars,
-                }, { expand: "template_of" }));
+                }));
                 return true;
             } catch (err) {
                 fail(err);
@@ -436,12 +480,6 @@
                 app.toasts.success("Test sent to " + (data.c.test_to || "the test address") + ".");
             }
         });
-        // a template never sends itself: code fires copies of it ($bulkmail.trigger)
-        const setTemplate = (on) => () => run("template", async () => {
-            if (!(await save())) return;
-            init(await app.pb.collection(C).update(id, { status: on ? "template" : "draft" }, { expand: "template_of" }));
-            loadRuns();
-        });
         const action = (name, confirmText) => () => {
             const go = () => run(name, async () => {
                 if (name === "start" && !(await save())) return;
@@ -455,10 +493,6 @@
             }
         };
 
-        function field(label, input, hint) {
-            // like the stock forms: the help text goes under the field box, not inside it
-            return t.div(null, t.div({ className: "field" }, t.label({}, label), input), hint ? t.div({ className: "field-help" }, hint) : null);
-        }
         function text(key, attrs = {}) {
             return t.input({
                 type: "text", ...attrs,
@@ -474,13 +508,6 @@
             layout({
                 crumbs: [t.a({ href: "#/bulkmail" }, "Mail"), () => app.store.title],
                 primary: [
-                    () => !data.c ? null : (data.c.status === "draft" && !data.c.template_of
-                                ? t.button({ type: "button", className: "btn outline", onclick: setTemplate(true), title: "Code fires a template with $bulkmail.trigger; it never sends itself." },
-                                    t.i({ className: "ri-flashlight-line" }), t.span({ className: "txt" }, "Make template"))
-                                : null),
-                    () => !data.c ? null : (data.c.status === "template"
-                                ? t.button({ type: "button", className: "btn outline", onclick: setTemplate(false) }, t.span({ className: "txt" }, "Back to draft"))
-                                : null),
                     () => !data.c ? null : (["draft", "done"].includes(data.c.status)
                                 ? t.button({ type: "button", className: "btn success", onclick: action("start", data.c.status === "done"
                                     ? "Send to new matches? Addresses already in the ledger aren't mailed again."
@@ -515,52 +542,12 @@
                             () => data.c.repeat_next
                                 ? t.a({ className: "txt-hint", href: "#/bulkmail/campaigns/" + data.c.repeat_next }, "· Next run")
                                 : null,
-                            () => data.c.template_of
-                                ? t.a({ className: "txt-hint", href: "#/bulkmail/campaigns/" + data.c.template_of },
-                                    "· Triggered from " + (data.c.expand?.template_of?.name || "a template") + (data.c.trigger_key ? ` (key ${data.c.trigger_key})` : ""))
-                                : null,
-                        ),
-
-                        // a template: how to fire it, and its runs
-                        () => data.c.status !== "template" ? null : t.div({ className: "col-lg-12" },
-                            t.div({ className: "alert info" },
-                                t.p({}, "A template never sends itself. Fire it from a hook in pb_hooks; each trigger sends a copy, once per key:"),
-                                t.pre({ className: "txt-mono m-t-xs" },
-                                    `$bulkmail.trigger(${JSON.stringify(data.c.name)}, {\n  key: record.id,        // once per key\n  vars: { name: "..." },  // {{name}} in the subject and body\n  hold: "10m",           // time to cancel a mistake\n})`),
-                            ),
-                            t.p({ className: "txt-hint m-t-sm" }, () => data.runs.length ? `Runs (latest ${data.runs.length}):` : "No runs yet."),
-                            () => data.runs.map((r) => t.div({},
-                                t.a({ href: "#/bulkmail/campaigns/" + r.id }, r.name), " ", statusLabel(r), " ", progress(r))),
                         ),
 
                         // content
                         t.div({ className: "col-lg-6" }, field("Name", text("name", { required: true }))),
                         t.div({ className: "col-lg-6" }, field("Subject", text("subject"), "Placeholders: {{record.field}}, {{campaign.name}}, vars.")),
-                        t.div({ className: "col-lg-6" }, field("Topic",
-                            app.components.select({
-                                required: true,
-                                disabled: () => !editable(),
-                                options: () => [
-                                    { value: TRANSACTIONAL, label: "Transactional (account notice)" },
-                                    ...data.topics.map((tp) => ({ value: tp.id, label: tp.name })),
-                                    { value: NEW_TOPIC, label: "+ New topic" },
-                                ],
-                                value: () => data.addingTopic ? NEW_TOPIC : topicValue(),
-                                onchange: (sel) => pickTopic(sel?.[0]?.value || ""),
-                            }),
-                            () => data.c.transactional
-                                ? "Only for notices about someone's account or subscription, such as a billing change; offers and announcements need a topic. Sends with no unsubscribe footer or List-Unsubscribe headers, and to unsubscribed addresses too; bounced, complained and manually suppressed addresses are still skipped."
-                                : "Readers can unsubscribe from this topic alone; the footer also links to all their topics.",
-                        )),
-                        () => !data.addingTopic ? t.div({ className: "col-lg-6" }) : t.div({ className: "col-lg-6" }, field("New topic",
-                            t.div({ className: "flex gap-sm" },
-                                t.input({ type: "text", placeholder: "New sponsors", value: "", autofocus: true, // starts empty: reading data.newTopic here would redraw the box on every key
-                                    oninput: (e) => (data.newTopic = e.target.value),
-                                    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); createTopic(); } } }),
-                                t.button({ type: "button", className: "btn sm", onclick: createTopic }, "Create"),
-                                t.button({ type: "button", className: "btn sm transparent", onclick: () => (data.addingTopic = false) }, "Cancel"),
-                            ),
-                        )),
+                        topics.fields,
                         t.div({ className: "col-lg-12" }, field("Body",
                             app.components.tinymce({
                                 value: () => c.html || "",
@@ -697,12 +684,7 @@
                                 t.span({ className: "txt" }, "Save changes")),
                         ),
 
-                        () => data.preview
-                            ? t.div({ className: "col-lg-12" },
-                                t.p({}, t.strong({}, data.preview.subject), t.span({ className: "txt-hint" }, ` · to ${data.preview.to} · from ${data.preview.from}`)),
-                                t.iframe({ className: "bulkmail-preview", sandbox: "", srcdoc: data.preview.html || "<pre>" + data.preview.text + "</pre>", style: "width:100%;height:420px;border:1px solid var(--surfaceAlt2Color);border-radius:var(--borderRadius);background:#fff" }),
-                            )
-                            : null,
+                        () => data.preview ? previewBox(data.preview) : null,
 
                         // ledger
                         t.div({ className: "col-lg-12 flex gap-sm m-t-base" },
@@ -733,6 +715,363 @@
     });
 
     // ---------------------------------------------------------------------------------------------------------
+    // mail templates: mail that code sends to whoever it names ($bulkmail.send), with no audience or schedule
+
+    function sendLabel(s) {
+        const cls = { sent: "success", failed: "danger", held: "info", queued: "warning", canceled: "" }[s.status] || "";
+        return t.span({ className: `label ${cls}` }, s.status);
+    }
+
+    // sends7d counts each template's sends (any status) in the last 7 days
+    async function sends7d() {
+        const since = new Date(Date.now() - 7 * 864e5).toISOString().replace("T", " ");
+        const rows = await app.pb.collection(TS).getFullList({ fields: "template", filter: app.pb.filter("created >= {:since}", { since }) });
+        return rows.reduce((m, r) => ((m[r.template] = (m[r.template] || 0) + 1), m), {});
+    }
+
+    app.routes.superuserOnly("#/bulkmail/templates", () => {
+        app.store.title = "Templates";
+        const data = store({ loading: true, items: [], counts: {} });
+
+        async function load() {
+            data.loading = true;
+            try {
+                const [items, counts] = await Promise.all([
+                    app.pb.collection(TP).getFullList({ sort: "name", expand: "topic" }),
+                    sends7d(),
+                ]);
+                data.items = items;
+                data.counts = counts;
+            } catch (err) {
+                fail(err);
+            }
+            data.loading = false;
+        }
+
+        async function create() {
+            try {
+                let name = "new-template";
+                for (let n = 2; data.items.some((x) => x.name === name); n++) name = "new-template-" + n;
+                const tp = await app.pb.collection(TP).create({ name, transactional: true, vars: {} });
+                window.location.hash = "#/bulkmail/templates/" + tp.id;
+            } catch (err) {
+                fail(err);
+            }
+        }
+
+        load();
+
+        const newButton = (cls) => t.button({ type: "button", className: cls, onclick: create },
+            t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, "New template"));
+
+        return layout({
+            crumbs: ["Mail", "Templates"],
+            secondary: [app.components.refreshButton({ onclick: load })],
+            primary: [newButton("btn")],
+            wide: true,
+            total: () => data.items.length,
+        },
+            t.p({ className: "txt-hint m-b-sm" }, "Mail templates are mail your code sends to whoever it names, when it names them: a welcome when an account is verified, a notice when a talk is accepted. They have no audience or schedule; campaigns do."),
+            t.div({ className: "page-table-wrapper" },
+                t.table({ className: "responsive-table" },
+                    t.thead({ className: "sticky" }, t.tr(null,
+                        t.th(null, "Name"), t.th(null, "Topic"), t.th(null, "Sends (7 days)"), t.th(null, "Status"), t.th(null, "Updated"))),
+                    t.tbody(null, () => {
+                        if (!data.items.length) {
+                            return data.loading
+                                ? t.tr(null, t.td({ colSpan: 99, style: "height:59px" }, t.span({ className: "skeleton-loader" })))
+                                : emptyRow("No mail templates yet.", newButton("btn secondary expanded-lg m-t-10"));
+                        }
+                        return data.items.map((tp) => {
+                            const open = () => (window.location.hash = "#/bulkmail/templates/" + tp.id);
+                            return t.tr({ tabIndex: 0, className: "handle", onclick: open,
+                                onkeypress: (e) => { if (e.key == "Enter" || e.key == " ") { e.preventDefault(); open(); } } },
+                                t.td({ className: "txt-bold txt-mono" }, tp.name),
+                                t.td(null, topicLabel(tp)),
+                                t.td(null, String(data.counts[tp.id] || 0)),
+                                t.td(null, tp.paused ? t.span({ className: "label warning" }, "paused") : t.span({ className: "label success" }, "active")),
+                                t.td(null, date(tp.updated)),
+                            );
+                        });
+                    }),
+                ),
+            ),
+        );
+    });
+
+    app.routes.superuserOnly("#/bulkmail/templates/{id}", (route) => {
+        const id = route.params.id;
+        app.store.title = "Template";
+        const data = store({
+            loading: true,
+            busy: false,
+            c: null,
+            varsJSON: "{}",
+            topics: [],
+            addingTopic: false,
+            newTopic: "",
+            collections: [],
+            aboutCollection: "", // "" : an address
+            aboutId: "",
+            aboutEmail: "",
+            testTo: app.store.superuser?.email || "",
+            preview: null,
+            sends: [],
+            sendsFilter: "",
+        });
+        let unsubscribe;
+        const editable = () => !!data.c;
+        const topics = topicPicker(data, { editable });
+
+        function init(c) {
+            data.c = c;
+            data.varsJSON = JSON.stringify(c.vars || {}, null, 2);
+            app.store.title = c.name;
+        }
+
+        async function load() {
+            try {
+                init(await app.pb.collection(TP).getOne(id));
+                await topics.load();
+                data.collections = (await app.pb.collections.getFullList({ sort: "name" }))
+                    .filter((c) => !c.name.startsWith("_") && c.type !== "view");
+                const users = data.collections.find((c) => c.name === "users");
+                data.aboutCollection = users ? "users" : "";
+                unsubscribe = await app.pb.collection(TS).subscribe("*", (e) => {
+                    if (e.record.template === id) loadSends();
+                });
+                loadSends();
+            } catch (err) {
+                fail(err);
+            }
+            data.loading = false;
+        }
+
+        async function loadSends() {
+            try {
+                data.sends = (await app.pb.collection(TS).getList(1, 50, {
+                    filter: app.pb.filter("template = {:id}" + (data.sendsFilter ? " && status = {:st}" : ""), { id, st: data.sendsFilter }),
+                    sort: "-created",
+                })).items;
+            } catch (err) {
+                fail(err);
+            }
+        }
+
+        function varsValue() {
+            let v;
+            try {
+                v = JSON.parse(data.varsJSON || "{}");
+            } catch (_) {
+                throw new Error("Default vars aren't valid JSON.");
+            }
+            if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error('Default vars must be an object, such as {"name": "value"}.');
+            return v;
+        }
+
+        async function save() {
+            let vars;
+            try {
+                vars = varsValue();
+                topics.check();
+                if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(data.c.name || "")) throw new Error("Name it with letters, digits, - _ and . (code sends it by this name).");
+            } catch (err) {
+                app.toasts.error(err.message);
+                return false;
+            }
+            try {
+                init(await app.pb.collection(TP).update(id, {
+                    name: data.c.name, subject: data.c.subject, html: data.c.html,
+                    transactional: !!data.c.transactional, topic: data.c.transactional ? "" : data.c.topic || "", vars,
+                }));
+                return true;
+            } catch (err) {
+                fail(err);
+                return false;
+            }
+        }
+
+        async function run(fn) {
+            if (data.busy) return;
+            data.busy = true;
+            try {
+                await fn();
+            } catch (err) {
+                fail(err);
+            }
+            data.busy = false;
+        }
+
+        // who Preview and Send test render for: a record, an address, or (neither) a stand-in
+        function about() {
+            if (data.aboutCollection) return data.aboutId ? { collection: data.aboutCollection, id: data.aboutId } : null;
+            return data.aboutEmail.trim() || null;
+        }
+        const pickRecord = () => app.modals.openRecordsPicker({
+            collection: data.aboutCollection,
+            selectedIds: data.aboutId ? [data.aboutId] : [],
+            maxSelect: 1,
+            onselect: (records) => (data.aboutId = records[0]?.id || ""),
+        });
+
+        const doSave = () => run(async () => { if (await save()) app.toasts.success("Saved."); });
+        const doPreview = () => run(async () => {
+            if (await save()) data.preview = await ext("templates/preview", { template: id, about: about() });
+        });
+        const doTest = () => run(async () => {
+            if (await save()) {
+                await ext("templates/test", { template: id, about: about(), to: data.testTo });
+                app.toasts.success("Test sent to " + data.testTo + ".");
+            }
+        });
+        const doPause = (paused) => () => run(async () => {
+            init(await app.pb.collection(TP).update(id, { paused, paused_reason: "" }));
+            app.toasts.success(paused ? "Paused: sends queue and wait." : "Unpaused: queued sends go out.");
+        });
+        const cancelSend = (s) => app.modals.confirm(`Cancel the send to ${s.email}?`, () => run(async () => {
+            await ext("templates/cancel", { send: s.id });
+            loadSends();
+        }));
+        const remove = () => app.modals.confirm("Delete this mail template? Code that sends it will fail, and its sends go with it.", () => run(async () => {
+            await app.pb.collection(TP).delete(id);
+            window.location.hash = "#/bulkmail/templates";
+        }));
+
+        function text(key, attrs = {}) {
+            return t.input({
+                type: "text", ...attrs,
+                value: () => data.c[key] ?? "",
+                oninput: (e) => (data.c[key] = e.target.value),
+            });
+        }
+
+        load();
+
+        return t.div({ className: "page-bulkmail-template", onunmount: () => unsubscribe?.() },
+            layout({
+                crumbs: [t.a({ href: "#/bulkmail" }, "Mail"), t.a({ href: "#/bulkmail/templates" }, "Templates"), () => app.store.title],
+                secondary: [
+                    t.button({ type: "button", className: "btn sm circle transparent danger", title: "Delete", onclick: remove },
+                        t.i({ className: "ri-delete-bin-line", ariaHidden: true })),
+                ],
+                primary: [
+                    // one button whose look follows the state: rebuilding it on every change of data.c (an edit's blur
+                    // as you click) would swallow the click
+                    t.button({
+                        type: "button",
+                        hidden: () => !data.c,
+                        className: () => `btn ${data.c?.paused ? "success" : "warning"}`,
+                        title: () => data.c?.paused ? "Send what's queued, and new sends as they come." : "Sends queue and wait until you unpause.",
+                        onclick: () => doPause(!data.c.paused)(),
+                    },
+                        t.i({ className: () => data.c?.paused ? "ri-play-line" : "ri-pause-line", ariaHidden: true }),
+                        t.span({ className: "txt" }, () => data.c?.paused ? "Unpause" : "Pause")),
+                ],
+            },
+                () => {
+                    if (data.loading || !data.c) {
+                        return t.div({ className: "block txt-center" }, t.span({ className: "loader lg" }));
+                    }
+                    const c = data.c;
+                    return t.div(
+                        { className: "grid", inert: () => data.busy },
+
+                        () => data.c.paused
+                            ? t.div({ className: "col-lg-12" }, t.div({ className: "alert warning" },
+                                t.p({}, "Paused: sends queue and wait. Unpause to send them.", data.c.paused_reason ? " " + data.c.paused_reason : "")))
+                            : null,
+
+                        // how it's fired
+                        t.div({ className: "col-lg-12" }, t.div({ className: "alert info" },
+                            t.p({}, "Code sends it, usually from a hook in pb_hooks. `to` is a record, an address, a filter or a list; a key sends it once per address:"),
+                            t.pre({ className: "txt-mono m-t-xs" }, () =>
+                                `$bulkmail.send(${JSON.stringify(data.c.name)}, {\n  to: e.record,           // or "ann@example.com", or { collection: "users", filter: "team = {:t}", params: { t } }\n  key: e.record.id,       // once per key and address\n  vars: { name: "..." },  // {{name}} in the subject and body\n  hold: "10m",            // optional: time to cancel a mistake\n})`),
+                        )),
+
+                        // content
+                        t.div({ className: "col-lg-6" }, field("Name", text("name", { required: true, className: "txt-mono" }), "What code sends it by.")),
+                        t.div({ className: "col-lg-6" }, field("Subject", text("subject"), "Placeholders: {{record.field}}, {{email}}, vars.")),
+                        topics.fields,
+                        t.div({ className: "col-lg-12" }, field("Body",
+                            app.components.tinymce({
+                                value: () => c.html || "",
+                                onchange: (v) => (data.c.html = v),
+                            }),
+                            "{{record.name}} for a record recipient, {{if record.field}}…{{else}}…{{end}} blocks, {{topic}}, {{unsubscribe_url}}, {{settings_url}}. An unsubscribe footer is added unless it's transactional.",
+                        )),
+                        t.div({ className: "col-lg-12" }, field("Default vars (JSON)",
+                            t.textarea({ rows: 3, className: "txt-mono", value: () => data.varsJSON, oninput: (e) => (data.varsJSON = e.target.value) }),
+                            "{{name}} values; each send's vars override them.",
+                        )),
+                        t.div({ className: "col-lg-12 flex gap-sm" },
+                            t.div({ className: "m-r-auto" }),
+                            t.button({ type: "button", className: "btn expanded", onclick: doSave }, t.span({ className: "txt" }, "Save changes")),
+                        ),
+
+                        // preview and test
+                        t.div({ className: "col-lg-12" }, t.hr(), t.h6({}, "Preview and test")),
+                        t.div({ className: "col-lg-3" }, field("Render for",
+                            app.components.select({
+                                required: true,
+                                options: () => [{ value: "", label: "An email address" },
+                                    ...data.collections.map((col) => ({ value: col.name, label: `A ${col.name} record` }))],
+                                value: () => data.aboutCollection,
+                                onchange: (sel) => { data.aboutCollection = sel?.[0]?.value || ""; data.aboutId = ""; },
+                            }))),
+                        () => data.aboutCollection
+                            ? t.div({ className: "col-lg-5" }, field("Record",
+                                t.div({ className: "flex gap-sm" },
+                                    t.input({ type: "text", className: "txt-mono", placeholder: "Record id (empty: a stand-in)", value: () => data.aboutId,
+                                        oninput: (e) => (data.aboutId = e.target.value.trim()) }),
+                                    t.button({ type: "button", className: "btn sm secondary", onclick: pickRecord }, "Pick"),
+                                )))
+                            : t.div({ className: "col-lg-5" }, field("Email",
+                                t.input({ type: "email", placeholder: "someone@example.com", value: () => data.aboutEmail,
+                                    oninput: (e) => (data.aboutEmail = e.target.value) }))),
+                        t.div({ className: "col-lg-4" }, field("Send test to",
+                            t.input({ type: "email", value: () => data.testTo, oninput: (e) => (data.testTo = e.target.value) }))),
+                        t.div({ className: "col-lg-12 flex gap-sm" },
+                            t.button({ type: "button", className: "btn outline", onclick: doPreview },
+                                t.i({ className: "ri-eye-line", ariaHidden: true }), t.span({ className: "txt" }, "Preview")),
+                            t.button({ type: "button", className: "btn outline", onclick: doTest },
+                                t.i({ className: "ri-mail-send-line", ariaHidden: true }), t.span({ className: "txt" }, "Send test")),
+                        ),
+                        () => data.preview ? previewBox(data.preview) : null,
+
+                        // sends
+                        t.div({ className: "col-lg-12 flex gap-sm m-t-base" },
+                            t.h6({}, "Sends"),
+                            t.div({ className: "flex-fill" }),
+                            app.components.refreshButton({ className: "btn sm transparent secondary circle rotate-btn", onclick: loadSends }),
+                            t.div({ style: "width:160px" }, app.components.select({
+                                options: ["", "held", "queued", "sent", "skipped", "failed", "canceled"].map((v) => ({ value: v, label: v || "All statuses" })),
+                                value: () => data.sendsFilter,
+                                onchange: (sel) => { data.sendsFilter = sel?.[0]?.value || ""; loadSends(); },
+                            })),
+                        ),
+                        t.div({ className: "col-lg-12" }, t.table({ className: "responsive-table" },
+                            t.thead(null, t.tr(null, t.th(null, "Email"), t.th(null, "Key"), t.th(null, "Status"), t.th(null, "Reason"),
+                                t.th(null, "When"), t.th({ style: "width:90px" }, ""))),
+                            t.tbody(null, () => !data.sends.length
+                                ? emptyRow(data.sendsFilter ? `No ${data.sendsFilter} sends.` : "Nothing sent yet.")
+                                : data.sends.map((s) => t.tr(null,
+                                    t.td(null, s.email),
+                                    t.td({ className: "txt-mono txt-hint" }, s.key || ""),
+                                    t.td(null, sendLabel(s)),
+                                    t.td({ className: "txt-hint" }, s.reason || s.error || ""),
+                                    t.td(null, date(s.sent_at || (s.status === "held" || s.status === "queued" ? s.due : s.updated))),
+                                    t.td(null, s.status === "held" || s.status === "queued"
+                                        ? t.button({ type: "button", className: "btn sm transparent danger", onclick: () => cancelSend(s) }, "Cancel")
+                                        : null),
+                                ))),
+                        )),
+                    );
+                },
+            ),
+        );
+    });
+
+    // ---------------------------------------------------------------------------------------------------------
     // topics: what campaigns are about. Readers unsubscribe per topic; this order is the one their preferences page
     // shows.
 
@@ -743,13 +1082,14 @@
         async function load() {
             data.loading = true;
             try {
-                const [items, campaigns, unsubs] = await Promise.all([
+                const [items, campaigns, templates, unsubs] = await Promise.all([
                     app.pb.collection(T).getFullList({ sort: "sort,created" }),
                     app.pb.collection(C).getFullList({ fields: "topic", filter: "topic != ''" }),
+                    app.pb.collection(TP).getFullList({ fields: "topic", filter: "topic != ''" }),
                     app.pb.collection(U).getFullList({ fields: "topic" }),
                 ]);
                 const tally = (rows) => rows.reduce((m, r) => ((m[r.topic] = (m[r.topic] || 0) + 1), m), {});
-                data.used = tally(campaigns);
+                data.used = tally([...campaigns, ...templates]);
                 data.unsubscribed = tally(unsubs);
                 data.items = items;
             } catch (err) {
@@ -804,12 +1144,12 @@
             wide: true,
             total: () => data.items.length,
         },
-            t.p({ className: "txt-hint m-b-sm" }, "Each campaign that isn't transactional has a topic. Its unsubscribe link removes the reader from that topic only; the footer's Settings link shows them every topic, in this order. Renaming a topic keeps its campaigns and unsubscribes."),
+            t.p({ className: "txt-hint m-b-sm" }, "Each campaign and mail template that isn't transactional has a topic. Its unsubscribe link removes the reader from that topic only; the footer's Settings link shows them every topic, in this order. Renaming a topic keeps its campaigns, mail templates and unsubscribes."),
             t.div({ className: "page-table-wrapper", inert: () => data.busy },
                 t.table({ className: "responsive-table" },
                     t.thead({ className: "sticky" }, t.tr(null,
                         t.th({ style: "width:80px" }, "Order"), t.th(null, "Name"), t.th(null, "Description"),
-                        t.th(null, "Campaigns"), t.th(null, "Unsubscribed"), t.th({ style: "width:60px" }, ""))),
+                        t.th(null, "Used by"), t.th(null, "Unsubscribed"), t.th({ style: "width:60px" }, ""))),
                     t.tbody(null, () => {
                         if (!data.items.length) {
                             return data.loading
@@ -831,7 +1171,7 @@
                             t.td(null, String(data.unsubscribed[tp.id] || 0)),
                             t.td(null, t.button({
                                 type: "button", className: "btn sm circle transparent danger",
-                                title: data.used[tp.id] ? "Campaigns use this topic" : "Delete",
+                                title: data.used[tp.id] ? "Campaigns or mail templates use this topic" : "Delete",
                                 disabled: !!data.used[tp.id], onclick: () => remove(tp),
                             }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }))),
                         ));

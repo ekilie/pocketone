@@ -58,6 +58,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Added
 
+- **Mail templates** in [Bulk Mail](ext/bulkmail/CHANGELOG.md): emails your code sends when something happens, such as a welcome email, with `$bulkmail.send("welcome", { to: user, key: user.id })`, `Send` in Go and bulkmail/v1 `send`. Mail → Templates writes, previews, tests, pauses them and lists their sends. They replace triggered campaigns (`$bulkmail.trigger`).
 - [Access](ext/access/README.md), a standard extension: the app's policy of who holds which contract scopes. Rows name an auth collection, an optional filter on the caller's record and the grants; extensions ship defaults, `pocketone.yaml` adds rows under `access: rows:`, and a superuser switches defaults off and adds rows in Settings → Access. The superusers row is fixed.
 - Any contract method marked `//op:` is an operation (HTTP, MCP tool, CLI, hooks); the rest stay in Go, so one contract can have both. Operations on a contract with many providers answer one entry per provider. `//contract:kind` is gone ([Operations](ext/contracts/ADDING.md#operations)).
 - mail.feedback/v1 `status` (`GET /api/_c/mail.feedback/v1/status`, MCP `mail_feedback_status`): whether each mail provider's bounces and complaints reach the app.

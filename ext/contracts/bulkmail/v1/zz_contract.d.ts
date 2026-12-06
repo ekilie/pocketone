@@ -49,19 +49,24 @@ declare namespace contracts.bulkmail.v1 {
   }
 
   /**
-   * TriggerInput fires a template.
+   * SendInput sends a mail template.
    */
-  interface TriggerInput {
+  interface SendInput {
     /**
-     * the template's name or record id
+     * the mail template's name or record id
      */
     template: string;
+    /**
+     * To is who gets it: an address, {"collection": "users", "id": "..."} (a record), {"collection": "users",
+     * "filter": "verified = true && team = {:team}", "params": {"team": "..."}} (params are bound), or an array of these.
+     */
+    to: any;
     /**
      * once-only key, such as the id of the record the mail is about
      */
     key: string;
     /**
-     * merged over the template's vars
+     * merged over the mail template's default vars
      */
     vars: Record<string, any>;
     /**
@@ -135,13 +140,12 @@ declare function onBulkmailPreview(handler: (e: contracts.CallEvent<contracts.bu
  */
 declare function onBulkmailTest(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.TestInput>) => void): void;
 /**
- * Trigger fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled
- * Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first
- * run and sends nothing.
+ * Send queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from
+ * now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
  *
- * Runs on every trigger call to bulkmail/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
+ * Runs on every send call to bulkmail/v1, from any surface (HTTP, Go, MCP, the CLI): change e.input, or throw to
  * refuse.
  *
  * @group PocketOne
  */
-declare function onBulkmailTrigger(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.TriggerInput>) => void): void;
+declare function onBulkmailSend(handler: (e: contracts.CallEvent<contracts.bulkmail.v1.SendInput>) => void): void;

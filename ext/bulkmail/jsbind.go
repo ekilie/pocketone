@@ -21,7 +21,7 @@ import (
 //	$bulkmail.suppress(email, [reason]), .unsuppress(email), .isSuppressed(email)
 //	$bulkmail.unsubscribe(email, [campaignId])                 -> suppresses and fires OnUnsubscribe
 //	$bulkmail.unsubscribeURL(email, [campaignId]), .settingsURL(email)
-//	$bulkmail.trigger(template, {key, vars, hold})           -> the run's campaign record
+//	$bulkmail.send(template, {to, key, vars, hold, app})       -> {queued, skipped}
 //	$bulkmail.limits()                                         -> {rate, daily, sentToday}
 //
 // To react to bulk mail activity from JS, use the regular record hooks on its collections, for example
@@ -141,22 +141,29 @@ func BindJS(app core.App, rt js.Runtime) {
 			}
 			return bm.SettingsURL(email), nil
 		},
-		"trigger": func(template string, opts map[string]any) (*core.Record, error) {
+		"send": func(template string, opts map[string]any) (map[string]any, error) {
 			bm, err := get()
 			if err != nil {
 				return nil, err
 			}
-			in := TriggerInput{}
+			in := SendInput{To: opts["to"]}
 			if k, ok := opts["key"]; ok && k != nil {
 				in.Key = toString(k)
 			}
 			if v, ok := opts["vars"].(map[string]any); ok {
 				in.Vars = v
 			}
+			if a, ok := opts["app"].(core.App); ok { // a transaction's app: $app.runInTransaction((txApp) => ...)
+				in.App = a
+			}
 			if in.Hold, err = parseHold(opts["hold"]); err != nil {
 				return nil, err
 			}
-			return bm.Trigger(template, in)
+			res, err := bm.Send(template, in)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"queued": res.Queued, "skipped": res.Skipped}, nil
 		},
 		"limits": func() (map[string]any, error) {
 			bm, err := get()

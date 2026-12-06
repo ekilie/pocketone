@@ -105,12 +105,22 @@ func (c campaigns) Preview(_ context.Context, _ extkit.Auth, in bulkmailv1.Previ
 	return p, nil
 }
 
-func (c campaigns) Trigger(_ context.Context, _ extkit.Auth, in bulkmailv1.TriggerInput) (bulkmailv1.Campaign, error) {
+func (c campaigns) Send(_ context.Context, _ extkit.Auth, in bulkmailv1.SendInput) (bulkmailv1.SendResult, error) {
 	hold, err := parseHold(in.Hold)
 	if err != nil {
-		return bulkmailv1.Campaign{}, bad(err)
+		return bulkmailv1.SendResult{}, bad(err)
 	}
-	return campaignOut(c.bm.Trigger(in.Template, TriggerInput{Key: in.Key, Vars: in.Vars, Hold: hold}))
+	var to any
+	if len(in.To) > 0 {
+		if err := json.Unmarshal(in.To, &to); err != nil {
+			return bulkmailv1.SendResult{}, bad(errors.New("to: " + err.Error()))
+		}
+	}
+	res, err := c.bm.Send(in.Template, SendInput{To: to, Key: in.Key, Vars: in.Vars, Hold: hold})
+	if err != nil {
+		return bulkmailv1.SendResult{}, bad(err)
+	}
+	return bulkmailv1.SendResult{Queued: res.Queued, Skipped: res.Skipped}, nil
 }
 
 func (c campaigns) Test(_ context.Context, _ extkit.Auth, in bulkmailv1.TestInput) (bulkmailv1.Sent, error) {

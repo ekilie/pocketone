@@ -47,8 +47,6 @@ func (bm *BulkMail) StartLimit(id string, limit int) (*core.Record, error) {
 	switch c.GetString("status") {
 	case StatusSending:
 		return c, nil
-	case StatusTemplate:
-		return nil, errors.New("a template doesn't send itself: fire it with a trigger (or copy it into a campaign)")
 	case StatusCanceled:
 		return nil, errors.New("this campaign was canceled; duplicate it to send again")
 	}
@@ -279,11 +277,16 @@ func (bm *BulkMail) validateCampaign(c *core.Record) error {
 // sender rules), so nothing sends without one.
 var errNoPostal = errors.New("set a postal address in Mail → Settings first: every campaign that isn't transactional shows it")
 
-// checkPostal refuses a campaign that isn't transactional while the postal address is empty.
+// checkPostal refuses a campaign or mail template that isn't transactional while the postal address is empty.
 func (bm *BulkMail) checkPostal(c *core.Record) error {
 	if c.GetBool("transactional") {
 		return nil
 	}
+	return bm.postalGate()
+}
+
+// postalGate is the postal address check alone.
+func (bm *BulkMail) postalGate() error {
 	s, err := bm.Settings()
 	if err != nil {
 		return err
@@ -300,6 +303,14 @@ func (bm *BulkMail) checkSend(c *core.Record) error {
 		return err
 	}
 	return bm.checkReporting(c)
+}
+
+// marketingGate is checkSend for mail that isn't transactional.
+func (bm *BulkMail) marketingGate() error {
+	if err := bm.postalGate(); err != nil {
+		return err
+	}
+	return bm.reportingGate()
 }
 
 // queue resolves the audience into ledger rows. Existing rows (any status) are left alone.
@@ -471,34 +482,66 @@ func (bm *BulkMail) from(c *core.Record) (mail.Address, error) {
 	return addr, nil
 }
 
-// buildMessage renders one recipient's message with the footer and List-Unsubscribe headers. A transactional
-// campaign gets neither, and its unsubscribe_url is empty: an account notice isn't something to opt out of.
+// mailSource is what a message is rendered from: a campaign or a mail template.
+type mailSource struct {
+	kind          string // "campaign" or "template": the {{campaign.*}} or {{template.*}} placeholder
+	id, name      string
+	header        string // the header that names it in the message, for feedback
+	subject, html string
+	text          string
+	from          mail.Address
+	transactional bool
+	topic         *core.Record // nil: none (or transactional)
+	vars          map[string]any
+}
+
+// campaignSource is a campaign as a mailSource.
+func (bm *BulkMail) campaignSource(c *core.Record) (mailSource, error) {
+	vars, err := bm.resolveVars(c)
+	if err != nil {
+		return mailSource{}, err
+	}
+	from, err := bm.from(c)
+	if err != nil {
+		return mailSource{}, err
+	}
+	src := mailSource{kind: "campaign", id: c.Id, name: c.GetString("name"), header: campaignHeader,
+		subject: c.GetString("subject"), html: c.GetString("html"), text: c.GetString("text"), from: from,
+		transactional: c.GetBool("transactional"), vars: vars}
+	if !src.transactional {
+		src.topic = bm.topicFor(c)
+	}
+	return src, nil
+}
+
+// buildMessage renders one recipient's campaign message.
 func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, error) {
+	src, err := bm.campaignSource(c)
+	if err != nil {
+		return nil, err
+	}
+	return bm.renderMessage(src, r)
+}
+
+// renderMessage renders one recipient's message with the footer and List-Unsubscribe headers. A transactional
+// source gets neither, and its unsubscribe_url is empty: an account notice isn't something to opt out of.
+func (bm *BulkMail) renderMessage(src mailSource, r Recipient) (*mailer.Message, error) {
 	s, err := bm.Settings()
 	if err != nil {
 		return nil, err
 	}
-	vars, err := bm.resolveVars(c)
-	if err != nil {
-		return nil, err
-	}
-	from, err := bm.from(c)
-	if err != nil {
-		return nil, err
-	}
+	from := src.from
 
-	transactional := c.GetBool("transactional")
 	unsub, manage, topicName := "", "", ""
-	var topic *core.Record
-	if !transactional {
-		unsub = bm.UnsubscribeURL(r.Email, c.Id)
+	if !src.transactional {
+		unsub = bm.UnsubscribeURL(r.Email, src.id)
 		manage = bm.SettingsURL(r.Email)
-		if topic = bm.topicFor(c); topic != nil {
-			topicName = topic.GetString("name")
+		if src.topic != nil {
+			topicName = src.topic.GetString("name")
 		}
 	}
 	data := map[string]any{}
-	for k, v := range vars {
+	for k, v := range src.vars {
 		data[k] = v
 	}
 	record := r.Data
@@ -510,25 +553,25 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 	data["unsubscribe_url"] = unsub
 	data["settings_url"] = manage
 	data["topic"] = topicName
-	data["campaign"] = map[string]any{"id": c.Id, "name": c.GetString("name")}
+	data[src.kind] = map[string]any{"id": src.id, "name": src.name}
 
-	subject, err := renderTemplate(c.GetString("subject"), data, false)
+	subject, err := renderTemplate(src.subject, data, false)
 	if err != nil {
 		return nil, fmt.Errorf("subject: %w", err)
 	}
-	htmlBody, err := renderTemplate(c.GetString("html"), data, true)
+	htmlBody, err := renderTemplate(src.html, data, true)
 	if err != nil {
 		return nil, fmt.Errorf("html: %w", err)
 	}
-	text, err := renderTemplate(c.GetString("text"), data, false)
+	text, err := renderTemplate(src.text, data, false)
 	if err != nil {
 		return nil, fmt.Errorf("text: %w", err)
 	}
 	if strings.TrimSpace(text) == "" {
 		text = htmlToText(htmlBody)
 	}
-	headers := map[string]string{campaignHeader: c.Id}
-	if !transactional {
+	headers := map[string]string{src.header: src.id}
+	if !src.transactional {
 		data["app_name"] = bm.app.Settings().Meta.AppName
 		footHTML, footText, err := renderFooter(bm.footer(s), data, s.PostalAddress)
 		if err != nil {
@@ -538,8 +581,8 @@ func (bm *BulkMail) buildMessage(c *core.Record, r Recipient) (*mailer.Message, 
 			htmlBody += footHTML
 		}
 		text += footText
-		if topic != nil {
-			headers["List-Id"] = bm.listID(topic)
+		if src.topic != nil {
+			headers["List-Id"] = bm.listID(src.topic)
 		}
 		// the footer's Unsubscribe link: mail apps show their own Unsubscribe button and POST to it (RFC 8058)
 		headers["List-Unsubscribe"] = "<" + unsub + ">"
@@ -614,10 +657,30 @@ func (bm *BulkMail) loop(stop, stopped chan struct{}) {
 	}
 }
 
-// Step does one unit of sender work (start a due scheduled campaign, or send one message) and returns how long to
-// wait before the next. Exported so hosts and tests can drive the sender without the goroutine.
+// Step does one unit of sender work (send one mail template message, start a due scheduled campaign, or send one
+// campaign message) and returns how long to wait before the next. Mail template sends go first: a welcome shouldn't
+// wait behind a 5,000-person campaign. Exported so hosts and tests can drive the sender without the goroutine.
 func (bm *BulkMail) Step() (time.Duration, error) {
 	now := bm.cfg.Now().UTC()
+
+	if bm.cfg.Daily != NoBulkMail {
+		send, err := bm.nextTemplateSend(now)
+		if err != nil {
+			return 0, err
+		}
+		if send != nil {
+			sentToday, err := bm.sentToday()
+			if err != nil {
+				return 0, err
+			}
+			if sentToday >= bm.cfg.Daily {
+				tomorrow := now.Truncate(24 * time.Hour).Add(24 * time.Hour)
+				return min(tomorrow.Sub(now), idleTick*4), nil
+			}
+			bm.sendTemplateOne(send)
+			return time.Duration(float64(time.Second) / bm.cfg.Rate), nil
+		}
+	}
 
 	// due scheduled campaigns start now
 	due, err := bm.app.FindRecordsByFilter(CampaignsId, "status = 'scheduled' && scheduled_at <= {:now}",
@@ -641,10 +704,15 @@ func (bm *BulkMail) Step() (time.Duration, error) {
 		if err != nil {
 			return 0, err
 		}
+		wait := idleWait
 		if len(next) > 0 {
-			if until := next[0].GetDateTime("scheduled_at").Time().Sub(now); until < idleWait {
-				return max(until, time.Second), nil
-			}
+			wait = min(wait, next[0].GetDateTime("scheduled_at").Time().Sub(now))
+		}
+		if due, ok := bm.nextTemplateDue(now); ok { // a held send coming due
+			wait = min(wait, due.Sub(now))
+		}
+		if wait < idleWait {
+			return max(wait, time.Second), nil
 		}
 		return idleWait, nil
 	}
@@ -737,14 +805,19 @@ func (bm *BulkMail) hasQueued(campaignId string) (bool, error) {
 func (bm *BulkMail) sentToday() (int, error) {
 	start := bm.cfg.Now().UTC().Truncate(24 * time.Hour)
 	var n int
-	err := bm.app.DB().Select("COUNT(*)").From(SendsCollection).
-		Where(dbx.HashExp{"status": SendSent}).
-		AndWhere(dbx.NewExp("sent_at >= {:start}", dbx.Params{"start": start.Format(types.DefaultDateLayout)})).
-		Row(&n)
-	if errors.Is(err, sql.ErrNoRows) {
-		return 0, nil
+	total := 0
+	// campaign and mail template sends share the daily limit
+	for _, table := range []string{SendsCollection, TemplateSendsCollection} {
+		err := bm.app.DB().Select("COUNT(*)").From(table).
+			Where(dbx.HashExp{"status": SendSent}).
+			AndWhere(dbx.NewExp("sent_at >= {:start}", dbx.Params{"start": start.Format(types.DefaultDateLayout)})).
+			Row(&n)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return 0, err
+		}
+		total += n
 	}
-	return n, err
+	return total, nil
 }
 
 func (bm *BulkMail) sendOne(c *core.Record, send *core.Record) {

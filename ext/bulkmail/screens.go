@@ -21,6 +21,15 @@ type footerPreview struct {
 	Error string `json:"error,omitempty"` // why the footer can't be saved (it's still rendered when it parses)
 }
 
+// templateInput is the mail template page's Preview and Send test: the template, the recipient to render for (a
+// record {collection, id} or an address; empty: a stand-in), and where a test goes.
+type templateInput struct {
+	Template string         `json:"template"`
+	About    any            `json:"about"`
+	Vars     map[string]any `json:"vars"`
+	To       string         `json:"to"`
+}
+
 func (bm *BulkMail) bindScreens(se *core.ServeEvent) {
 	g := extkit.ExtRoutes(se, Name)
 	// Mail → Settings' status line: whether bounces and complaints reach the app (campaigns wait for it). It's status,
@@ -40,5 +49,41 @@ func (bm *BulkMail) bindScreens(se *core.ServeEvent) {
 			out.Error = err.Error()
 		}
 		return out, nil
+	}))
+	// the mail template page: Preview, Send test, and Cancel on a held or queued send
+	g.POST("/templates/preview", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
+		var in templateInput
+		if err := e.BindBody(&in); err != nil {
+			return nil, bad(err)
+		}
+		msg, err := bm.PreviewTemplate(in.Template, in.About, in.Vars)
+		if err != nil {
+			return nil, bad(err)
+		}
+		return map[string]any{"to": msg.To[0].Address, "from": msg.From.String(), "subject": msg.Subject,
+			"html": msg.HTML, "text": msg.Text, "headers": msg.Headers}, nil
+	}))
+	g.POST("/templates/test", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
+		var in templateInput
+		if err := e.BindBody(&in); err != nil {
+			return nil, bad(err)
+		}
+		if err := bm.TestTemplate(in.Template, in.To, in.About); err != nil {
+			return nil, bad(err)
+		}
+		return map[string]any{"sent": true}, nil
+	}))
+	g.POST("/templates/cancel", extkit.ExtJSON(func(e *core.RequestEvent) (any, error) {
+		var in struct {
+			Send string `json:"send"`
+		}
+		if err := e.BindBody(&in); err != nil {
+			return nil, bad(err)
+		}
+		row, err := bm.CancelTemplateSend(in.Send)
+		if err != nil {
+			return nil, bad(err)
+		}
+		return row, nil
 	}))
 }

@@ -4,6 +4,13 @@
 declare namespace bulkmail {
   /** Who a campaign goes to: records of a collection, or a read-only SQL query. */
   type Audience = { collection: string; filter?: string; email_field?: string } | { sql: string };
+  /** Who a mail template goes to: a record, an address, a filter with bound params, or a list of these. */
+  type To =
+    | core.Record
+    | string
+    | { collection: string; filter?: string; params?: { [name: string]: any }; email_field?: string }
+    | { collection: string; id: string; email_field?: string }
+    | Array<core.Record | string | { collection: string; filter?: string; params?: { [name: string]: any }; id?: string; email_field?: string }>;
   interface Preview {
     to: string;
     from: string;
@@ -15,7 +22,7 @@ declare namespace bulkmail {
 }
 
 /**
- * Bulk mail campaigns. To react to its activity, use record hooks on its collections, e.g.
+ * Bulk mail: campaigns, and mail templates that code sends. To react to its activity, use record hooks on its collections, e.g.
  * `onRecordAfterCreateSuccess(e => ..., "_bulkmail_suppressions")`.
  *
  * @group PocketOne
@@ -48,11 +55,20 @@ declare var $bulkmail: {
   /** The address's email preferences link: every topic, to tick on or off. */
   settingsURL(email: string): string;
   /**
-   * Fires a template (a campaign with status template, by name or id): a copy of it, with vars merged in, is
-   * scheduled hold from now ("10m", "2h"; default now). A key makes it once-only: the same template and key again
-   * returns the first run and sends nothing. Returns the run's campaign record.
+   * Sends a mail template (by name or id) to whoever `to` names: a record (its email field; `{{record.*}}` renders
+   * from it), an email address, a filter (`{ collection, filter, params }`, params bound as `{:name}`), or an array of
+   * these. A `key` makes it once per (template, key, address): a repeat queues nothing and counts as skipped. `vars`
+   * merge over the template's defaults; `hold` ("10m", "2h"; default none) delays the sends, cancelable under the
+   * template's Sends. It only writes rows: inside `$app.runInTransaction`, pass `app: txApp` and a rollback sends
+   * nothing. Throws when the template isn't transactional and the postal address isn't set.
    */
-  trigger(template: string, opts?: { key?: string; vars?: { [name: string]: any }; hold?: string | number }): core.Record;
+  send(template: string, opts: {
+    to: bulkmail.To;
+    key?: string;
+    vars?: { [name: string]: any };
+    hold?: string | number;
+    app?: CoreApp;
+  }): { queued: number; skipped: number };
   /** Sending limits: messages per second, per day, and sent today. */
   limits(): { rate: number; daily: number; sentToday: number };
 };

@@ -30,16 +30,23 @@ func (bm *BulkMail) handleFeedback(e *feedbackv1.Event) error {
 	return nil
 }
 
-// campaignFor is the campaign a report is about, or "": the X-Bulkmail-Campaign header when the provider returned the
-// headers, else the send whose Message-ID it names, else the campaign that last mailed the address in the past week.
+// campaignFor is the campaign or mail template a report is about (its id), or "": the X-Bulkmail-Campaign or
+// X-Bulkmail-Template header when the provider returned the headers, else the send whose Message-ID it names, else
+// the campaign that last mailed the address in the past week.
 func (bm *BulkMail) campaignFor(e *feedbackv1.Event) string {
-	if id := e.Header(campaignHeader); id != "" {
-		return id
+	for _, h := range []string{campaignHeader, templateHeader} {
+		if id := e.Header(h); id != "" {
+			return id
+		}
 	}
 	var id string
 	if e.MessageID != "" {
 		_ = bm.app.DB().Select("campaign").From(SendsCollection).
 			Where(dbx.HashExp{"message_id": e.MessageID}).Limit(1).Row(&id)
+		if id == "" {
+			_ = bm.app.DB().Select("template").From(TemplateSendsCollection).
+				Where(dbx.HashExp{"message_id": e.MessageID}).Limit(1).Row(&id)
+		}
 		if id != "" {
 			return id
 		}

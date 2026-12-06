@@ -38,13 +38,15 @@ func (bm *BulkMail) bindTopicHooks(app core.App) {
 	})
 	// a topic campaigns still use can't go: their unsubscribe links would lose their meaning
 	app.OnRecordDelete(TopicsCollection).BindFunc(func(e *core.RecordEvent) error {
-		var n int
-		if err := e.App.DB().Select("COUNT(*)").From(CampaignsCollection).
-			Where(dbx.HashExp{"topic": e.Record.Id}).Row(&n); err != nil {
-			return err
-		}
-		if n > 0 {
-			return fmt.Errorf("%d campaign(s) use the topic %q; give them another topic first", n, e.Record.GetString("name"))
+		for _, use := range []struct{ table, what string }{{CampaignsCollection, "campaign(s)"}, {TemplatesCollection, "mail template(s)"}} {
+			var n int
+			if err := e.App.DB().Select("COUNT(*)").From(use.table).
+				Where(dbx.HashExp{"topic": e.Record.Id}).Row(&n); err != nil {
+				return err
+			}
+			if n > 0 {
+				return fmt.Errorf("%d %s use the topic %q; give them another topic first", n, use.what, e.Record.GetString("name"))
+			}
 		}
 		return e.Next()
 	})
@@ -56,8 +58,8 @@ func (bm *BulkMail) bindTopicHooks(app core.App) {
 		e.Record.Set("email", email)
 		return e.Next()
 	})
-	// a campaign is either transactional or about a topic, never both
-	app.OnRecordValidate(CampaignsCollection).BindFunc(func(e *core.RecordEvent) error {
+	// a campaign or mail template is either transactional or about a topic, never both
+	app.OnRecordValidate(CampaignsCollection, TemplatesCollection).BindFunc(func(e *core.RecordEvent) error {
 		if e.Record.GetBool("transactional") {
 			e.Record.Set("topic", "")
 		}
@@ -82,7 +84,7 @@ func (bm *BulkMail) CreateTopic(name, description string) (*core.Record, error) 
 	return t, bm.app.Save(t)
 }
 
-// campaignTopic is the topic id whose unsubscribes a campaign honors: none for a transactional one.
+// campaignTopic is the topic id whose unsubscribes a campaign (or mail template) honors: none for a transactional one.
 func campaignTopic(c *core.Record) string {
 	if c.GetBool("transactional") {
 		return ""
@@ -90,14 +92,17 @@ func campaignTopic(c *core.Record) string {
 	return c.GetString("topic")
 }
 
-// topicOf returns a campaign's topic record, or nil (transactional, no topic, or the topic is gone).
+// topicOf returns the topic record of a campaign or mail template (by id), or nil (transactional, no topic, or the
+// topic is gone). Unsubscribe links and feedback name either by its id.
 func (bm *BulkMail) topicOf(campaignId string) *core.Record {
 	if campaignId == "" {
 		return nil
 	}
 	c, err := bm.app.FindRecordById(CampaignsId, campaignId)
 	if err != nil {
-		return nil
+		if c, err = bm.app.FindRecordById(TemplatesId, campaignId); err != nil {
+			return nil
+		}
 	}
 	return bm.topicFor(c)
 }

@@ -27,9 +27,17 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   Mail → Settings shows the footer filled in with the default, **Reset to default**, and a live **Preview** (HTML and
   text) from Bulk Mail's own unpublished API (`/api/_ext/bulkmail/preview-footer`, superusers only, not part of bulkmail/v1). The default footer is small grey text (11px, `#999`, links included), styled in the template;
   the footer no longer gets a rule or a grey paragraph around it, only a top margin.
-- **Templates and triggers**: **Make template** turns a campaign into a template (status `template`) that never sends
-  itself; `$bulkmail.trigger(name, {key, vars, hold})`, `Trigger` in Go and bulkmail/v1's `trigger` schedule a copy
-  of it, once per key. Existing campaigns collections get the new fields and status on start.
+- **Mail templates** (Mail → Templates, `_bulkmail_templates`): an email code sends when something happens, with no
+  audience or schedule. `$bulkmail.send(name, {to, key, vars, hold, app})`, `Send` in Go and bulkmail/v1's `send`
+  (superusers) send it to a record, an address, a filter (`{collection, filter, params}`, params bound) or a list;
+  `key` sends once per template, key and address; `hold` holds sends to cancel a mistake; inside a transaction nothing
+  sends if it rolls back. Returns `{queued, skipped}`. Sends (`_bulkmail_template_sends`) go out ahead of campaigns
+  under the same rate and daily limit, with the same suppression, topic, postal address and bounce reporting checks,
+  footer and headers (`X-Bulkmail-Template`). The template's page shows the send snippet, Preview, Send test, Pause,
+  and its sends with Cancel on held and queued ones. Created by the extension's first native migration
+  (`0001_mail_templates`). They replace triggered campaigns: status `template`, `template_of`, `trigger_key`,
+  `$bulkmail.trigger`, `Trigger` and the `trigger` operation are gone, and the migration turns `template` campaigns
+  into mail templates with the same ids.
 - **Transactional (account notice)** on a campaign (`transactional`): no unsubscribe footer or `List-Unsubscribe`
   headers, and unsubscribed addresses still get it; bounced, complained and manually suppressed addresses are still
   skipped. For notices about someone's account or subscription. `bulkmail/v1` count takes `transactional` to count the
@@ -51,8 +59,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
   only the unsubscribe link, the one in the footer, which mail apps' one-click Unsubscribe buttons POST to.
 - **Bulk mail settings moved to Mail → Settings**, a page in the Mail sidebar, from under the form on Settings → Mail
   settings. The mail server and sender stay on Settings → Mail settings.
-- **No bulk mail without a postal address**: a campaign that isn't transactional won't start, test-send, trigger or
-  resume until **Postal address** is set, and one sending when it's cleared pauses.
+- **No bulk mail without a postal address**: a campaign or mail template that isn't transactional won't start, test-send,
+  send or resume until **Postal address** is set, and one sending when it's cleared pauses.
 - Bulk Mail no longer receives mail providers' reports: it acts on mail.feedback/v1 events from whichever extension
   does ([Amazon SES](../ses/README.md) for SES). The SES (SNS) endpoint, the allowed SNS topics, the generic webhook
   and its secret are gone from the Bulk mail settings; `Config.HTTPClient` is removed. Set the topics in the Amazon

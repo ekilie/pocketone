@@ -93,7 +93,7 @@ type BulkMail struct {
 	app core.App
 	cfg Config
 
-	// OnSend fires before every campaign message (not test sends). Change e.Message, or return an error to fail
+	// OnSend fires before every campaign and mail template message (not test sends). Change e.Message, or return an error to fail
 	// that recipient without sending.
 	OnSend *hook.Hook[*SendEvent]
 	// OnUnsubscribe fires when someone unsubscribes through a signed link or one-click header.
@@ -109,11 +109,13 @@ type BulkMail struct {
 	stopped  chan struct{}
 }
 
-// SendEvent is passed to [BulkMail.OnSend].
+// SendEvent is passed to [BulkMail.OnSend]: for a campaign message Campaign is set and Send is its
+// _bulkmail_sends row; for a mail template's, Template is set and Send is its _bulkmail_template_sends row.
 type SendEvent struct {
 	hook.Event
 	App      core.App
 	Campaign *core.Record
+	Template *core.Record
 	Send     *core.Record
 	Message  *mailer.Message
 }
@@ -194,8 +196,13 @@ func Register(app core.App, cfg Config) (*BulkMail, error) {
 		return se.Next()
 	})
 
-	// a campaign changed (dashboard, records API, JS): let an idle sender look again now
-	app.OnRecordAfterUpdateSuccess(CampaignsCollection).BindFunc(func(e *core.RecordEvent) error {
+	// a campaign or mail template changed, or a send was queued (after its transaction commits): let an idle
+	// sender look again now
+	app.OnRecordAfterUpdateSuccess(CampaignsCollection, TemplatesCollection).BindFunc(func(e *core.RecordEvent) error {
+		bm.poke()
+		return e.Next()
+	})
+	app.OnRecordAfterCreateSuccess(TemplateSendsCollection).BindFunc(func(e *core.RecordEvent) error {
 		bm.poke()
 		return e.Next()
 	})

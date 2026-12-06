@@ -7,11 +7,9 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
-	"pocketone.dev/ext/extkit/js"
 )
 
 func newTopic(t *testing.T, bm *BulkMail, name string) *core.Record {
@@ -242,109 +240,6 @@ func TestTopicUnsubscribeAndManagePages(t *testing.T) {
 		s.Test(t)
 	}
 	bm.StopSender()
-}
-
-// A template never sends itself; a trigger schedules a copy with the vars merged in, once per key.
-func TestTrigger(t *testing.T) {
-	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
-	app, bm := newApp(t, Config{Rate: 1000, Now: func() time.Time { return now }})
-	users := verifiedUsers(t, app)
-	tp := newTopic(t, bm, "New speakers")
-	tpl := newCampaign(t, app, map[string]any{
-		"name": "speaker-added", "status": StatusTemplate, "topic": tp.Id,
-		"subject": "{{name}} is speaking!", "html": "<p>View the talk {{title}} at {{url}}. {{greeting}}</p>",
-		"repeat_days": 7,
-	})
-	if _, err := bm.Start(tpl.Id); err == nil {
-		t.Fatal("a template started")
-	}
-
-	in := TriggerInput{Key: "talk1", Vars: map[string]any{"name": "Ann", "title": "Hooks", "url": "https://x.test/t/1"},
-		Hold: 10 * time.Minute}
-	run, err := bm.Trigger("speaker-added", in)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if run.GetString("status") != StatusScheduled || run.GetString("template_of") != tpl.Id ||
-		run.GetString("topic") != tp.Id || run.GetInt("repeat_days") != 0 ||
-		!run.GetDateTime("scheduled_at").Time().Equal(now.Add(10*time.Minute)) {
-		t.Fatalf("run: %v", run.FieldsData())
-	}
-	// same key: the same run, nothing new
-	again, err := bm.Trigger(tpl.Id, in)
-	if err != nil || again.Id != run.Id {
-		t.Fatalf("second trigger: %v %v", again, err)
-	}
-
-	// not due yet: nothing goes out
-	drain(t, bm)
-	if app.TestMailer.TotalSend() != 0 {
-		t.Fatal("sent during the hold")
-	}
-	now = now.Add(11 * time.Minute)
-	drain(t, bm)
-	run, _ = bm.campaign(run.Id)
-	if run.GetString("status") != StatusDone || run.GetInt("sent") != len(users) {
-		t.Fatalf("run %s sent %d", run.GetString("status"), run.GetInt("sent"))
-	}
-	msg := app.TestMailer.LastMessage()
-	if msg.Subject != "Ann is speaking!" || !strings.Contains(msg.HTML, "Hooks at https://x.test/t/1. Cheers") {
-		t.Fatalf("message: %s %s", msg.Subject, msg.HTML)
-	}
-	if tpl, _ = bm.campaign(tpl.Id); tpl.GetString("status") != StatusTemplate || tpl.GetInt("sent") != 0 {
-		t.Fatal("the template itself changed")
-	}
-
-	// inside a transaction, with the transaction's app
-	err = app.RunInTransaction(func(tx core.App) error {
-		_, err := bm.Trigger("speaker-added", TriggerInput{Key: "talk2", App: tx})
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if findRun(app, tpl.Id, "talk2") == nil {
-		t.Fatal("no run from the transaction")
-	}
-
-	if _, err := bm.Trigger("missing", TriggerInput{}); err == nil {
-		t.Fatal("triggered a missing template")
-	}
-	if _, err := parseHold("soon"); err == nil {
-		t.Fatal("bad hold accepted")
-	}
-
-	// from JS
-	vm := jsVM(t, func(rt js.Runtime) { BindJS(app, rt) })
-	v, err := vm.RunString(`
-		const a = $bulkmail.trigger("speaker-added", {key: "talk3", vars: {name: "Bo"}, hold: "1h"});
-		const b = $bulkmail.trigger("speaker-added", {key: "talk3"});
-		[a.id === b.id, a.getString("status")].join(",")
-	`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if v.String() != "true,scheduled" {
-		t.Fatalf("js: %s", v.String())
-	}
-}
-
-// An app created before topics and templates gets the new collections, fields and the template status.
-func TestSchemaUpgradeAddsTemplateStatus(t *testing.T) {
-	app, _ := newApp(t, Config{})
-	col, _ := app.FindCollectionByNameOrId(CampaignsId)
-	sel := col.Fields.GetByName("status").(*core.SelectField)
-	sel.Values = sel.Values[:len(sel.Values)-1] // as an older version made it
-	if err := app.SaveNoValidate(col); err != nil {
-		t.Fatal(err)
-	}
-	if err := EnsureSchema(app); err != nil {
-		t.Fatal(err)
-	}
-	col, _ = app.FindCollectionByNameOrId(CampaignsId)
-	if vals := col.Fields.GetByName("status").(*core.SelectField).Values; vals[len(vals)-1] != StatusTemplate {
-		t.Fatalf("values: %v", vals)
-	}
 }
 
 // The footer is the built-in one, else pocketone.yaml's (Config.Footer), else the Footer setting; each must carry the

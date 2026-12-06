@@ -67,6 +67,11 @@ func (bm *BulkMail) checkReporting(c *core.Record) error {
 	if c.GetBool("transactional") {
 		return nil
 	}
+	return bm.reportingGate()
+}
+
+// reportingGate is the bounce reporting check alone.
+func (bm *BulkMail) reportingGate() error {
 	s, err := bm.Settings()
 	if err != nil {
 		return err

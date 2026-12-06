@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tests"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/mailer"
@@ -107,7 +108,14 @@ func TestSchemaIsIdempotentAndAcceptsLegacyCreation(t *testing.T) {
 		t.Fatalf("second run: %v", err)
 	}
 
-	// what the legacy mothership's JS migration does: create the collections from their JSON
+	// what the legacy mothership's JS migration does: create the collections from their JSON (the mail template
+	// collections come from the extension's migration, so they go first and are made again after)
+	if err := dropMailTemplates(app); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.DB().Delete(extkit.MigrationsTable, dbx.HashExp{"extension": Name}).Execute(); err != nil {
+		t.Fatal(err)
+	}
 	for _, c := range []string{UnsubscribesId, SendsId, SuppressionsId, CampaignsId, TopicsId} {
 		col, _ := app.FindCollectionByNameOrId(c)
 		col.System = false // system collections can't be deleted

@@ -8,6 +8,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/dbutils"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
+	"pocketone.dev/ext/extkit"
 )
 
 // The schema is a contract: these collection and field ids never change. The legacy PocketHost mothership creates
@@ -19,12 +20,17 @@ const (
 	SuppressionsCollection = "_bulkmail_suppressions"
 	TopicsCollection       = "_bulkmail_topics"
 	UnsubscribesCollection = "_bulkmail_unsubscribes"
+	// mail templates and their sends: created by the extension's migrations ([Migrations]), not [EnsureSchema]
+	TemplatesCollection     = "_bulkmail_templates"
+	TemplateSendsCollection = "_bulkmail_template_sends"
 
 	CampaignsId    = "pbc_bulkmail_campaigns"
 	SendsId        = "pbc_bulkmail_sends"
 	SuppressionsId = "pbc_bulkmail_suppressions"
 	TopicsId       = "pbc_bulkmail_topics"
 	UnsubscribesId = "pbc_bulkmail_unsubscribes"
+	TemplatesId     = "pbc_bulkmail_templates"
+	TemplateSendsId = "pbc_bulkmail_template_sends"
 )
 
 // Campaign statuses.
@@ -35,8 +41,6 @@ const (
 	StatusPaused    = "paused"
 	StatusDone      = "done"
 	StatusCanceled  = "canceled"
-	// StatusTemplate is a campaign that never sends itself: code fires copies of it with [BulkMail.Trigger].
-	StatusTemplate = "template"
 )
 
 // Send statuses.
@@ -45,6 +49,9 @@ const (
 	SendSent    = "sent"
 	SendSkipped = "skipped"
 	SendFailed  = "failed"
+	// a mail template's send waiting out its hold, and one canceled before it went
+	SendHeld     = "held"
+	SendCanceled = "canceled"
 )
 
 // Suppression reasons.
@@ -91,7 +98,7 @@ func campaignsCollection() *core.Collection {
 		&core.JSONField{Id: "bmc_vars", Name: "vars", MaxSize: 1 << 16,
 			Help: `{"name":"value"} or {"name":{"sql":"SELECT ... AS value"}}`},
 		&core.SelectField{Id: "bmc_status", Name: "status", MaxSelect: 1,
-			Values: []string{StatusDraft, StatusScheduled, StatusSending, StatusPaused, StatusDone, StatusCanceled, StatusTemplate}},
+			Values: []string{StatusDraft, StatusScheduled, StatusSending, StatusPaused, StatusDone, StatusCanceled}},
 		&core.TextField{Id: "bmc_status_reason", Name: "status_reason", Max: 1000},
 		&core.DateField{Id: "bmc_scheduled_at", Name: "scheduled_at"},
 		&core.NumberField{Id: "bmc_rate_per_sec", Name: "rate_per_sec", Min: types.Pointer(0.0)},
@@ -110,14 +117,9 @@ func campaignsCollection() *core.Collection {
 			Help: "An account notice (a change to someone's account or subscription), not marketing: no unsubscribe footer or List-Unsubscribe headers, and unsubscribed addresses still get it. Bounced, complained and manually suppressed addresses are still skipped."},
 		&core.RelationField{Id: "bmc_topic", Name: "topic", CollectionId: TopicsId, MaxSelect: 1,
 			Help: "What the campaign is about. Its unsubscribe link removes the reader from this topic only. Empty on a transactional campaign."},
-		&core.TextField{Id: "bmc_template_of", Name: "template_of", Max: 100, Help: "The template this run was triggered from."},
-		&core.TextField{Id: "bmc_trigger_key", Name: "trigger_key", Max: 300,
-			Help: "The key it was triggered with: a template sends once per key."},
 	)
 	c.Fields.Add(timestamps("bmc")...)
 	c.AddIndex("idx_bulkmail_campaigns_status", false, "status", "")
-	// a template sends once per key: a second trigger with the same key finds the first run
-	c.AddIndex("idx_bulkmail_campaigns_trigger", true, "template_of, trigger_key", "trigger_key != ''")
 	return c
 }
 
@@ -187,7 +189,7 @@ func unsubscribesCollection() *core.Collection {
 	return c
 }
 
-// EnsureSchema creates the bulk mail collections that don't exist yet. A collection that already exists (created by
+// EnsureSchema creates the bulk mail collections that don't exist yet, then applies the extension's [Migrations]. A collection that already exists (created by
 // an earlier run, or by the legacy mothership's JS migration) must have the expected id, and each expected field it
 // has must have the expected id, name and type; fields a newer version added are added to it, and fields the
 // extension doesn't know are left alone. It's safe to call on every start.
@@ -213,6 +215,10 @@ func EnsureSchema(app core.App) error {
 			}
 		}
 	}
+	// then the extension's migrations (mail templates), which build on these collections
+	if _, err := extkit.MigrateUp(app, Name, Migrations()); err != nil {
+		return fmt.Errorf("bulkmail: migrations: %w", err)
+	}
 	return nil
 }
 
@@ -234,7 +240,7 @@ func checkCollection(have, want *core.Collection) (bool, error) {
 			errs = append(errs, fmt.Errorf("field %s is %s %q, expected %s %q",
 				wf.GetId(), hf.Type(), hf.GetName(), wf.Type(), wf.GetName()))
 		}
-		// a select a newer version gave more values (campaign status: template) gets them
+		// a select a newer version gave more values gets them
 		if hs, ok := hf.(*core.SelectField); ok {
 			if ws, ok := wf.(*core.SelectField); ok {
 				for _, v := range ws.Values {

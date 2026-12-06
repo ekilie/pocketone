@@ -138,18 +138,18 @@ var W = extkit.NewWire(Contract, "bulkmail", func(inner Campaigns, g *extkit.Gua
 		},
 	},
 	extkit.Op[Campaigns]{
-		Name:   "trigger",
-		Desc:   "Fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first run and sends nothing.",
+		Name:   "send",
+		Desc:   "Queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.",
 		Method: "POST",
-		Path:   "trigger",
-		In:     reflect.TypeOf(TriggerInput{}),
+		Path:   "send",
+		In:     reflect.TypeOf(SendInput{}),
 		Out:    extkit.OutJSON,
 		Invoke: func(ctx context.Context, impl Campaigns, a extkit.Auth, req extkit.OpRequest) (any, error) {
-			var in TriggerInput
+			var in SendInput
 			if err := extkit.DecodeInput(req.JSON, &in); err != nil {
 				return nil, err
 			}
-			return impl.Trigger(ctx, a, in)
+			return impl.Send(ctx, a, in)
 		},
 	},
 )
@@ -259,17 +259,17 @@ func OnTest(owner any, fn func(e *extkit.CallEvent, in *TestInput) error) {
 	})
 }
 
-func (d *guardCampaigns) Trigger(ctx context.Context, a extkit.Auth, in TriggerInput) (Campaign, error) {
-	return extkit.Run(ctx, d.g, a, "trigger", &in, func(in *TriggerInput) (Campaign, error) {
-		return d.inner.Trigger(ctx, a, *in)
+func (d *guardCampaigns) Send(ctx context.Context, a extkit.Auth, in SendInput) (SendResult, error) {
+	return extkit.Run(ctx, d.g, a, "send", &in, func(in *SendInput) (SendResult, error) {
+		return d.inner.Send(ctx, a, *in)
 	})
 }
 
-// OnTrigger binds fn to trigger calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
+// OnSend binds fn to send calls on owner (an app, or a host's scope for calls the host answers). Call e.Next()
 // to continue; return an error to refuse. in is the call's input; changes reach the provider.
-func OnTrigger(owner any, fn func(e *extkit.CallEvent, in *TriggerInput) error) {
-	W.On(owner, "trigger").BindFunc(func(e *extkit.CallEvent) error {
-		return fn(e, e.Input.(*TriggerInput))
+func OnSend(owner any, fn func(e *extkit.CallEvent, in *SendInput) error) {
+	W.On(owner, "send").BindFunc(func(e *extkit.CallEvent) error {
+		return fn(e, e.Input.(*SendInput))
 	})
 }
 
@@ -319,7 +319,7 @@ func (c *Client) Test(ctx context.Context, _ extkit.Auth, in TestInput) (Sent, e
 	return out, c.c.Call(ctx, "POST", "test", in, &out)
 }
 
-func (c *Client) Trigger(ctx context.Context, _ extkit.Auth, in TriggerInput) (Campaign, error) {
-	var out Campaign
-	return out, c.c.Call(ctx, "POST", "trigger", in, &out)
+func (c *Client) Send(ctx context.Context, _ extkit.Auth, in SendInput) (SendResult, error) {
+	var out SendResult
+	return out, c.c.Call(ctx, "POST", "send", in, &out)
 }

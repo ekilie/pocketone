@@ -1,6 +1,6 @@
 // Package bulkmailv1 is the bulkmail/v1 contract: campaigns to many recipients, sent at a safe pace. Campaigns are
 // records in the provider's collection (created and edited with PocketBase's records API); this contract runs them:
-// count an audience, start, pause, resume, cancel, preview and test a campaign, and fire a template. Unsubscribes and bounces are
+// count an audience; start, pause, resume, cancel, preview and test a campaign; and send a mail template. Unsubscribes and bounces are
 // mail.suppression/v1 and mail.feedback/v1.
 //
 // A wire contract at /api/_c/bulkmail/v1.
@@ -55,20 +55,29 @@ type Campaigns interface {
 	//op: POST test
 	Test(ctx context.Context, a extkit.Auth, in TestInput) (Sent, error)
 
-	// Trigger fires a template (a campaign with status template): a copy of it, with Vars merged in, is scheduled
-	// Hold from now. A Key makes it once-only: triggering the same template with the same key again returns the first
-	// run and sends nothing.
+	// Send queues a mail template (mail that code sends to whoever it names) for the recipients in To, Hold from
+	// now. A Key makes it once per (template, key, address): a repeat queues nothing and counts as skipped.
 	//
-	//op: POST trigger
-	Trigger(ctx context.Context, a extkit.Auth, in TriggerInput) (Campaign, error)
+	//op: POST send
+	Send(ctx context.Context, a extkit.Auth, in SendInput) (SendResult, error)
 }
 
-// TriggerInput fires a template.
-type TriggerInput struct {
-	Template string         `json:"template"`       // the template's name or record id
-	Key      string         `json:"key,omitempty"`  // once-only key, such as the id of the record the mail is about
-	Vars     map[string]any `json:"vars,omitempty"` // merged over the template's vars
-	Hold     string         `json:"hold,omitempty"` // how long to wait before sending, such as "10m" (default: none)
+// SendInput sends a mail template.
+type SendInput struct {
+	Template string `json:"template"` // the mail template's name or record id
+	// To is who gets it: an address, {"collection": "users", "id": "..."} (a record), {"collection": "users",
+	// "filter": "verified = true && team = {:team}", "params": {"team": "..."}} (params are bound), or an array of these.
+	To   json.RawMessage `json:"to"`
+	Key  string          `json:"key,omitempty"`  // once-only key, such as the id of the record the mail is about
+	Vars map[string]any  `json:"vars,omitempty"` // merged over the mail template's default vars
+	Hold string          `json:"hold,omitempty"` // how long to wait before sending, such as "10m" (default: none)
+}
+
+// SendResult counts what a send did: sends queued (or held), and addresses skipped (suppressed, unsubscribed from
+// the mail template's topic, or already sent with this key).
+type SendResult struct {
+	Queued  int `json:"queued"`
+	Skipped int `json:"skipped"`
 }
 
 // CountInput is an audience, in the provider's audience shape (see its README).
