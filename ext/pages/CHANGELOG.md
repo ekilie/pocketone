@@ -16,6 +16,12 @@ Sections named after a PocketOne release are from before extensions had versions
 - `+config` takes `private: ['/account']`: path prefixes kept out of the sitemap and llms.txt, closed in
   `/robots.txt` and sent with `X-Robots-Tag: noindex`; and `llmsTxt: false`, which drops the `## Pages` section.
 
+### Fixed
+
+- Editing a module in `pb_pages` (a `_private/*.ts` file a page loads with `require()`) reaches every page without a
+  restart. Pages and modules that had already required it kept its old exports until the server restarted; now any
+  change in `pb_pages` drops each VM's module cache.
+
 ## 0.2.1 (2026-11-27)
 
 ### Fixed

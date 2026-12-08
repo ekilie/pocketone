@@ -110,6 +110,7 @@ type httpError struct {
 
 // vmState is pages' Go state for one VM, kept in the VM's cache object so it lives and dies with the VM.
 type vmState struct {
+	gen         uint64                    // Pages.gen when the cache was made
 	call        js.Func                   // callSource
 	frontMatter map[string]map[string]any // .md pages' front matter by template key, beside their functions
 }
@@ -220,10 +221,14 @@ func pageContentType(route *Route) string {
 	return mime.TypeByExtension(ext)
 }
 
-// vmCache returns the VM's cache object (the __ppCache global) and pages' state for the VM, making them on first use.
+// vmCache returns the VM's cache object (the __ppCache global) and pages' state for the VM, making them on first use
+// and again after pb_pages changed. Modules are cached by their own content, but a module's exports hold what it
+// required when it loaded, so an edit to one file can leave stale values in every module that required it: any change
+// drops the whole cache (compiled code stays in the shared pages.compiled bucket).
 func (r *request) vmCache() (js.Object, *vmState, error) {
+	gen := r.p.gen.Load()
 	if o := r.rt.Get("__ppCache").Object(); o != nil {
-		if st, ok := o.Get("go").Export().(*vmState); ok {
+		if st, ok := o.Get("go").Export().(*vmState); ok && st.gen == gen {
 			return o, st, nil
 		}
 	}
@@ -236,7 +241,7 @@ func (r *request) vmCache() (js.Object, *vmState, error) {
 		return nil, nil, err
 	}
 	o := r.rt.NewObject()
-	st := &vmState{call: call.Func(), frontMatter: map[string]map[string]any{}}
+	st := &vmState{gen: gen, call: call.Func(), frontMatter: map[string]map[string]any{}}
 	if err := errors.Join(o.Set("driver", driver), o.Set("go", st), o.Set("loader", r.p.loader(r.rt)), r.rt.Set("__ppCache", o)); err != nil {
 		return nil, nil, err
 	}

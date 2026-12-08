@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
@@ -52,7 +53,8 @@ type Pages struct {
 
 	mu        sync.Mutex
 	table     *Table
-	stamp     string // fingerprint of the tree the table was built from
+	stamp     string        // fingerprint of the tree the table was built from
+	gen       atomic.Uint64 // bumped when pb_pages changes; a VM whose cache is older drops it (vmCache)
 	lastCheck time.Time
 	buildErrs []error
 	tableErrs bool // the current table was built with errors (a partial build)
@@ -173,6 +175,9 @@ func (p *Pages) refresh(force bool) {
 	}
 
 	table, errs := Build(p.dir)
+	if stamp != p.stamp {
+		p.gen.Add(1)
+	}
 	p.stamp = stamp
 	p.buildErrs = errs
 	if len(errs) > 0 {
