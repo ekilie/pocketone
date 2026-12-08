@@ -1,6 +1,6 @@
 # PocketBase documentation
 
-> PocketBase's own docs (https://pocketbase.io/docs), as Markdown, from the PocketBase site at commit c26f6e84 (2026-11-30), PocketBase v0.43.0. PocketOne is PocketBase plus extensions: these pages describe PocketBase itself; PocketOne's docs (https://pocketone.dev/docs) add to them.
+> PocketBase's own docs (https://pocketbase.io/docs), as Markdown, from the PocketBase site at commit caf85fe1 (2026-12-08), PocketBase v0.43.1. PocketOne is PocketBase plus extensions: these pages describe PocketBase itself; PocketOne's docs (https://pocketone.dev/docs) add to them.
 
 
 ---
@@ -4544,7 +4544,7 @@ pb.authStore.clear();
 
 ```
 {
-  "otpId": "NehCAiPLk701R5l"
+  "otpId": "PfyBLrUDv8xskvZ"
 }
 ```
 
@@ -12104,7 +12104,7 @@ isEqual := security.Equal(hash1, hash2)
 
 ```
 // must be random 32 characters string
-const key = "szb5bAez5p03clBF0KsIRsMfrTfS3hdA"
+const key = "lXd7IikkGT5kic7E82aB7XzpKBwH50KW"
 
 encrypted, err := security.Encrypt([]byte("test"), key)
 if err != nil {
@@ -14104,7 +14104,7 @@ Some hosts (e.g. [fly.io](https://fly.io)) use Docker for deployments. PocketBas
 ```
 FROM alpine:latest
 
-ARG PB_VERSION=0.43.0
+ARG PB_VERSION=0.43.1
 
 RUN apk add --no-cache \
     unzip \
@@ -14218,7 +14218,7 @@ While this is not a security issue on its own (PocketBase applications live enti
 
 To store your PocketBase settings encrypted:
 
-1. Create a new environment variable and **set a random 32 characters** string as its value. e.g. add `export PB_ENCRYPTION_KEY="UtojkRD9MGtK6BjfzVrA7hmBQcqKDm4d"` in your shell profile file
+1. Create a new environment variable and **set a random 32 characters** string as its value. e.g. add `export PB_ENCRYPTION_KEY="DlURnE8eiEnBrF7h4oqD95i2O6bP0PS0"` in your shell profile file
 2. Start the application with `--encryptionEnv=YOUR_ENV_VAR` flag. e.g. `pocketbase serve --encryptionEnv=PB_ENCRYPTION_KEY`
 
 
@@ -14428,15 +14428,15 @@ The easiest way to get started is to download the prebuilt minimal PocketBase ex
 
 **x64**
 
-- [Download v0.43.0 for Linux x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.0/pocketbase_0.43.0_linux_amd64.zip) (~12MB zip)
-- [Download v0.43.0 for Windows x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.0/pocketbase_0.43.0_windows_amd64.zip) (~12MB zip)
-- [Download v0.43.0 for macOS x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.0/pocketbase_0.43.0_darwin_amd64.zip) (~12MB zip)
+- [Download v0.43.1 for Linux x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_linux_amd64.zip) (~12MB zip)
+- [Download v0.43.1 for Windows x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_windows_amd64.zip) (~12MB zip)
+- [Download v0.43.1 for macOS x64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_darwin_amd64.zip) (~12MB zip)
 
 **ARM64**
 
-- [Download v0.43.0 for Linux ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.0/pocketbase_0.43.0_linux_arm64.zip) (~11MB zip)
-- [Download v0.43.0 for Windows ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.0/pocketbase_0.43.0_windows_arm64.zip) (~11MB zip)
-- [Download v0.43.0 for macOS ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.0/pocketbase_0.43.0_darwin_arm64.zip) (~11MB zip)
+- [Download v0.43.1 for Linux ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_linux_arm64.zip) (~11MB zip)
+- [Download v0.43.1 for Windows ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_windows_arm64.zip) (~11MB zip)
+- [Download v0.43.1 for macOS ARM64](https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v0.43.1/pocketbase_0.43.1_darwin_arm64.zip) (~11MB zip)
 
 See the [Releases page](https://ganigeorgiev.com/pocketbase/pocketbase/releases) for other platforms and more details.
 

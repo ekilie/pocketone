@@ -1,5 +1,5 @@
 // PocketBase's JS API declarations (the source of https://pocketbase.io/jsvm/), copied by .github/pocketbase-docs from
-// https://github.com/pocketonehq/pocketbase-site/blob/c26f6e8482b4c8a11f65268294bd4be4d2749a9b/jsvm/types.d.ts. Don't edit: run the tool again.
+// https://github.com/pocketonehq/pocketbase-site/blob/caf85fe1cbc2b3e03505640475914a7181d2e7f9/jsvm/types.d.ts. Don't edit: run the tool again.
 
 // 1795375223
 // GENERATED CODE - DO NOT MODIFY BY HAND

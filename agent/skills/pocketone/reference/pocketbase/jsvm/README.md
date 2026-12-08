@@ -3,12 +3,12 @@
 PocketBase's JS API reference, [https://pocketbase.io/jsvm/](https://pocketbase.io/jsvm/), converted to Markdown: every function, variable, module, class and
 interface the JS hooks see (`$app`, `routerAdd`, `$http`, the `core` types...), with their descriptions and
 examples. Typedoc generates the site from the PocketBase site's `jsvm/types.d.ts`; these files come from its
-pages at commit `c26f6e84`. Each page starts with its pocketbase.io URL. Don't edit them: run
+pages at commit `caf85fe1`. Each page starts with its pocketbase.io URL. Don't edit them: run
 `.github/pocketbase-docs` again.
 
 [types.d.ts](types.d.ts) is that declarations file itself, every declaration with its doc comment in one place (about
 800 KB): handy to search. It isn't published on pocketbase.io; its source is
-[jsvm/types.d.ts in the mirror](https://github.com/pocketonehq/pocketbase-site/blob/c26f6e8482b4c8a11f65268294bd4be4d2749a9b/jsvm/types.d.ts) at the same
+[jsvm/types.d.ts in the mirror](https://github.com/pocketonehq/pocketbase-site/blob/caf85fe1cbc2b3e03505640475914a7181d2e7f9/jsvm/types.d.ts) at the same
 commit.
 
 PocketOne runs pb_hooks on its own engine (QuickJS), with the same API plus its own (`.async` on every Go
