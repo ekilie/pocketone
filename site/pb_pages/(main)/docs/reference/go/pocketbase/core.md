@@ -3696,7 +3696,7 @@ Validate makes EmailTemplate validatable by implementing [validation.Validatable
 ### ExpandFetchFunc
 
 ```go
-type ExpandFetchFunc func(relCollection *Collection, relIds []string) ([]*Record, error)
+type ExpandFetchFunc func(relField *RelationField, relIds []string) ([]*Record, error)
 ```
 
 ExpandFetchFunc defines the function that is used to fetch the expanded relation records.
