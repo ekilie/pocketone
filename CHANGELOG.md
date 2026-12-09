@@ -75,6 +75,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 
 ### Fixed
 
+- Bulk Mail: a campaign with an SQL audience now renders every column (`{{record.<column>}}`, `{{if record.<column>}}`) in real sends, as Preview and Send test already did; sends used to get only `email` and `id`. Campaigns queued before upgrading keep the old blank columns.
 - Docker hosts: powering off (or suspending) an instance stops its container at once, open connections included. It used to keep running until its last connection closed and the idle timeout passed.
 
 ### PocketBase
