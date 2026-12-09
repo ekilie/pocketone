@@ -6,7 +6,7 @@ require (
 	ganigeorgiev.com/pocketbase/dbx v1.14.0
 	ganigeorgiev.com/pocketbase/pocketbase v0.0.0-00010101000000-000000000000
 	github.com/spf13/cobra v1.10.2
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	pocketone.dev/ext/contracts v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/devusers v0.0.0-00010101000000-000000000000
 	pocketone.dev/ext/extkit v0.0.0-00010101000000-000000000000
@@ -46,7 +46,7 @@ require (
 	modernc.org/libquickjs v0.13.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
-	modernc.org/sqlite v1.62.0 // indirect
+	modernc.org/sqlite v1.64.0 // indirect
 )
 
 replace ganigeorgiev.com/pocketbase/pocketbase => ../..

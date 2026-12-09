@@ -55,6 +55,7 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 - **Who may call a contract operation is the app's policy, in Settings → Access.** Superusers hold everything, as before. Anyone else holds what the policy's rows grant: Billing's default lets the owners collection manage their own billing, LLM's lets every account read its own usage. Billing's admin operations need `billing:admin` (refund: `billing:refunds`), LLM usage `llm:usage`; give them to a role with a row such as `users where role = 'billing_admin' => billing:refunds` ([Access](ext/access/README.md)).
 - A contract of your own: delete `//contract:kind`, give each method clients may call an `//op:` line (a bare `//op:` is `POST <op name>`), then `go generate ./...` ([Operations](ext/contracts/ADDING.md#operations)).
 - A `pb_hooks` file binding `onLlmSearchAddURL` or `onLlmSearchDetectURL`: they're now `onLlmSearchAddUrl` and `onLlmSearchDetectUrl`.
+- A custom Go build passing its own fetch function to `app.ExpandRecord` / `app.ExpandRecords`: it now takes the relation field, `func(relField *core.RelationField, relIds []string) ([]*core.Record, error)`; the related collection is `relField.CollectionId` (PocketBase v0.43.1).
 
 ### Added
 
@@ -75,6 +76,10 @@ every extension that got a new version, with a link to its changes. Upstream Poc
 ### Fixed
 
 - Docker hosts: powering off (or suspending) an instance stops its container at once, open connections included. It used to keep running until its last connection closed and the idle timeout passed.
+
+### PocketBase
+
+- Built on PocketBase v0.43.1: the API no longer expands a hidden `relation` field for anyone but superusers, the dashboard's logs "Load more" no longer overlaps under heavy logging, and `modernc.org/sqlite` 1.64.0 and `golang.org/x/*` updates ([CHANGELOG.pocketbase.md](CHANGELOG.pocketbase.md)).
 
 ## v0.0.1-alpha.15 (2026-12-03)
 
