@@ -1,3 +1,25 @@
+## v0.43.1
+
+- Disallow expand of hidden `relation` fields for non-superusers.
+    This was reported as security issue by LLM bot but it is treated as regular bug fix because it has little to no implications _(we already require the user to satisfy the View API rule of the related collection on expand enriching)_.
+    The new extra checks simply prevent exposing that X is related to Y via hidden `relation` field for the case when the user has access to both records.
+    ⚠️ The fix required minor breaking change to the definition of the last optional custom function argument of `app.ExpandRecord(record, expands, optFetchFunc)`/`app.ExpandRecords(records, expands, optFetchFunc)`:
+    ```go
+    // old
+    optFetchFunc func(relCollection *core.Collection, relIds []string) ([]*Record, error)
+
+    // new (you can access the related collection via relField.CollectionId)
+    // note that for back-relations relField is a "fake" field constructed only for the expand
+    optFetchFunc func(relField *core.RelationField, relIds []string) ([]*Record, error)
+    ```
+
+- Fixed UI logs "Load more" overlap on heavy logging.
+
+- Bumped `modernc.org/sqlite` to 1.64.0 _(minor performance improvements)_.
+
+- Bumped `golang.org/x/*` dependencies and use Go 1.27.5 to generate the prebuilt binaries since it has some [minor security fixes](https://groups.google.com/g/golang-announce/c/m-SiZ8ZdQyI/m/aUSQXs10AQA) _(mostly resource exhaustion related)_.
+
+
 ## v0.43.0
 
 - Added new `app.Context()` and `app.WithContext(ctx)` methods to normalize how `context.Context` is passed to the `core.App` related methods ([#8374](https://ganigeorgiev.com/pocketbase/discussions/8374)).
