@@ -72,6 +72,8 @@ renames the section to that version ([Changelogs](../../docs/extensions.md#chang
 
 ### Fixed
 
+- **SQL audiences send every column**: a real send now renders `{{record.<column>}}` and `{{if record.<column>}}` from each person's row, as Preview and Send test do; it used to get only `email` and `id`. The row is saved on the send (`_bulkmail_sends.data`) when the campaign queues, so the message shows the data as of queueing.
+
 - **Pause** and **Cancel** on a sending campaign stick. The sender saved its own copy of the campaign after each
   message (to update the counters), which put the status back to sending and cleared the reason whenever a Pause or
   Cancel landed while a message was going out, so a steadily sending campaign could not be paused. The sender now

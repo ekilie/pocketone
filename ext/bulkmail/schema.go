@@ -130,6 +130,8 @@ func sendsCollection() *core.Collection {
 			Required: true, CascadeDelete: true},
 		&core.TextField{Id: "bms_email", Name: "email", Required: true, Max: 320},
 		&core.TextField{Id: "bms_record_ref", Name: "record_ref", Max: 300},
+		&core.JSONField{Id: "bms_data", Name: "data", MaxSize: 1 << 16,
+			Help: "An SQL audience's row (without email), which {{record.*}} renders from at send time."},
 		&core.SelectField{Id: "bms_status", Name: "status", MaxSelect: 1,
 			Values: []string{SendQueued, SendSent, SendSkipped, SendFailed}},
 		&core.TextField{Id: "bms_reason", Name: "reason", Max: 2000},

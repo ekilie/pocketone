@@ -2,6 +2,7 @@ package bulkmail
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/mail"
@@ -367,6 +368,16 @@ func (bm *BulkMail) queue(c *core.Record, limit int) error {
 		rec.Set("campaign", c.Id)
 		rec.Set("email", e)
 		rec.Set("record_ref", r.RecordRef)
+		if a.SQL != "" {
+			// an SQL row can't be looked up again at send time, so the send keeps it
+			data := make(map[string]any, len(r.Data))
+			for k, v := range r.Data {
+				if k != "email" {
+					data[k] = v
+				}
+			}
+			rec.Set("data", data)
+		}
 		rec.Set("status", SendQueued)
 		if why := skip(e); why != "" {
 			rec.Set("status", SendSkipped)
@@ -863,13 +874,23 @@ func (bm *BulkMail) sendOne(c *core.Record, send *core.Record) {
 		bm.saveSend(c, send)
 	}
 
-	// a collection or view audience is checked again: whoever was deleted or stopped matching since queueing is skipped
-	r := Recipient{Email: email, RecordRef: send.GetString("record_ref"), Data: map[string]any{"email": email}}
+	// an SQL audience renders from the row saved when it was queued; a collection or view audience is checked again:
+	// whoever was deleted or stopped matching since queueing is skipped
+	r := Recipient{Email: email, RecordRef: send.GetString("record_ref"), Data: map[string]any{}}
 	col, id, _ := strings.Cut(r.RecordRef, ":")
 	switch {
-	case col == "sql":
-		r.Data["id"] = id
-	case col != "":
+	case col == "sql" || col == "":
+		if b := []byte(send.GetString("data")); len(b) > 0 && string(b) != "null" {
+			if err := json.Unmarshal(b, &r.Data); err != nil {
+				fail(fmt.Errorf("invalid data: %w", err), true)
+				return
+			}
+		}
+		if col == "sql" {
+			r.Data["id"] = id
+		}
+		r.Data["email"] = email
+	default:
 		a, err := ParseAudience(c.Get("audience"))
 		if err != nil {
 			fail(err, true)
